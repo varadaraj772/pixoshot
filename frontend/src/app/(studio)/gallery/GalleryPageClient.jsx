@@ -1,0 +1,252 @@
+'use client';
+
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { Download, Grid, List, Search } from 'lucide-react';
+import JSZip from 'jszip';
+
+import ImageGallery from '../../components/ImageGallery';
+import PreviewModal from '../../components/PreviewModal';
+import { useStudio } from '../../contexts/StudioContext';
+
+const PRESET_OPTIONS = [
+  { value: 'amazon_main', label: 'Amazon Main' },
+  { value: 'amazon_lifestyle', label: 'Lifestyle' },
+  { value: 'infographic', label: 'Infographic' },
+  { value: 'studio', label: 'Studio' },
+];
+
+const GalleryPageClient = () => {
+  const { generatedImages, removeGeneratedImage, toggleImageFavorite } = useStudio();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [viewMode, setViewMode] = useState('grid');
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [sortBy, setSortBy] = useState('date_desc');
+  const [filterPreset, setFilterPreset] = useState('all');
+  const [selectedImages, setSelectedImages] = useState(new Set());
+  const [showPreview, setShowPreview] = useState(false);
+  const [previewImage, setPreviewImage] = useState(null);
+  const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
+
+  const showToast = useCallback((message, variant = 'info') => {
+    setToast({ message, variant });
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToast(null), 3000);
+  }, []);
+
+  const filteredImages = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    const filtered = generatedImages.filter((image) => {
+      if (favoritesOnly && !image.isFavorite) return false;
+      if (filterPreset !== 'all' && (image.preset || image.template_id || 'studio') !== filterPreset) return false;
+      if (!query) return true;
+      return `${image.template || ''} ${image.originalImageName || ''} ${image.preset || ''}`
+        .toLowerCase()
+        .includes(query);
+    });
+
+    const sorted = [...filtered];
+    if (sortBy === 'date_asc' || sortBy === 'date_desc') {
+      sorted.sort((a, b) => {
+        const left = new Date(a.timestamp || a.createdAt || 0).getTime();
+        const right = new Date(b.timestamp || b.createdAt || 0).getTime();
+        return sortBy === 'date_asc' ? left - right : right - left;
+      });
+    }
+    return sorted;
+  }, [favoritesOnly, filterPreset, generatedImages, searchQuery, sortBy]);
+
+  const handleDownloadImage = useCallback(async (image) => {
+    try {
+      const response = await fetch(image.url);
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      const extension = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg';
+      const baseName = (image?.originalImageName || image?.name || `pixoshot-${image?.preset || 'image'}`).trim();
+      anchor.download = image?.exportName || `${baseName}.${extension}`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(anchor);
+    } catch (_error) {
+      showToast('Failed to download image', 'error');
+    }
+  }, [showToast]);
+
+  const handleDeleteImage = useCallback(async (imageOrId, options = {}) => {
+    const image = typeof imageOrId === 'string'
+      ? generatedImages.find((item) => item.id === imageOrId)
+      : imageOrId;
+    const imageId = image?.id || imageOrId;
+    if (!imageId) return;
+    if (!options.skipConfirm && !confirm('Delete this image from your local gallery?')) return;
+    await removeGeneratedImage(imageId);
+    showToast('Image removed', 'success');
+  }, [generatedImages, removeGeneratedImage, showToast]);
+
+  const handleToggleFavorite = useCallback(async (imageId) => {
+    const success = await toggleImageFavorite(imageId);
+    if (!success) showToast('Failed to update favorite', 'error');
+  }, [showToast, toggleImageFavorite]);
+
+  const handleDownloadAllAsZip = useCallback(async () => {
+    if (filteredImages.length === 0) return;
+    try {
+      showToast('Preparing ZIP archive…', 'info');
+      const zip = new JSZip();
+      const folder = zip.folder('pixoshot_export');
+      const manifest = ['Pixoshot export', `Created: ${new Date().toISOString()}`, ''];
+      await Promise.all(filteredImages.map(async (image, index) => {
+        const response = await fetch(image.url);
+        const blob = await response.blob();
+        const extension = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg';
+        const fileName = image.exportName || `${image.originalImageName || `pixoshot_${index + 1}`}.${extension}`;
+        folder.file(fileName, blob);
+        manifest.push(`${fileName} — ${image.preset || image.template || 'image'}`);
+      }));
+      folder.file('README.txt', manifest.join('\n'));
+      const content = await zip.generateAsync({ type: 'blob' });
+      const url = window.URL.createObjectURL(content);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `pixoshot_export_${Date.now()}.zip`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(anchor);
+      showToast('ZIP download started', 'success');
+    } catch (error) {
+      console.error('ZIP failed:', error);
+      showToast('Failed to create ZIP archive', 'error');
+    }
+  }, [filteredImages, showToast]);
+
+  const toastStyles = {
+    success: 'bg-emerald-50 border-emerald-200 text-emerald-900',
+    error: 'bg-rose-50 border-rose-200 text-rose-900',
+    warning: 'bg-amber-50 border-amber-200 text-amber-900',
+    info: 'bg-slate-50 border-slate-200 text-slate-900',
+  };
+
+  return (
+    <div className="pb-20 md:pb-0">
+      {toast && (
+        <div className="fixed right-4 top-20 z-[120]">
+          <div className={`max-w-xs rounded-xl border px-4 py-3 text-sm font-medium ${toastStyles[toast.variant] || toastStyles.info}`}>
+            {toast.message}
+          </div>
+        </div>
+      )}
+
+      <section className="app-surface overflow-hidden">
+        <div className="border-b border-slate-200 p-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-lg font-bold text-slate-900">Gallery</h1>
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
+              {filteredImages.length}
+            </span>
+            <span className="text-[10px] font-medium text-slate-400">
+              Stored in this browser only
+            </span>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <div className="relative min-w-[180px] flex-1">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <input
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Search by product name or preset"
+                className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-8 pr-3 text-xs text-slate-800 outline-none focus:border-slate-400"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setFavoritesOnly((value) => !value)}
+              className={`rounded-lg border px-3 py-2 text-xs font-semibold ${
+                favoritesOnly ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-slate-200 bg-white text-slate-600'
+              }`}
+            >
+              Favorites
+            </button>
+
+            <select
+              value={filterPreset}
+              onChange={(event) => setFilterPreset(event.target.value)}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600"
+            >
+              <option value="all">All presets</option>
+              {PRESET_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </select>
+
+            <select
+              value={sortBy}
+              onChange={(event) => setSortBy(event.target.value)}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600"
+            >
+              <option value="date_desc">Newest first</option>
+              <option value="date_asc">Oldest first</option>
+            </select>
+
+            <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1">
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                className={`rounded p-1.5 ${viewMode === 'grid' ? 'bg-slate-100 text-slate-900' : 'text-slate-400'}`}
+              >
+                <Grid className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                className={`rounded p-1.5 ${viewMode === 'list' ? 'bg-slate-100 text-slate-900' : 'text-slate-400'}`}
+              >
+                <List className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            {filteredImages.length > 0 && (
+              <button
+                type="button"
+                onClick={handleDownloadAllAsZip}
+                className="flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white"
+              >
+                <Download className="h-3.5 w-3.5" />
+                ZIP
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="min-h-[420px]">
+          <ImageGallery
+            images={filteredImages}
+            viewMode={viewMode}
+            selectedImages={selectedImages}
+            onImageSelect={setSelectedImages}
+            onImagePreview={(image) => {
+              setPreviewImage(image);
+              setShowPreview(true);
+            }}
+            onDownloadImage={handleDownloadImage}
+            onDeleteImage={handleDeleteImage}
+            onToggleFavorite={handleToggleFavorite}
+            onNotify={showToast}
+            isGalleryLoading={false}
+          />
+        </div>
+      </section>
+
+      {showPreview && (
+        <PreviewModal image={previewImage} onClose={() => setShowPreview(false)} />
+      )}
+    </div>
+  );
+};
+
+export default GalleryPageClient;
