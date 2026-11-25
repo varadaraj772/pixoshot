@@ -1,2 +1,25 @@
-/.DS_Store
-/.vscode
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*secret*.json
+*service_key*.json
+oauth_state.json
+
+# Python / Backend
+backend/venv/
+backend/.venv/
+backend/__pycache__/
+*.py[cod]
+
+# Node / Next.js / Frontend
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+npm-debug.log*

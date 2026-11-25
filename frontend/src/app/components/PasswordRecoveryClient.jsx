@@ -49,49 +49,61 @@ export default function PasswordRecoveryClient({ mode }) {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12 sm:px-6">
-      <div className="w-full max-w-md">
-        <Link href="/signup" className="inline-flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-slate-900">
-          <ArrowLeft className="h-4 w-4" /> Back to sign in
-        </Link>
+    <main className="min-h-screen bg-zinc-50 text-zinc-900">
+      <header className="border-b border-zinc-200 bg-white">
+        <div className="mx-auto flex h-12 max-w-md items-center justify-between px-4 sm:px-6">
+          <Link href="/" className="text-base font-bold tracking-tight text-zinc-950">
+            Pixoshot
+          </Link>
+          <Link href="/signup" className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-zinc-600 hover:text-zinc-950">
+            <ArrowLeft className="h-4 w-4" /> Back to sign in
+          </Link>
+        </div>
+      </header>
 
-        <div className="mt-6 rounded-3xl border border-slate-200 bg-white p-7 shadow-sm sm:p-9">
-          <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
-            <Lock className="h-5 w-5" />
-          </div>
-          <h1 className="mt-5 text-2xl font-extrabold tracking-tight text-slate-900">
+      <div className="mx-auto max-w-md px-4 py-12 sm:px-6">
+        <div className="rounded-xl border border-zinc-200 bg-white p-6 sm:p-8">
+          <h1 className="text-2xl font-bold tracking-tight text-zinc-950">
             {isReset ? 'Choose a new password' : 'Reset your password'}
           </h1>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600">
+          <p className="mt-2 text-sm leading-relaxed text-zinc-600">
             {isReset
               ? 'Enter a new password for your Pixoshot account.'
               : 'Enter your email and we will send you a reset link.'}
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-3">
+          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             {isReset ? (
-              <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <div>
+                <label htmlFor="recovery-password" className="mb-1.5 block text-sm font-medium text-zinc-900">
+                  New password <span className="text-red-600" aria-hidden="true">*</span>
+                </label>
                 <input
+                  id="recovery-password"
                   type="password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  placeholder="New password (8+ characters)"
+                  placeholder="8+ characters"
                   required
+                  aria-required="true"
                   minLength={8}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-4 text-sm outline-none focus:border-slate-400"
+                  className="h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 placeholder:text-zinc-500 outline-none focus:border-zinc-900"
                 />
               </div>
             ) : (
-              <div className="relative">
-                <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <div>
+                <label htmlFor="recovery-email" className="mb-1.5 block text-sm font-medium text-zinc-900">
+                  Email <span className="text-red-600" aria-hidden="true">*</span>
+                </label>
                 <input
+                  id="recovery-email"
                   type="email"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  placeholder="you@example.com"
+                  placeholder="you@company.com"
                   required
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-4 text-sm outline-none focus:border-slate-400"
+                  aria-required="true"
+                  className="h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 placeholder:text-zinc-500 outline-none focus:border-zinc-900"
                 />
               </div>
             )}
@@ -99,10 +111,11 @@ export default function PasswordRecoveryClient({ mode }) {
             <button
               type="submit"
               disabled={busy || (isReset && !token)}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3.5 text-sm font-bold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+              aria-busy={busy}
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {busy ? (
-                <><Loader2 className="h-4 w-4 animate-spin" /> Please wait…</>
+                <><Loader2 className="h-4 w-4 animate-spin" /> Please wait...</>
               ) : (
                 <>{isReset ? 'Update password' : 'Send reset link'} <ArrowRight className="h-4 w-4" /></>
               )}
@@ -110,10 +123,10 @@ export default function PasswordRecoveryClient({ mode }) {
           </form>
 
           {notice && (
-            <p className="mt-4 rounded-lg bg-emerald-50 p-3 text-xs font-medium text-emerald-700">{notice}</p>
+            <p className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-700">{notice}</p>
           )}
           {error && (
-            <p className="mt-4 rounded-lg bg-rose-50 p-3 text-xs font-medium text-rose-600">{error}</p>
+            <p className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-600">{error}</p>
           )}
         </div>
       </div>

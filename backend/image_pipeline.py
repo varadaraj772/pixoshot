@@ -21,6 +21,8 @@ from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageOps
 
 AMAZON_CANVAS_SIZE = 2000
 AMAZON_TARGET_FILL = 0.85
+SHOPIFY_CANVAS_SIZE = 2048
+SHOPIFY_JPEG_MAX_BYTES = 1_500_000
 JPEG_MAX_BYTES = 9_500_000
 WHITE = (255, 255, 255)
 
@@ -248,7 +250,11 @@ def compose_infographic(
     return canvas
 
 
-def image_to_jpeg_bytes(image: Image.Image, quality: int = 92) -> bytes:
+def image_to_jpeg_bytes(
+    image: Image.Image,
+    quality: int = 92,
+    max_bytes: int = JPEG_MAX_BYTES,
+) -> bytes:
     rgb = image.convert("RGB")
     best = b""
     for current_quality in range(quality, 54, -4):
@@ -262,9 +268,28 @@ def image_to_jpeg_bytes(image: Image.Image, quality: int = 92) -> bytes:
             subsampling=1,
         )
         best = buffer.getvalue()
-        if len(best) <= JPEG_MAX_BYTES:
+        if len(best) <= max_bytes:
             return best
     return best
+
+
+def make_shopify_hero(image_bytes: bytes) -> Dict[str, Any]:
+    """Normalize a generated product photo to Shopify's recommended 2048x2048 1:1 JPEG."""
+    source = load_image(image_bytes).convert("RGB")
+    image = ImageOps.fit(
+        source,
+        (SHOPIFY_CANVAS_SIZE, SHOPIFY_CANVAS_SIZE),
+        method=Image.Resampling.LANCZOS,
+    )
+    data = image_to_jpeg_bytes(image, quality=90, max_bytes=SHOPIFY_JPEG_MAX_BYTES)
+    return {
+        "data_url": f"data:image/jpeg;base64,{base64.b64encode(data).decode('utf-8')}",
+        "width": image.width,
+        "height": image.height,
+        "mime_type": "image/jpeg",
+        "bytes": len(data),
+        "mode": "shopify_hero",
+    }
 
 
 def make_amazon_main(image_bytes: bytes) -> Dict[str, Any]:

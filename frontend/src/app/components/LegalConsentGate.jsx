@@ -17,6 +17,7 @@ const PUBLIC_PATHS = new Set([
   "/forgot-password",
   "/reset-password",
   "/tools/amazon-image-checker",
+  "/tools/shopify-image-checker",
   "/auth/google/callback",
   "/declined",
 ]);
@@ -162,68 +163,65 @@ const LegalConsentGate = ({ children }) => {
     <>
       {children}
       {isReady && !accepted && (
-        <div className="fixed inset-0 z-[500] flex items-center justify-center bg-slate-950/75 backdrop-blur-md p-4">
-          <div className="w-full max-w-xl rounded-[2rem] border border-slate-200 bg-white p-6 md:p-8 shadow-2xl">
-            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">
-              Before You Continue
-            </p>
-            <h2 className="mt-3 text-2xl md:text-3xl font-black tracking-tight text-slate-900">
+        <div className="fixed inset-0 z-[500] flex items-center justify-center bg-zinc-950/60 p-4">
+          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border border-zinc-200 bg-white p-5 sm:p-6">
+            <h2 className="text-xl font-bold tracking-tight text-zinc-950 sm:text-2xl">
               Review and accept the terms
             </h2>
-            <p className="mt-3 text-sm leading-6 text-slate-600">
-              Pixoshot uses AI image generation and paid credits. By continuing, you confirm that
-              you understand the service terms, privacy policy, and pricing behavior below.
+            <p className="mt-2 text-sm leading-relaxed text-zinc-600">
+              Pixoshot uses AI image generation and paid credits. Confirm that you agree to the service terms and privacy policy below.
             </p>
 
-            <div className="mt-5 space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-700">
-              <p>• Credit purchases are non-refundable except where required by law.</p>
-              <p>• Image dimensions are based on model presets and may be normalized or resized.</p>
-              <p>• The output quality and exact pixel size can vary by model and aspect ratio.</p>
-              <p>• You must agree to the Terms of Service and Privacy Policy before using Pixoshot.</p>
-            </div>
+            <ul className="mt-4 space-y-2 rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-sm leading-relaxed text-zinc-700">
+              <li>- Credit purchases are non-refundable except where required by law.</li>
+              <li>- Image dimensions follow model presets and may be normalized or resized.</li>
+              <li>- Output quality and exact pixel size vary by model and aspect ratio.</li>
+              <li>- You must agree to the Terms of Service and Privacy Policy to continue.</li>
+            </ul>
 
-            <label className="mt-5 flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
+            <label className="mt-4 flex min-h-10 items-start gap-3 rounded-lg border border-zinc-200 bg-white p-4 text-sm text-zinc-800">
               <input
                 type="checkbox"
                 checked={hasAcknowledged}
                 onChange={(e) => setHasAcknowledged(e.target.checked)}
-                className="mt-1 rounded border-slate-300 text-slate-900 focus:ring-slate-500"
+                className="mt-0.5 h-4 w-4 rounded-sm border-zinc-300 text-emerald-600"
               />
               <span>
                 I have read and agree to the{" "}
-                <a href="/terms" className="font-bold underline underline-offset-2">
+                <a href="/terms" className="font-semibold underline underline-offset-2">
                   Terms
                 </a>{" "}
                 and{" "}
-                <a href="/privacy" className="font-bold underline underline-offset-2">
+                <a href="/privacy" className="font-semibold underline underline-offset-2">
                   Privacy Policy
                 </a>
                 .
               </span>
             </label>
 
-            <button
-              onClick={handleAccept}
-              disabled={!hasAcknowledged}
-              className="mt-6 w-full rounded-2xl bg-slate-900 px-4 py-3 text-sm font-bold text-white transition-all hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {isRecording ? "Saving Acceptance..." : "Accept and Continue"}
-            </button>
-
-            <button
-              onClick={handleDecline}
-              className="mt-3 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 transition-all hover:bg-slate-50"
-            >
-              Decline and Exit
-            </button>
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row-reverse">
+              <button
+                onClick={handleAccept}
+                disabled={!hasAcknowledged}
+                className="min-h-11 flex-1 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isRecording ? "Saving..." : "Accept and Continue"}
+              </button>
+              <button
+                onClick={handleDecline}
+                className="min-h-11 rounded-lg border border-red-200 bg-white px-4 text-sm font-semibold text-red-600 transition hover:bg-red-50"
+              >
+                Decline and Exit
+              </button>
+            </div>
 
             {error && (
-              <p className="mt-3 text-sm font-medium text-rose-600">
+              <p className="mt-3 text-sm font-medium text-red-600">
                 {error}
               </p>
             )}
 
-            <p className="mt-4 text-[11px] leading-5 text-slate-400">
+            <p className="mt-4 text-xs leading-relaxed text-zinc-500">
               We store a server-side consent record with your account, acceptance time, version,
               IP address, and user agent for audit purposes.
             </p>

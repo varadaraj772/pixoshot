@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, Coins, Download, Grid, List, LogIn, RotateCcw, Search, Sparkles, X } from 'lucide-react';
+import { AlertCircle, Coins, Download, Grid, List, LogIn, PanelLeftClose, PanelLeftOpen, RotateCcw, Search, X } from 'lucide-react';
 import Link from 'next/link';
 import JSZip from 'jszip';
 
@@ -15,14 +15,15 @@ import { useApi } from '../../hooks/useApi';
 import { useAuth } from '../../contexts/AuthContext';
 import { useStudio } from '../../contexts/StudioContext';
 import apiService from '../../services/apiService';
-import { decryptData } from '../../lib/encryption';
+import { fetchConfiguredProviders, getProviderForModel } from '../../lib/providerKeys';
 import { track } from '../../lib/telemetry';
 
 const RESOLUTION_OPTIONS = ['512', '1K', '2K', '4K'];
 const MODEL_OPTIONS = [
-  { value: 'gemini-2.5-flash-image', label: 'Nano Banana' },
   { value: 'gemini-3.1-flash-image-preview', label: 'Nano Banana 2' },
-  { value: 'gemini-3-pro-image-preview', label: 'Nano Banana Pro' }
+  { value: 'gemini-3-pro-image-preview', label: 'Nano Banana Pro' },
+  { value: 'flux-2-pro', label: 'FLUX.2 Pro' },
+  { value: 'gpt-image-1', label: 'GPT Image 1' }
 ];
 const ASPECT_RATIO_OPTIONS = [
   { value: '1:1', label: '1:1 Square' },
@@ -71,6 +72,8 @@ const GeneratePageClient = () => {
   const [showPreview, setShowPreview] = useState(false);
   const [previewImage, setPreviewImage] = useState(null);
   const [showDailyLimitModal, setShowDailyLimitModal] = useState(false);
+  const [controlsOpen, setControlsOpen] = useState(true);
+  const [configuredProviders, setConfiguredProviders] = useState({ gemini: false, bfl: false, openai: false });
   const [viewMode, setViewMode] = useState('grid');
   const [searchQuery, setSearchQuery] = useState('');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
@@ -126,12 +129,18 @@ const GeneratePageClient = () => {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    if (window.innerWidth < 1024) {
+      setControlsOpen(false);
+    }
+    fetchConfiguredProviders()
+      .then((configured) => setConfiguredProviders(configured))
+      .catch(() => {});
     const params = new URLSearchParams(window.location.search);
     const requestedPreset = params.get('preset');
     if (requestedPreset && ['studio', 'amazon_main', 'amazon_lifestyle', 'infographic', 'shopify_hero'].includes(requestedPreset)) {
       setAdvancedOptions({ preset: requestedPreset });
       if (params.get('from') === 'checker') {
-        showToast('Upload the photo you checked — we’ll make it Amazon-ready.', 'info');
+        showToast('Upload the photo you checked - we will make it Amazon-ready.', 'info');
         track('checker_to_studio', {});
       }
     }
@@ -209,14 +218,18 @@ const GeneratePageClient = () => {
       return;
     }
 
-    const apiKey = decryptData(localStorage.getItem('pixoshot_api_key') || '');
+    const provider = getProviderForModel(advancedOptions.model);
+    const hasProviderKey = Boolean(configuredProviders[provider]);
     const presetRequiresAccount = advancedOptions.preset === 'amazon_main' || advancedOptions.preset === 'infographic';
-    if (!isAuthenticated && (presetRequiresAccount || !apiKey)) {
+    if (!isAuthenticated && (presetRequiresAccount || !hasProviderKey)) {
       goToSignup();
       return;
     }
 
     try {
+      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+        setControlsOpen(false);
+      }
       const preset = advancedOptions.preset || 'studio';
       setGenerationError(null);
       track('generation_started', {
@@ -256,7 +269,6 @@ const GeneratePageClient = () => {
           infographic_subheadline: advancedOptions.infographicSubheadline,
           infographic_bullets: advancedOptions.infographicBullets,
           infographic_accent: advancedOptions.infographicAccent,
-          api_key: apiKey
         };
 
         const inputFiles = chunk.map((item) => item?.file).filter(Boolean);
@@ -384,7 +396,7 @@ const GeneratePageClient = () => {
         const extension = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg';
         const fileName = image.exportName || `${image.originalImageName || `pixoshot_${index + 1}`}.${extension}`;
         folder.file(fileName, blob);
-        manifest.push(`${fileName} — ${image.preset || image.template || 'image'}`);
+        manifest.push(`${fileName} - ${image.preset || image.template || 'image'}`);
       });
 
       await Promise.all(downloadPromises);
@@ -440,119 +452,192 @@ const GeneratePageClient = () => {
         </div>
       )}
 
-      {/* Main Studio Viewport */}
-      <div className="flex flex-col gap-4 lg:h-[calc(100vh-7rem)] lg:min-h-[600px] lg:flex-row">
+      {/* Full-bleed Studio Workspace */}
+      <div className="relative flex flex-col lg:h-[calc(100vh-3rem)] lg:flex-row">
         
-        {/* Left Column: Templates */}
-        <aside className="w-full lg:w-[260px] flex flex-col panel-surface overflow-hidden">
-          <div className="p-4 border-b border-slate-200 flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-slate-500" />
-            <h2 className="text-sm font-bold text-slate-800">Pick Template</h2>
-          </div>
-          <div className="flex gap-2 overflow-x-auto p-3 lg:flex-1 lg:flex-col lg:space-y-2 lg:overflow-y-auto lg:overflow-x-hidden">
-            {templates.map((template) => (
+        {/* Collapsible Side Toolbar / Drawer */}
+        <button
+          type="button"
+          onClick={() => setControlsOpen(false)}
+          tabIndex={controlsOpen ? 0 : -1}
+          className={`fixed inset-0 z-40 bg-zinc-950/35 transition-opacity duration-200 ease-out lg:hidden ${
+            controlsOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+          }`}
+          aria-label="Close controls drawer"
+        />
+        <aside
+          aria-hidden={!controlsOpen}
+          className={`fixed inset-y-0 left-0 z-50 shrink-0 overflow-hidden bg-white transition-all duration-200 ease-out lg:static lg:z-auto lg:h-full ${
+            controlsOpen
+              ? 'pointer-events-auto w-[340px] max-w-[90vw] translate-x-0 border-r border-zinc-200 opacity-100 lg:w-[372px]'
+              : 'pointer-events-none w-[340px] max-w-[90vw] -translate-x-full border-r-0 opacity-0 lg:w-0 lg:translate-x-0'
+          }`}
+        >
+          <div className="flex h-full w-[340px] max-w-[90vw] flex-col lg:w-[372px]">
+            <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-2 lg:hidden">
+              <span className="text-sm font-semibold text-zinc-950">Controls</span>
               <button
-                key={template.id}
                 type="button"
-                onClick={() => setSelectedTemplate(template.id)}
-                className={`w-40 shrink-0 rounded-xl border px-3 py-2.5 text-left transition-all duration-200 lg:w-full ${
-                  selectedTemplate === template.id
-                    ? 'border-slate-900 bg-slate-900 text-white'
-                    : 'border-slate-100 bg-white text-slate-600 hover:border-slate-200'
-                }`}
+                onClick={() => setControlsOpen(false)}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 text-zinc-700"
+                aria-label="Close controls"
               >
-                <p className="text-sm font-bold truncate">{template.name}</p>
-                <p className="text-[10px] mt-0.5 truncate opacity-70 font-medium">{template.description}</p>
+                <X className="h-4 w-4" />
               </button>
-            ))}
+            </div>
+            <div className="shrink-0 border-b border-zinc-200">
+              <ImageUploadPanel
+                selectedImages={selectedInputImages}
+                onImageSelect={setSelectedInputImages}
+              />
+            </div>
+
+            <div className="flex-1 min-h-0 overflow-hidden">
+              <GenerationSettings
+                advancedOptions={advancedOptions}
+                onOptionsChange={setAdvancedOptions}
+                onGenerate={handleGenerate}
+                isGenerating={isLoading || batchProgress.isProcessing}
+                improvePrompt={improvePrompt}
+                customApiKey=""
+                hasSelectedImages={selectedInputImages.length > 0}
+                selectedTemplate={selectedTemplate}
+                templates={templates}
+                onSelectTemplate={setSelectedTemplate}
+              />
+            </div>
           </div>
         </aside>
 
-        {/* Center Column: Workspace (Upload + Gallery) */}
-        <main className="flex-1 flex flex-col gap-4 min-w-0 overflow-hidden">
-          
-          {/* Top: Upload Area */}
-          <section className="panel-surface shrink-0">
-            <ImageUploadPanel
-              selectedImages={selectedInputImages}
-              onImageSelect={setSelectedInputImages}
-              // Options handled by GenerationSettings now
-            />
-          </section>
-
-          {/* Bottom: Results Gallery */}
-          <section className="app-surface flex-1 flex flex-col overflow-hidden min-h-[300px]">
-            {/* Gallery Header / Filters */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between p-3 border-b border-slate-100 shrink-0 gap-3">
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm font-bold text-slate-900">Results</h2>
-                <span className="bg-slate-100 px-1.5 py-0.5 rounded-md text-[10px] font-bold text-slate-500 tracking-tighter">
-                  {filteredImages.length}
+        {/* Right Main Studio Canvas */}
+        <main className="flex min-h-[calc(100vh-3rem)] min-w-0 flex-1 flex-col overflow-hidden bg-zinc-50 lg:h-full">
+          {/* Canvas Toolbar */}
+          <div className="flex shrink-0 flex-col gap-3 border-b border-zinc-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-start sm:gap-3">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setControlsOpen((prev) => !prev)}
+                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+                  aria-label={controlsOpen ? 'Hide controls' : 'Show controls'}
+                >
+                  {controlsOpen ? (
+                    <PanelLeftClose className="h-4 w-4" />
+                  ) : (
+                    <PanelLeftOpen className="h-4 w-4" />
+                  )}
+                  <span>Controls</span>
+                </button>
+                <h1 className="text-sm font-semibold text-zinc-950">Canvas</h1>
+                <span className="font-mono text-xs font-medium text-zinc-500">
+                  ({filteredImages.length})
                 </span>
-                
-                <div className="relative ml-2 flex-1 md:w-32 lg:w-48">
-                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-400" />
-                  <input
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search results..."
-                    className="w-full rounded-lg border border-slate-100 bg-slate-50/50 py-1.5 pl-7 pr-3 text-[10px] font-medium text-slate-800 outline-none focus:border-slate-300"
-                  />
-                </div>
               </div>
-              
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 md:pb-0">
+              {filteredImages.length > 0 && (
                 <button
-                  onClick={() => setFavoritesOnly(!favoritesOnly)}
-                  className={`p-1.5 rounded-lg border text-[10px] font-bold transition-colors ${
-                    favoritesOnly 
-                      ? 'bg-amber-100 border-amber-200 text-amber-700' 
-                      : 'border-slate-100 bg-white text-slate-500'
-                  }`}
+                  onClick={handleDownloadAllAsZip}
+                  className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-emerald-600 px-3 text-sm font-semibold text-white transition hover:bg-emerald-700 sm:hidden"
+                  title="Download all as ZIP"
                 >
-                  Favorites
+                  <Download className="h-4 w-4" />
+                  ZIP
                 </button>
-                
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                  className="bg-transparent text-[10px] font-bold text-slate-500 outline-none"
-                >
-                  <option value="date_desc">Newest First</option>
-                  <option value="date_asc">Oldest First</option>
-                </select>
-
-                <div className="h-4 w-px bg-slate-200 mx-1" />
-
-                <button
-                  type="button"
-                  onClick={() => setViewMode('grid')}
-                  className={`p-1.5 rounded-md transition-colors ${viewMode === 'grid' ? 'bg-slate-100 text-slate-900' : 'text-slate-400'}`}
-                >
-                  <Grid className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode('list')}
-                  className={`p-1.5 rounded-md transition-colors ${viewMode === 'list' ? 'bg-slate-100 text-slate-900' : 'text-slate-400'}`}
-                >
-                  <List className="h-3.5 w-3.5" />
-                </button>
-
-                {filteredImages.length > 0 && (
-                  <button
-                    onClick={handleDownloadAllAsZip}
-                    className="ml-1 flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-white transition-transform active:scale-95"
-                    title="Download all as ZIP"
-                  >
-                    <Download className="h-3 w-3" />
-                    ZIP
-                  </button>
-                )}
-              </div>
+              )}
             </div>
 
-            <div className="flex-1 overflow-hidden relative">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative min-w-[160px] flex-1 sm:w-52 sm:flex-initial">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                <input
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Filter outputs..."
+                  className="h-10 w-full rounded-lg border border-zinc-200 bg-zinc-50 pl-9 pr-3 text-sm text-zinc-900 outline-none focus:border-zinc-400 focus:bg-white"
+                />
+              </div>
+
+              <button
+                onClick={() => setFavoritesOnly(!favoritesOnly)}
+                className={`min-h-10 rounded-lg border px-3 text-sm font-medium transition-colors ${
+                  favoritesOnly
+                    ? 'border-zinc-900 bg-zinc-900 text-white'
+                    : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'
+                }`}
+              >
+                Favorites
+              </button>
+
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="h-10 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 outline-none focus:border-zinc-400"
+              >
+                <option value="date_desc">Newest First</option>
+                <option value="date_asc">Oldest First</option>
+              </select>
+
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                aria-label="Grid view"
+                className={`inline-flex h-10 w-10 items-center justify-center rounded-lg border transition-colors ${
+                  viewMode === 'grid' ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50'
+                }`}
+              >
+                <Grid className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                aria-label="List view"
+                className={`inline-flex h-10 w-10 items-center justify-center rounded-lg border transition-colors ${
+                  viewMode === 'list' ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50'
+                }`}
+              >
+                <List className="h-4 w-4" />
+              </button>
+
+              {filteredImages.length > 0 && (
+                <button
+                  onClick={handleDownloadAllAsZip}
+                  className="hidden min-h-10 items-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-700 sm:inline-flex"
+                  title="Download all as ZIP"
+                >
+                  <Download className="h-4 w-4" />
+                  Export ZIP
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Studio Stage */}
+          <div className="relative flex-1 overflow-hidden bg-zinc-50">
+            {filteredImages.length === 0 && !isLoading && !batchProgress.isProcessing && !generationError && selectedInputImages.length > 0 ? (
+              <div className="flex h-full flex-col items-center justify-center p-6 text-center">
+                <div className="w-full max-w-lg rounded-xl border border-zinc-200 bg-white p-6">
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {selectedInputImages.slice(0, 6).map((item, idx) => (
+                      <div key={`${item.name}-${idx}`} className="aspect-square overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50">
+                        <img src={item.preview} alt={item.name || 'Uploaded product'} className="h-full w-full object-cover" />
+                      </div>
+                    ))}
+                  </div>
+                  <h2 className="mt-4 text-base font-semibold text-zinc-950">
+                    {selectedInputImages.length} product photo{selectedInputImages.length > 1 ? 's' : ''} ready
+                  </h2>
+                  <p className="mt-1 text-sm text-zinc-600">
+                    Preset: {PRESET_LABELS[advancedOptions.preset] || 'Studio'}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleGenerate}
+                    className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-6 text-sm font-semibold text-white hover:bg-emerald-700"
+                  >
+                    Create {PRESET_LABELS[advancedOptions.preset] || 'image'}
+                  </button>
+                </div>
+              </div>
+            ) : (
               <ImageGallery
                 images={filteredImages}
                 viewMode={viewMode}
@@ -571,38 +656,38 @@ const GeneratePageClient = () => {
                 showPreview={false}
                 showName={false}
               />
+            )}
               
               {batchProgress.isProcessing && (
-                <div className="absolute inset-0 z-20 bg-white/95 flex items-center justify-center p-6 text-center">
-                  <div className="max-w-xs w-full">
-                    <div className="mb-8">
-                      <div className="w-12 h-12 border-2 border-slate-100 border-t-slate-900 rounded-full animate-spin mx-auto" />
+                <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/95 p-6 text-center">
+                  <div className="w-full max-w-sm">
+                    <div className="mb-6">
+                      <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-zinc-200 border-t-zinc-900" />
                     </div>
-                    <div className="space-y-1 mb-4">
-                      <h3 className="text-sm font-bold text-slate-900 uppercase tracking-widest">
+                    <div className="mb-4 space-y-1">
+                      <h3 className="text-base font-semibold text-zinc-950">
                         Generating {PRESET_LABELS[advancedOptions.preset] || 'studio image'}
                       </h3>
-                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                      <p className="font-mono text-xs text-zinc-500">
                         {batchProgress.current === 0
-                          ? 'Preparing your image…'
+                          ? 'Preparing your image...'
                           : `${batchProgress.current} of ${batchProgress.total} complete`}
                       </p>
                     </div>
-                    <p className="text-[11px] leading-relaxed text-slate-500">
-                      This usually takes 20–60 seconds. Keep this tab open — you can watch the
-                      progress above.
+                    <p className="text-sm leading-relaxed text-zinc-600">
+                      This usually takes 20-60 seconds.
                       {elapsedSeconds > 0 ? ` Elapsed: ${elapsedSeconds}s.` : ''}
                     </p>
-                    <div className="mt-6 w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                    <div className="mt-6 h-2 w-full overflow-hidden rounded-full bg-zinc-200">
                       <div
-                        className="bg-slate-900 h-full transition-all duration-700 ease-out"
+                        className="h-full bg-emerald-600 transition-all duration-700 ease-out"
                         style={{
                           width: `${batchProgress.current === 0 ? 8 : (batchProgress.current / Math.max(1, batchProgress.total)) * 100}%`,
                         }}
                       />
                     </div>
-                    <p className="mt-4 text-[10px] text-slate-400">
-                      Credits are only used after an image is successfully created.
+                    <p className="mt-4 text-xs text-zinc-500">
+                      Credits are only used after an image is created.
                     </p>
                   </div>
                 </div>
@@ -610,25 +695,25 @@ const GeneratePageClient = () => {
 
               {generationError && !batchProgress.isProcessing && (
                 <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/95 p-6 text-center">
-                  <div className="relative w-full max-w-sm rounded-3xl border border-rose-100 bg-white p-6 shadow-sm">
+                  <div className="relative w-full max-w-sm rounded-xl border border-red-200 bg-white p-6">
                     <button
                       type="button"
                       onClick={() => setGenerationError(null)}
-                      className="absolute right-4 top-4 text-slate-400 hover:text-slate-600"
+                      className="absolute right-4 top-4 inline-flex h-10 w-10 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
                       aria-label="Dismiss error"
                     >
                       <X className="h-4 w-4" />
                     </button>
-                    <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-rose-50">
-                      <AlertCircle className="h-5 w-5 text-rose-500" />
+                    <div className="mx-auto mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-red-50">
+                      <AlertCircle className="h-5 w-5 text-red-600" />
                     </div>
-                    <h3 className="text-sm font-black uppercase tracking-widest text-slate-900">
+                    <h3 className="text-base font-semibold text-zinc-950">
                       {generationError.title}
                     </h3>
-                    <p className="mt-3 text-xs leading-relaxed text-slate-600">
+                    <p className="mt-2 text-sm leading-relaxed text-zinc-600">
                       {generationError.message}
                     </p>
-                    <p className="mt-3 text-[10px] font-bold text-emerald-600">
+                    <p className="mt-3 text-xs font-semibold text-emerald-700">
                       You were not charged for this attempt.
                     </p>
                     <div className="mt-5 flex flex-col gap-2">
@@ -636,7 +721,7 @@ const GeneratePageClient = () => {
                         <button
                           type="button"
                           onClick={goToSignup}
-                          className="flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-xs font-bold text-white"
+                          className="flex min-h-10 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700"
                         >
                           <LogIn className="h-4 w-4" /> Sign in to continue
                         </button>
@@ -647,14 +732,14 @@ const GeneratePageClient = () => {
                             setGenerationError(null);
                             goToSignup();
                           }}
-                          className="flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-xs font-bold text-white"
+                          className="flex min-h-10 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700"
                         >
                           <LogIn className="h-4 w-4" /> Add your API key
                         </button>
                       ) : generationError.action === 'credits' ? (
                         <Link
                           href="/pricing"
-                          className="flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-xs font-bold text-white"
+                          className="flex min-h-10 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700"
                         >
                           <Coins className="h-4 w-4" /> Buy credits
                         </Link>
@@ -662,7 +747,7 @@ const GeneratePageClient = () => {
                       <button
                         type="button"
                         onClick={handleGenerate}
-                        className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                        className="flex min-h-10 items-center justify-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 text-sm font-semibold text-zinc-800 hover:bg-zinc-50"
                       >
                         <RotateCcw className="h-4 w-4" /> Try again
                       </button>
@@ -671,22 +756,7 @@ const GeneratePageClient = () => {
                 </div>
               )}
             </div>
-          </section>
         </main>
-
-        {/* Right Column: Settings */}
-        <aside className="w-full lg:w-[320px] panel-surface overflow-hidden">
-          <GenerationSettings
-            advancedOptions={advancedOptions}
-            onOptionsChange={setAdvancedOptions}
-            onGenerate={handleGenerate}
-            isGenerating={isLoading || batchProgress.isProcessing}
-            improvePrompt={improvePrompt}
-            customApiKey=""
-            hasSelectedImages={selectedInputImages.length > 0}
-            selectedTemplate={selectedTemplate}
-          />
-        </aside>
 
       </div>
 

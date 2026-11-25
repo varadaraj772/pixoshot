@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Coins, ArrowRight, Loader2, Sparkles, RotateCcw } from 'lucide-react';
+import { CheckCircle2, Coins, ArrowRight, Loader2, RotateCcw, ShieldCheck } from 'lucide-react';
 import apiService from '../../services/apiService';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCreditCheckout } from '../../hooks/useCreditCheckout';
@@ -62,13 +62,13 @@ const PricingPageClient = () => {
   return (
     <div className="mx-auto max-w-6xl space-y-12 p-4 pb-24 md:p-8">
       <div className="space-y-3 text-center">
-        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500">
+        <p className="text-sm font-semibold text-zinc-600">
           Simple, prepaid pricing
         </p>
-        <h1 className="text-4xl font-black uppercase tracking-tight text-slate-900 md:text-6xl">
-          Buy image <span className="text-slate-400">credits.</span>
+        <h1 className="text-4xl font-bold tracking-tight text-zinc-950 md:text-5xl">
+          Buy image credits
         </h1>
-        <p className="mx-auto max-w-xl text-sm leading-relaxed text-slate-500">
+        <p className="mx-auto max-w-xl text-sm leading-relaxed text-zinc-600">
           No subscription. No surprise renewals. Your first Amazon main image is free;
           lifestyle and infographic images use credits.
         </p>
@@ -92,33 +92,32 @@ const PricingPageClient = () => {
                 isBest ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-900'
               }`}
             >
-              <div className="mb-6 flex items-center justify-between">
-                <span className={`text-[10px] font-black uppercase tracking-[0.2em] ${isBest ? 'text-slate-400' : 'text-slate-500'}`}>
+              <div className="mb-4 flex items-center justify-between">
+                <span className={`text-xs font-semibold ${isBest ? 'text-zinc-300' : 'text-zinc-500'}`}>
                   {copy.badge}
                 </span>
-                {isBest && <Sparkles className="h-4 w-4 text-amber-300" />}
               </div>
-              <h2 className="text-2xl font-black uppercase tracking-tight">{copy.title}</h2>
-              <p className={`mt-1 text-xs font-medium ${isBest ? 'text-slate-400' : 'text-slate-500'}`}>
+              <h2 className="text-2xl font-bold tracking-tight">{copy.title}</h2>
+              <p className={`mt-1 text-sm font-medium ${isBest ? 'text-zinc-300' : 'text-zinc-500'}`}>
                 {copy.bestFor}
               </p>
               <div className="mt-6 flex items-baseline gap-1">
-                <span className="text-5xl font-black tracking-tighter">
+                <span className="font-mono text-4xl font-bold tracking-tight">
                   {pack.display_currency === 'INR' ? '₹' : '$'}{pack.display_price}
                 </span>
-                <span className={`text-xs font-bold ${isBest ? 'text-slate-400' : 'text-slate-500'}`}>one-time</span>
+                <span className={`text-xs font-medium ${isBest ? 'text-zinc-300' : 'text-zinc-500'}`}>one-time</span>
               </div>
-              <p className={`mt-2 text-sm font-bold ${isBest ? 'text-white' : 'text-slate-900'}`}>
+              <p className={`mt-2 text-sm font-semibold ${isBest ? 'text-white' : 'text-zinc-950'}`}>
                 {pack.credits} credits
               </p>
-              <p className={`mt-1 text-xs leading-relaxed ${isBest ? 'text-slate-400' : 'text-slate-500'}`}>
+              <p className={`mt-1 text-sm leading-relaxed ${isBest ? 'text-zinc-300' : 'text-zinc-600'}`}>
                 {pack.description}
               </p>
-              <ul className={`mt-6 space-y-2 text-xs ${isBest ? 'text-slate-300' : 'text-slate-600'}`}>
-                <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5" /> First Amazon main image free</li>
-                <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5" /> Lifestyle + infographic presets</li>
-                <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5" /> ZIP export with platform names</li>
-                <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5" /> Credits never expire</li>
+              <ul className={`mt-6 space-y-2 text-sm ${isBest ? 'text-zinc-200' : 'text-zinc-600'}`}>
+                <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 shrink-0" /> First Amazon main image free</li>
+                <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 shrink-0" /> Lifestyle + infographic presets</li>
+                <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 shrink-0" /> ZIP export with platform names</li>
+                <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 shrink-0" /> Credits never expire</li>
               </ul>
               <button
                 type="button"
@@ -160,40 +159,40 @@ const PricingPageClient = () => {
             type="button"
             onClick={restorePurchases}
             disabled={isRestoring}
-            className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-slate-500 underline underline-offset-4 transition hover:text-slate-900 disabled:opacity-50"
+            className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-zinc-600 underline underline-offset-4 transition hover:text-zinc-950 disabled:opacity-50"
           >
-            <RotateCcw className={`h-3.5 w-3.5 ${isRestoring ? 'animate-spin' : ''}`} />
-            {isRestoring ? 'Restoring…' : 'Restore a purchase'}
+            <RotateCcw className={`h-4 w-4 ${isRestoring ? 'animate-spin' : ''}`} />
+            {isRestoring ? 'Restoring...' : 'Restore a purchase'}
           </button>
           {pendingPurchaseCount > 0 && (
-            <p className="mt-1 text-[10px] text-slate-400">
+            <p className="mt-1 text-xs text-zinc-500">
               {pendingPurchaseCount} purchase(s) waiting for confirmation.
             </p>
           )}
         </div>
       )}
 
-      <section className="grid grid-cols-1 gap-6 rounded-[2rem] border border-slate-200 bg-slate-50 p-6 md:grid-cols-3 md:p-8">
+      <section className="grid grid-cols-1 gap-6 rounded-xl border border-zinc-200 bg-zinc-50 p-6 md:grid-cols-3 md:p-8">
         <div>
-          <Coins className="mb-3 h-5 w-5 text-slate-500" />
-          <h3 className="text-sm font-black uppercase tracking-tight text-slate-900">What is a credit?</h3>
-          <p className="mt-2 text-xs leading-relaxed text-slate-600">
+          <Coins className="mb-3 h-5 w-5 text-zinc-600" />
+          <h3 className="text-base font-semibold text-zinc-950">What is a credit?</h3>
+          <p className="mt-2 text-sm leading-relaxed text-zinc-600">
             A standard 1K image costs 2 credits. Higher resolutions and Pro models cost more.
             The price is shown before you generate.
           </p>
         </div>
         <div>
-          <CheckCircle2 className="mb-3 h-5 w-5 text-slate-500" />
-          <h3 className="text-sm font-black uppercase tracking-tight text-slate-900">Why prepaid?</h3>
-          <p className="mt-2 text-xs leading-relaxed text-slate-600">
+          <CheckCircle2 className="mb-3 h-5 w-5 text-zinc-600" />
+          <h3 className="text-base font-semibold text-zinc-950">Why prepaid?</h3>
+          <p className="mt-2 text-sm leading-relaxed text-zinc-600">
             It keeps the product cheap and predictable. No monthly subscription, no unused
             seat fees. Buy when you have products to shoot.
           </p>
         </div>
         <div>
-          <ShieldCheckIcon />
-          <h3 className="text-sm font-black uppercase tracking-tight text-slate-900">What about my images?</h3>
-          <p className="mt-2 text-xs leading-relaxed text-slate-600">
+          <ShieldCheck className="mb-3 h-5 w-5 text-zinc-600" />
+          <h3 className="text-base font-semibold text-zinc-950">What about my images?</h3>
+          <p className="mt-2 text-sm leading-relaxed text-zinc-600">
             Generated images are stored in your browser for this device. Download the ZIP to
             keep them permanently. We do not store your product images on our servers.
           </p>
@@ -201,18 +200,12 @@ const PricingPageClient = () => {
       </section>
 
       <div className="text-center">
-        <Link href="/generate" className="inline-flex items-center gap-2 text-sm font-black uppercase tracking-widest text-slate-900">
+        <Link href="/generate" className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-zinc-950 hover:underline">
           Start with a free Amazon main image <ArrowRight className="h-4 w-4" />
         </Link>
       </div>
     </div>
   );
 };
-
-const ShieldCheckIcon = () => (
-  <svg className="mb-3 h-5 w-5 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
-  </svg>
-);
 
 export default PricingPageClient;

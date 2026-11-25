@@ -31,7 +31,7 @@ class ErrorBoundary extends React.Component {
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-slate-600">
             Your generated images are still saved in this browser. Reload the page to
-            continue — nothing you uploaded was sent to our servers.
+            continue - nothing you uploaded was sent to our servers.
           </p>
           <button
             type="button"

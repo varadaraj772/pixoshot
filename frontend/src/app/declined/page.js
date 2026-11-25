@@ -9,7 +9,7 @@ export default function DeclinedPage() {
   return (
     <main className="min-h-screen bg-white px-6 py-20">
       <div className="mx-auto flex max-w-2xl flex-col items-start rounded-[2rem] border border-slate-200 bg-slate-50 p-8 shadow-sm">
-        <p className="text-[10px] font-black uppercase tracking-[0.35em] text-slate-500">
+        <p className="text-sm font-semibold text-zinc-600">
           Access not enabled
         </p>
         <h1 className="mt-4 text-4xl font-black tracking-tight text-slate-900">

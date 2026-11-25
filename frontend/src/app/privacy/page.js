@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export const metadata = {
   title: "Privacy Policy | Pixoshot",
   description: "How Pixoshot handles product images, account data, and personal API keys."
@@ -5,10 +7,22 @@ export const metadata = {
 
 export default function PrivacyPage() {
   return (
-    <main className="min-h-screen px-6 py-12">
-      <div className="mx-auto max-w-3xl rounded-2xl border border-gray-300 bg-white p-8 text-gray-900">
-        <h1 className="text-3xl font-bold">Privacy Policy</h1>
-        <p className="mt-2 text-sm text-gray-600">Effective date: November 15, 2026</p>
+    <main className="min-h-screen bg-zinc-50 text-zinc-900">
+      <header className="border-b border-zinc-200 bg-white">
+        <div className="mx-auto flex h-12 max-w-4xl items-center justify-between px-4 sm:px-6">
+          <Link href="/" className="text-base font-bold tracking-tight text-zinc-950">
+            Pixoshot
+          </Link>
+          <Link href="/" className="text-sm font-medium text-zinc-600 hover:text-zinc-950">
+            Back to home
+          </Link>
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
+        <div className="rounded-xl border border-zinc-200 bg-white p-5 text-zinc-900 sm:p-8">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Privacy Policy</h1>
+          <p className="mt-2 text-sm text-zinc-600">Effective date: November 15, 2026</p>
 
         <section className="mt-8 space-y-4 text-sm leading-6">
           <p>
@@ -45,10 +59,9 @@ export default function PrivacyPage() {
 
           <h2 className="text-lg font-semibold">Personal API Keys</h2>
           <p>
-            If you provide your own Gemini/Google AI key, it is stored in your browser's
-            local storage. The key is sent to our API only as part of the generation
-            requests you start; it is not persisted in our database. You can clear it at
-            any time from Settings.
+            If you provide your own API key, it is encrypted, inaccessible to browser scripts,
+            and never persisted in our database. It is used only for the generation requests
+            you start, and you can clear it at any time from Settings.
           </p>
 
           <h2 className="text-lg font-semibold">Data Sharing</h2>
@@ -81,6 +94,7 @@ export default function PrivacyPage() {
             </a>
           </p>
         </section>
+        </div>
       </div>
     </main>
   );

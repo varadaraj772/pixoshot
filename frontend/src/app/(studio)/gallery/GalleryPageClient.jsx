@@ -104,7 +104,7 @@ const GalleryPageClient = () => {
         const extension = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg';
         const fileName = image.exportName || `${image.originalImageName || `pixoshot_${index + 1}`}.${extension}`;
         folder.file(fileName, blob);
-        manifest.push(`${fileName} — ${image.preset || image.template || 'image'}`);
+        manifest.push(`${fileName} - ${image.preset || image.template || 'image'}`);
       }));
       folder.file('README.txt', manifest.join('\n'));
       const content = await zip.generateAsync({ type: 'blob' });
@@ -131,43 +131,43 @@ const GalleryPageClient = () => {
   };
 
   return (
-    <div className="pb-20 md:pb-0">
+    <div>
       {toast && (
-        <div className="fixed right-4 top-20 z-[120]">
+        <div className="fixed right-4 top-16 z-[120]">
           <div className={`max-w-xs rounded-xl border px-4 py-3 text-sm font-medium ${toastStyles[toast.variant] || toastStyles.info}`}>
             {toast.message}
           </div>
         </div>
       )}
 
-      <section className="app-surface overflow-hidden">
-        <div className="border-b border-slate-200 p-4">
+      <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
+        <div className="border-b border-zinc-200 p-4">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-lg font-bold text-slate-900">Gallery</h1>
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
-              {filteredImages.length}
+            <h1 className="text-lg font-bold text-zinc-950">Gallery</h1>
+            <span className="font-mono text-xs font-semibold text-zinc-500">
+              ({filteredImages.length})
             </span>
-            <span className="text-[10px] font-medium text-slate-400">
+            <span className="text-xs text-zinc-500">
               Stored in this browser only
             </span>
           </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <div className="relative min-w-[180px] flex-1">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <div className="relative min-w-[200px] flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
               <input
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder="Search by product name or preset"
-                className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-8 pr-3 text-xs text-slate-800 outline-none focus:border-slate-400"
+                className="h-10 w-full rounded-lg border border-zinc-200 bg-zinc-50 pl-9 pr-3 text-sm text-zinc-900 outline-none focus:border-zinc-400 focus:bg-white"
               />
             </div>
 
             <button
               type="button"
               onClick={() => setFavoritesOnly((value) => !value)}
-              className={`rounded-lg border px-3 py-2 text-xs font-semibold ${
-                favoritesOnly ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-slate-200 bg-white text-slate-600'
+              className={`min-h-10 rounded-lg border px-3 text-sm font-medium ${
+                favoritesOnly ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'
               }`}
             >
               Favorites
@@ -176,7 +176,7 @@ const GalleryPageClient = () => {
             <select
               value={filterPreset}
               onChange={(event) => setFilterPreset(event.target.value)}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600"
+              className="h-10 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700"
             >
               <option value="all">All presets</option>
               {PRESET_OPTIONS.map((option) => (
@@ -187,26 +187,32 @@ const GalleryPageClient = () => {
             <select
               value={sortBy}
               onChange={(event) => setSortBy(event.target.value)}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600"
+              className="h-10 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700"
             >
               <option value="date_desc">Newest first</option>
               <option value="date_asc">Oldest first</option>
             </select>
 
-            <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1">
+            <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={() => setViewMode('grid')}
-                className={`rounded p-1.5 ${viewMode === 'grid' ? 'bg-slate-100 text-slate-900' : 'text-slate-400'}`}
+                aria-label="Grid view"
+                className={`inline-flex h-10 w-10 items-center justify-center rounded-lg border ${
+                  viewMode === 'grid' ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-zinc-200 bg-white text-zinc-600'
+                }`}
               >
-                <Grid className="h-3.5 w-3.5" />
+                <Grid className="h-4 w-4" />
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode('list')}
-                className={`rounded p-1.5 ${viewMode === 'list' ? 'bg-slate-100 text-slate-900' : 'text-slate-400'}`}
+                aria-label="List view"
+                className={`inline-flex h-10 w-10 items-center justify-center rounded-lg border ${
+                  viewMode === 'list' ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-zinc-200 bg-white text-zinc-600'
+                }`}
               >
-                <List className="h-3.5 w-3.5" />
+                <List className="h-4 w-4" />
               </button>
             </div>
 

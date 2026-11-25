@@ -5,11 +5,19 @@ import nodemailer from 'nodemailer';
 const databaseUrl = process.env.DATABASE_URL;
 const secret = process.env.BETTER_AUTH_SECRET;
 const baseURL = process.env.BETTER_AUTH_URL || 'http://localhost:3000';
+const isProdRuntime =
+  process.env.NODE_ENV === 'production' && process.env.NEXT_PHASE !== 'phase-production-build';
 
 if (!databaseUrl) {
+  if (isProdRuntime) {
+    throw new Error('DATABASE_URL is required in production.');
+  }
   console.warn('DATABASE_URL is missing. Better Auth cannot connect to Postgres.');
 }
 if (!secret) {
+  if (isProdRuntime) {
+    throw new Error('BETTER_AUTH_SECRET is required in production.');
+  }
   console.warn('BETTER_AUTH_SECRET is missing. Set it to a long random string.');
 }
 

@@ -2,7 +2,8 @@ from fastapi import FastAPI, HTTPException, UploadFile, File, Form, Depends, Hea
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import Optional, List, Dict, Union, Any
-import google.generativeai as genai
+from google import genai
+from google.genai import types
 import base64
 import io
 from PIL import Image
@@ -15,14 +16,20 @@ import hashlib
 import re
 import time
 from collections import defaultdict, deque
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 
 from dotenv import load_dotenv
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 load_dotenv(os.path.join(BASE_DIR, '.env'))
 
-from firebase_service import FirebaseService
-from image_pipeline import decode_data_url, make_amazon_main, make_infographic
+from database_service import DatabaseService
+from image_pipeline import decode_data_url, make_amazon_main, make_infographic, make_shopify_hero
+from image_providers import (
+    generate_image_with_provider,
+    get_provider_for_model,
+    get_server_api_key,
+)
 
 app = FastAPI(title="Pixoshot API", version="1.0.0")
 
@@ -77,9 +84,10 @@ RAZORPAY_CREDIT_PACKS = {
 for _pack in RAZORPAY_CREDIT_PACKS.values():
     _pack["credits"] = int(_pack.get("base_credits", 0) or 0) + int(_pack.get("bonus_credits", 0) or 0)
 ALLOWED_IMAGE_MODELS = {
-    "gemini-2.5-flash-image",
     "gemini-3.1-flash-image-preview",
-    "gemini-3-pro-image-preview"
+    "gemini-3-pro-image-preview",
+    "gpt-image-1",
+    "flux-2-pro",
 }
 LEGACY_ASPECT_RATIO_ALIASES = {
     "square": "1:1",
@@ -88,25 +96,28 @@ LEGACY_ASPECT_RATIO_ALIASES = {
     "wide": "21:9"
 }
 MODEL_SUPPORTED_ASPECT_RATIOS = {
-    "gemini-2.5-flash-image": {"1:1"},
     "gemini-3.1-flash-image-preview": {
         "1:1", "4:5", "9:16", "3:4", "2:3", "16:9", "3:2", "4:3"
     },
     "gemini-3-pro-image-preview": {
         "1:1", "4:5", "9:16", "3:4", "2:3", "16:9", "3:2", "4:3"
-    }
+    },
+    "gpt-image-1": {
+        "1:1", "3:2", "2:3"
+    },
+    "flux-2-pro": {
+        "1:1", "4:5", "9:16", "3:4", "2:3", "16:9", "3:2", "4:3"
+    },
 }
 MODEL_SUPPORTED_RESOLUTIONS = {
-    "gemini-2.5-flash-image": {"1K"},
     "gemini-3.1-flash-image-preview": {"512", "1K", "2K", "4K"},
-    "gemini-3-pro-image-preview": {"1K", "2K", "4K"}
+    "gemini-3-pro-image-preview": {"1K", "2K", "4K"},
+    "gpt-image-1": {"1K"},
+    "flux-2-pro": {"1K", "2K"},
 }
 
 
 MODEL_RESOLUTION_CREDITS = {
-    "gemini-2.5-flash-image": {
-        "1K": 1
-    },
     "gemini-3.1-flash-image-preview": {
         "512": 1,
         "1K": 2,
@@ -117,7 +128,14 @@ MODEL_RESOLUTION_CREDITS = {
         "1K": 4,
         "2K": 6,
         "4K": 8
-    }
+    },
+    "gpt-image-1": {
+        "1K": 3
+    },
+    "flux-2-pro": {
+        "1K": 3,
+        "2K": 4
+    },
 }
 QUALITY_CREDIT_MULTIPLIERS = {
     "low": 0.9,
@@ -339,20 +357,6 @@ def calculate_generation_credits(
     }
 
 MODEL_IMAGE_DIMENSIONS = {
-    "gemini-2.5-flash-image": {
-        "1K": {
-            "1:1": (1024, 1024),
-            "2:3": (832, 1248),
-            "3:2": (1248, 832),
-            "3:4": (864, 1184),
-            "4:3": (1184, 864),
-            "4:5": (896, 1152),
-            "5:4": (1152, 896),
-            "9:16": (768, 1344),
-            "16:9": (1344, 768),
-            "21:9": (1536, 672),
-        }
-    },
     "gemini-3.1-flash-image-preview": {
         "512": {
             "1:1": (512, 512),
@@ -534,11 +538,44 @@ def _session_cookie(request: Request) -> Optional[str]:
     return None
 
 
+def _byok_key_from_cookie(request: Request, provider: str) -> Optional[str]:
+    """Decrypt the httpOnly `pixoshot_byok` cookie and return the key for `provider`."""
+    raw_cookie = request.cookies.get("pixoshot_byok")
+    if not raw_cookie:
+        return None
+    secret = (os.getenv("BYOK_COOKIE_SECRET") or os.getenv("BETTER_AUTH_SECRET") or "").strip()
+    if not secret:
+        if (os.getenv("ENVIRONMENT") or "").strip().lower() in {"development", "test"}:
+            secret = "dev-only-insecure-secret-change-me"
+        else:
+            return None
+    try:
+        parts = raw_cookie.split(".")
+        if len(parts) != 3:
+            return None
+
+        def _b64url_decode(val: str) -> bytes:
+            return base64.urlsafe_b64decode(val + "=" * (-len(val) % 4))
+
+        iv = _b64url_decode(parts[0])
+        tag = _b64url_decode(parts[1])
+        ciphertext = _b64url_decode(parts[2])
+        key = hashlib.sha256(secret.encode("utf-8")).digest()
+        plaintext = AESGCM(key).decrypt(iv, ciphertext + tag, None)
+        payload = json.loads(plaintext.decode("utf-8"))
+        if isinstance(payload, dict):
+            val = str(payload.get(provider) or "").strip()
+            return val or None
+    except Exception:
+        return None
+    return None
+
+
 async def get_current_user(request: Request):
     token = _session_cookie(request)
     if not token:
         raise HTTPException(status_code=401, detail="Sign in to continue")
-    user = FirebaseService.verify_firebase_token(token)
+    user = DatabaseService.verify_session_token(token)
     if not user:
         raise HTTPException(status_code=401, detail="Your session has expired. Please sign in again.")
     return user
@@ -549,7 +586,7 @@ async def get_current_user_optional(request: Request):
     token = _session_cookie(request)
     if not token:
         return None
-    return FirebaseService.verify_firebase_token(token)
+    return DatabaseService.verify_session_token(token)
 
 if not GOOGLE_AI_API_KEY:
     print("WARNING: GOOGLE_AI_API_KEY not found in environment variables")
@@ -667,16 +704,25 @@ async def improve_prompt(
     current_user: Optional[dict] = Depends(get_current_user_optional)
 ):
     try:
+        user_api_key = (api_key or "").strip() or _byok_key_from_cookie(request, "gemini")
+        if not user_api_key and not current_user:
+            raise HTTPException(
+                status_code=401,
+                detail="Authentication required. Sign in or provide your own API key."
+            )
+
         # Configure API
-        final_api_key = api_key or GOOGLE_AI_API_KEY
+        final_api_key = user_api_key or GOOGLE_AI_API_KEY
         if not final_api_key:
             raise HTTPException(status_code=400, detail="API key is required")
 
-        if not api_key:
-            client_host = request.client.host if request.client else "unknown"
-            enforce_rate_limit(f"improve_prompt:{client_host}", 20, 3600)
+        if not user_api_key:
+            forwarded_for = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
+            client_host = forwarded_for or (request.client.host if request.client else "unknown")
+            user_id = current_user["uid"] if current_user else "anon"
+            enforce_rate_limit(f"improve_prompt:{user_id}:{client_host}", 20, 3600)
 
-        genai.configure(api_key=final_api_key)
+        client = genai.Client(api_key=final_api_key)
 
         # Create improvement prompt
         improvement_prompt = f"""
@@ -695,11 +741,12 @@ async def improve_prompt(
         Return only the improved prompt, nothing else.
         """
 
-        # Initialize model
-        model = genai.GenerativeModel('gemini-2.0-flash-exp')
-
         # Generate improved prompt
-        result = model.generate_content(improvement_prompt)
+        improve_model = os.getenv("PROMPT_IMPROVE_MODEL", "gemini-2.5-flash")
+        result = client.models.generate_content(
+            model=improve_model,
+            contents=improvement_prompt,
+        )
 
         if hasattr(result, 'text') and result.text:
             improved_prompt = result.text.strip()
@@ -712,6 +759,8 @@ async def improve_prompt(
             "improved_prompt": improved_prompt
         }
 
+    except HTTPException:
+        raise
     except Exception as e:
         print(f"Error improving prompt: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Failed to improve prompt: {str(e)}")
@@ -720,15 +769,15 @@ async def improve_prompt(
 # User Templates Endpoints
 @app.get("/user-templates")
 async def get_user_templates(current_user: dict = Depends(get_current_user)):
-    return FirebaseService.get_user_templates(current_user['uid'])
+    return DatabaseService.get_user_templates(current_user['uid'])
 
 @app.post("/user-templates")
 async def save_user_template(data: dict, current_user: dict = Depends(get_current_user)):
-    return FirebaseService.save_user_template(current_user['uid'], data)
+    return DatabaseService.save_user_template(current_user['uid'], data)
 
 @app.delete("/user-templates/{template_id}")
 async def delete_user_template(template_id: str, current_user: dict = Depends(get_current_user)):
-    return {"success": FirebaseService.delete_user_template(template_id, current_user['uid'])}
+    return {"success": DatabaseService.delete_user_template(template_id, current_user['uid'])}
 
 def get_color_name(hex_str: str) -> str:
     hex_str = hex_str.strip().lower()
@@ -811,6 +860,7 @@ def get_color_name(hex_str: str) -> str:
 
 @app.post("/generate")
 async def generate_images(
+    request: Request,
     image: Optional[UploadFile] = File(None),
     images: Optional[Union[List[UploadFile], UploadFile]] = File(None),
     images_bracket: Optional[Union[List[UploadFile], UploadFile]] = File(None, alias="images[]"),
@@ -821,7 +871,7 @@ async def generate_images(
     aspect_ratio: str = Form("1:1"),
     resolution: str = Form("1K"),
     image_quality: str = Form("high"),
-    model: str = Form("gemini-2.5-flash-image"),
+    model: str = Form("gemini-3.1-flash-image-preview"),
     background_color: Optional[str] = Form("white"),
     preset: str = Form("studio"),
     infographic_headline: Optional[str] = Form(None),
@@ -846,7 +896,7 @@ async def generate_images(
                 status_code=400,
                 detail=f"Unsupported preset '{preset}'. Allowed values: {', '.join(sorted(ALLOWED_GENERATION_PRESETS))}"
             )
-        if not normalized_template_id and normalized_preset not in {"amazon_main", "infographic"}:
+        if not normalized_template_id and normalized_preset not in {"amazon_main", "infographic", "shopify_hero"}:
             raise HTTPException(status_code=400, detail="template_id is required")
 
         try:
@@ -869,9 +919,9 @@ async def generate_images(
             if not uploaded_image or not (uploaded_image.content_type or "").startswith('image/'):
                 raise HTTPException(status_code=400, detail="All files must be images")
 
-        # Marketplace presets are generated by Gemini too. They produce one
-        # output per uploaded product and are post-processed to 2000x2000.
-        is_marketplace_preset = normalized_preset in {"amazon_main", "infographic"}
+        # Marketplace presets are generated by Gemini/configured model and
+        # post-processed to platform dimensions (2000x2000 Amazon, 2048x2048 Shopify).
+        is_marketplace_preset = normalized_preset in {"amazon_main", "infographic", "shopify_hero"}
         requested_count = 1 if is_marketplace_preset else max(1, min(parsed_image_count, 3))
         total_requested_outputs = (
             len(input_images) if is_marketplace_preset else requested_count * len(input_images)
@@ -893,10 +943,19 @@ async def generate_images(
                 detail="Sign in to create marketplace-ready images.",
             )
 
+        if model not in ALLOWED_IMAGE_MODELS:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Unsupported model '{model}'. Allowed values: {', '.join(sorted(ALLOWED_IMAGE_MODELS))}"
+            )
+
+        provider = get_provider_for_model(model)
+        user_api_key = (api_key or "").strip() or _byok_key_from_cookie(request, provider)
+
         # Credit-based access for users without API key
-        if not api_key and current_user:
+        if not user_api_key and current_user:
             user_id = current_user['uid']
-            current_credits = FirebaseService.get_user_credit_balance(user_id)
+            current_credits = DatabaseService.get_user_credit_balance(user_id)
             if current_credits < expected_credits["total"]:
                 raise HTTPException(
                     status_code=402,
@@ -906,20 +965,17 @@ async def generate_images(
                         "Add credits or use your own API key for unlimited generation."
                     )
                 )
-        elif not api_key and not current_user:
+        elif not user_api_key and not current_user:
             raise HTTPException(
                 status_code=401,
                 detail="Authentication required. Sign in to use credits, or provide your own API key for unlimited generation."
             )
 
-        final_api_key = api_key or GOOGLE_AI_API_KEY
+        final_api_key = user_api_key or get_server_api_key(provider)
         if not final_api_key:
-            raise HTTPException(status_code=400, detail="API key is required")
-
-        if model not in ALLOWED_IMAGE_MODELS:
             raise HTTPException(
                 status_code=400,
-                detail=f"Unsupported model '{model}'. Allowed values: {', '.join(sorted(ALLOWED_IMAGE_MODELS))}"
+                detail=f"API key is required for provider '{provider}' (model '{model}')."
             )
 
         allowed_resolutions = MODEL_SUPPORTED_RESOLUTIONS.get(model, set())
@@ -973,8 +1029,6 @@ async def generate_images(
         if not image_inputs:
             raise HTTPException(status_code=400, detail="At least one unique image file is required")
 
-        genai.configure(api_key=final_api_key)
-
         # Construct final prompt with template / preset logic.
         base_prompt = ""
         template = None
@@ -997,7 +1051,7 @@ async def generate_images(
             template = next((t for t in TEMPLATES if t["id"] == normalized_template_id), None)
             if not template and current_user:
                 # Check user templates
-                user_templates = FirebaseService.get_user_templates(current_user['uid'])
+                user_templates = DatabaseService.get_user_templates(current_user['uid'])
                 # user_template IDs may arrive as numbers; compare as strings
                 template = next((t for t in user_templates if str(t.get("id")) == normalized_template_id), None)
 
@@ -1018,9 +1072,12 @@ async def generate_images(
         elif normalized_preset == "shopify_hero":
             template_name = "Shopify Hero"
             base_prompt = (
-                "Create a clean, modern Shopify hero image for this product. "
-                "Use soft studio lighting, a tasteful background, and plenty of negative space. "
-                f"{base_prompt}"
+                "Use the provided product image. Create a clean, high-converting Shopify product "
+                "photo on a soft neutral studio backdrop (subtle light grey or warm off-white "
+                "surface) with softbox lighting and a natural contact shadow. Center the entire "
+                "product with clean margins (~75-80% frame fill) so it aligns cleanly in 1:1 "
+                "collection grids and supports product zoom. Preserve the product's exact shape, "
+                "label text, logo, colors, and materials."
             )
 
         # Apply background color replacement/append for creative presets only.
@@ -1050,154 +1107,51 @@ async def generate_images(
         print(f"DEBUG: base_prompt={base_prompt}")
         print(f"DEBUG: Using prompt: {final_prompt}")
 
-        # Initialize model
-        image_model = genai.GenerativeModel(model)
-
-        # Generate images
+        # Generate images via unified provider dispatcher
         generated_images = []
         for input_index, input_image in enumerate(image_inputs):
-            image_part = {
-                "inline_data": {
-                    "data": input_image["image_b64"],
-                    "mime_type": input_image["content_type"]
-                }
-            }
             for i in range(requested_count):
                 try:
                     print(
                         f"Generating image {i + 1}/{requested_count} for input "
-                        f"{input_index + 1}/{len(image_inputs)}..."
+                        f"{input_index + 1}/{len(image_inputs)} with {model}..."
                     )
-
+                    out_bytes, mime_type = generate_image_with_provider(
+                        model=model,
+                        api_key=final_api_key,
+                        prompt=final_prompt,
+                        image_bytes=input_image["bytes"],
+                        mime_type=input_image["content_type"],
+                        aspect_ratio=normalized_aspect_ratio,
+                        resolution=normalized_resolution,
+                        quality=image_quality,
+                    )
+                    image_b64_str = base64.b64encode(out_bytes).decode("utf-8")
                     try:
-                        result = image_model.generate_content(
-                            [final_prompt, image_part],
-                            generation_config={
-                                "response_modalities": ["TEXT", "IMAGE"],
-                                "image_config": {
-                                    "aspect_ratio": normalized_aspect_ratio,
-                                    "image_size": normalized_resolution
-                                }
-                            }
-                        )
-                    except Exception:
-                        # Backward compatibility for older SDKs that don't support image_config.
-                        result = image_model.generate_content([final_prompt, image_part])
+                        with Image.open(io.BytesIO(out_bytes)) as model_img:
+                            print(
+                                f"Model output resolution: "
+                                f"{model_img.width}x{model_img.height} "
+                                f"(requested {normalized_resolution}, aspect {normalized_aspect_ratio})"
+                            )
+                    except Exception as img_meta_err:
+                        print(f"Could not read model output resolution: {img_meta_err}")
 
-                    print(f"Response received for image {i + 1}")
-
-                    # Process through candidates
-                    if hasattr(result, 'candidates') and result.candidates and len(result.candidates) > 0:
-                        candidate = result.candidates[0]
-
-                        if hasattr(candidate, 'content') and candidate.content:
-                            content = candidate.content
-                            print(f"Content parts count: {len(content.parts)}")
-
-                            # Look for inline_data in parts
-                            for part_idx, part in enumerate(content.parts):
-                                if hasattr(part, 'inline_data') and part.inline_data:
-                                    print(f"Found inline_data in part {part_idx}")
-
-                                    # Get the raw data
-                                    raw_data = part.inline_data.data
-                                    mime_type = part.inline_data.mime_type
-
-                                    print(f"Raw data type: {type(raw_data)}")
-                                    print(f"Data length: {len(raw_data) if raw_data else 'None'}")
-
-                                    # Convert to base64 string properly
-                                    if isinstance(raw_data, bytes):
-                                        image_b64_str = base64.b64encode(raw_data).decode('utf-8')
-                                    elif isinstance(raw_data, str):
-                                        # Assume it's already base64
-                                        image_b64_str = raw_data
-                                    else:
-                                        print(f"Unknown data type: {type(raw_data)}")
-                                        continue
-
-                                    # Validate base64
-                                    try:
-                                        base64.b64decode(image_b64_str)
-                                        print("✅ Base64 validation successful")
-                                        try:
-                                            model_image_bytes = base64.b64decode(image_b64_str)
-                                            with Image.open(io.BytesIO(model_image_bytes)) as model_img:
-                                                print(
-                                                    f"Model output resolution: "
-                                                    f"{model_img.width}x{model_img.height} "
-                                                    f"(requested {normalized_resolution}, aspect {normalized_aspect_ratio})"
-                                                )
-                                        except Exception as img_meta_err:
-                                            print(f"Could not read model output resolution: {img_meta_err}")
-
-                                        generated_images.append({
-                                            "id": f"{datetime.now().timestamp()}_{input_index}_{i}",
-                                            "url": f"data:{mime_type};base64,{image_b64_str}",
-                                            "template": template_name,
-                                            "template_id": normalized_template_id,
-                                            "aspect_ratio": normalized_aspect_ratio,
-                                            "resolution": normalized_resolution,
-                                            "quality": image_quality,
-                                            "model": model,
-                                            "preset": normalized_preset,
-                                            "timestamp": datetime.now().isoformat(),
-                                            "isFavorite": False,
-                                            "source_input_index": input_index,
-                                            "source_input_name": input_image["filename"]
-                                        })
-                                        break
-                                    except Exception as e:
-                                        print(f"❌ Base64 validation failed: {e}")
-                                        continue
-
-                                elif hasattr(part, 'text') and part.text:
-                                    print(f"Found text in part {part_idx}: {part.text[:100]}...")
-
-                    # Fallback: try result.parts directly
-                    expected_generated_count = (input_index * requested_count) + i + 1
-                    if len(generated_images) < expected_generated_count and hasattr(result, 'parts'):
-                        print("Trying result.parts directly...")
-                        for part in result.parts:
-                            if hasattr(part, 'inline_data') and part.inline_data:
-                                raw_data = part.inline_data.data
-                                mime_type = part.inline_data.mime_type
-
-                                if isinstance(raw_data, bytes):
-                                    image_b64_str = base64.b64encode(raw_data).decode('utf-8')
-                                else:
-                                    image_b64_str = str(raw_data)
-
-                                try:
-                                    base64.b64decode(image_b64_str)
-                                    try:
-                                        model_image_bytes = base64.b64decode(image_b64_str)
-                                        with Image.open(io.BytesIO(model_image_bytes)) as model_img:
-                                            print(
-                                                f"Model output resolution (fallback): "
-                                                f"{model_img.width}x{model_img.height} "
-                                                f"(requested {normalized_resolution}, aspect {normalized_aspect_ratio})"
-                                            )
-                                    except Exception as img_meta_err:
-                                        print(f"Could not read model output resolution (fallback): {img_meta_err}")
-                                    generated_images.append({
-                                        "id": f"{datetime.now().timestamp()}_{input_index}_{i}",
-                                        "url": f"data:{mime_type};base64,{image_b64_str}",
-                                        "template": template_name,
-                                        "template_id": normalized_template_id,
-                                        "aspect_ratio": normalized_aspect_ratio,
-                                        "resolution": normalized_resolution,
-                                        "quality": image_quality,
-                                        "model": model,
-                                        "preset": normalized_preset,
-                                        "timestamp": datetime.now().isoformat(),
-                                        "isFavorite": False,
-                                        "source_input_index": input_index,
-                                        "source_input_name": input_image["filename"]
-                                    })
-                                    break
-                                except Exception:
-                                    continue
+                    generated_images.append({
+                        "id": f"{datetime.now().timestamp()}_{input_index}_{i}",
+                        "url": f"data:{mime_type};base64,{image_b64_str}",
+                        "template": template_name,
+                        "template_id": normalized_template_id,
+                        "aspect_ratio": normalized_aspect_ratio,
+                        "resolution": normalized_resolution,
+                        "quality": image_quality,
+                        "model": model,
+                        "preset": normalized_preset,
+                        "timestamp": datetime.now().isoformat(),
+                        "isFavorite": False,
+                        "source_input_index": input_index,
+                        "source_input_name": input_image["filename"]
+                    })
 
                 except Exception as e:
                     print(f"Error generating image {i + 1}: {str(e)}")
@@ -1231,6 +1185,13 @@ async def generate_images(
                     image["export_name"] = (
                         f"{os.path.splitext(image.get('source_input_name') or 'product')[0]}_amazon_main.jpg"
                     )
+                elif normalized_preset == "shopify_hero":
+                    processed = make_shopify_hero(raw_image)
+                    image["template"] = "Shopify Hero"
+                    image["template_id"] = normalized_template_id or normalized_preset
+                    image["export_name"] = (
+                        f"{os.path.splitext(image.get('source_input_name') or 'product')[0]}_shopify_hero.jpg"
+                    )
                 else:
                     processed = make_infographic(
                         raw_image,
@@ -1249,7 +1210,7 @@ async def generate_images(
                 image["height"] = processed["height"]
                 image["bytes"] = processed["bytes"]
                 image["aspect_ratio"] = "1:1"
-                image["resolution"] = "2000x2000"
+                image["resolution"] = f"{processed['width']}x{processed['height']}"
                 image["quality"] = "marketplace"
                 image["preset"] = normalized_preset
         else:
@@ -1284,7 +1245,7 @@ async def generate_images(
                     billable_images_count = len(generated_images)
                     credits_to_consume = expected_credits["per_image"] * billable_images_count
                     if credits_to_consume > 0:
-                        consume_result = FirebaseService.consume_user_credits(user_id, credits_to_consume)
+                        consume_result = DatabaseService.consume_user_credits(user_id, credits_to_consume)
                         if not consume_result.get('success'):
                             raise HTTPException(
                                 status_code=402,
@@ -1302,11 +1263,11 @@ async def generate_images(
                         'isFavorite': False,
                         'originalImageName': img.get('source_input_name') or 'uploaded_image.jpg'
                     }
-                    saved_image = FirebaseService.save_image(user_id, image_doc)
+                    saved_image = DatabaseService.save_image(user_id, image_doc)
                     saved_image_ids.append(saved_image['id'])
 
                 # Increment generation count for all authenticated users
-                FirebaseService.update_user_generation_count(user_id)
+                DatabaseService.update_user_generation_count(user_id)
 
                 # Save generation record
                 generation_doc = {
@@ -1316,7 +1277,7 @@ async def generate_images(
                     'model': model,
                     'imageIds': saved_image_ids
                 }
-                FirebaseService.save_generation(user_id, generation_doc)
+                DatabaseService.save_generation(user_id, generation_doc)
             except HTTPException:
                 raise
             except Exception:
@@ -1574,12 +1535,12 @@ async def create_user(user_data: UserCreate, current_user: dict = Depends(get_cu
         user_id = current_user['uid']
 
         # Check if user already exists
-        existing_user = FirebaseService.get_user(user_id)
+        existing_user = DatabaseService.get_user(user_id)
         if existing_user:
             return {"success": True, "user": existing_user}
 
         # Create new user
-        user = FirebaseService.create_user(user_id, {
+        user = DatabaseService.create_user(user_id, {
             'name': user_data.name,
             'email': user_data.email,
             'picture': user_data.picture
@@ -1594,7 +1555,7 @@ async def get_user_profile(current_user: dict = Depends(get_current_user)):
     """Get user profile"""
     try:
         user_id = current_user['uid']
-        user = FirebaseService.get_user(user_id)
+        user = DatabaseService.get_user(user_id)
 
         if not user:
             raise HTTPException(status_code=404, detail="User not found")
@@ -1610,7 +1571,7 @@ async def check_generation_limit(current_user: dict = Depends(get_current_user))
     """Check if user can generate images"""
     try:
         user_id = current_user['uid']
-        can_generate = FirebaseService.can_user_generate(user_id)
+        can_generate = DatabaseService.can_user_generate(user_id)
 
         return {"success": True, "canGenerate": can_generate}
     except Exception as e:
@@ -1621,7 +1582,7 @@ async def increment_generation_count(current_user: dict = Depends(get_current_us
     """Increment user's generation count"""
     try:
         user_id = current_user['uid']
-        updated_user = FirebaseService.update_user_generation_count(user_id)
+        updated_user = DatabaseService.update_user_generation_count(user_id)
 
         return {"success": True, "user": updated_user}
     except Exception as e:
@@ -1632,7 +1593,7 @@ async def update_user_name(name_data: UpdateNameData, current_user: dict = Depen
     """Update user's name"""
     try:
         user_id = current_user['uid']
-        success = FirebaseService.update_user_name(user_id, name_data.name)
+        success = DatabaseService.update_user_name(user_id, name_data.name)
 
         if not success:
             raise HTTPException(status_code=500, detail="Failed to update name")
@@ -1649,7 +1610,7 @@ async def record_legal_consent(
 ):
     """Record legal consent for an authenticated user."""
     try:
-        result = FirebaseService.record_legal_consent(
+        result = DatabaseService.record_legal_consent(
             user_id=current_user["uid"],
             version=payload.version,
             documents=payload.documents or [],
@@ -1668,7 +1629,7 @@ async def record_legal_consent(
 async def get_legal_consent(current_user: dict = Depends(get_current_user)):
     """Get the most recent legal consent for the current user."""
     try:
-        consent = FirebaseService.get_latest_legal_consent(current_user["uid"])
+        consent = DatabaseService.get_latest_legal_consent(current_user["uid"])
         return {"success": True, "consent": consent}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -1680,8 +1641,8 @@ async def get_credit_balance(current_user: dict = Depends(get_current_user)):
         user_id = current_user['uid']
         return {
             "success": True,
-            "creditsBalance": FirebaseService.get_user_credit_balance(user_id),
-            "demoLimit": FirebaseService.DEMO_IMAGE_LIMIT
+            "creditsBalance": DatabaseService.get_user_credit_balance(user_id),
+            "demoLimit": DatabaseService.DEMO_IMAGE_LIMIT
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -1742,10 +1703,10 @@ async def create_credit_checkout(
         raise HTTPException(status_code=400, detail="Invalid credit pack")
 
     user_id = current_user['uid']
-    user_profile = FirebaseService.get_user(user_id) or {}
+    user_profile = DatabaseService.get_user(user_id) or {}
     if not user_profile:
         try:
-            user_profile = FirebaseService.create_user(user_id, {
+            user_profile = DatabaseService.create_user(user_id, {
                 "name": current_user.get("name") or "Pixoshot User",
                 "email": current_user.get("email") or "",
                 "picture": current_user.get("picture")
@@ -1871,7 +1832,7 @@ async def verify_credit_checkout(
             raise HTTPException(status_code=400, detail="Calculated credits amount is zero")
 
         transaction_id = str(payload.payment_id)
-        result = FirebaseService.add_user_credits(
+        result = DatabaseService.add_user_credits(
             user_id=user_id,
             credits=credits_amount,
             source="razorpay_payment",
@@ -1936,7 +1897,7 @@ async def razorpay_billing_webhook(request: Request):
             raise HTTPException(status_code=400, detail="Calculated credits amount is zero")
 
         transaction_id = str(payment_id or order_id)
-        result = FirebaseService.add_user_credits(
+        result = DatabaseService.add_user_credits(
             user_id=user_id,
             credits=credits_amount,
             source="razorpay_payment",
@@ -1995,7 +1956,7 @@ async def restore_razorpay_purchases(
             "success": True,
             "restored": 0,
             "creditsRestored": 0,
-            "creditsBalance": FirebaseService.get_user_credit_balance(user_id),
+            "creditsBalance": DatabaseService.get_user_credit_balance(user_id),
             "stillPending": [],
         }
 
@@ -2027,7 +1988,7 @@ async def restore_razorpay_purchases(
                 still_pending.append(order_id)
                 continue
 
-            result = FirebaseService.add_user_credits(
+            result = DatabaseService.add_user_credits(
                 user_id=user_id,
                 credits=credits_amount,
                 source="razorpay_restore",
@@ -2056,7 +2017,7 @@ async def restore_razorpay_purchases(
         "success": True,
         "restored": restored,
         "creditsRestored": credits_restored,
-        "creditsBalance": FirebaseService.get_user_credit_balance(user_id),
+        "creditsBalance": DatabaseService.get_user_credit_balance(user_id),
         "stillPending": still_pending,
     }
 
@@ -2078,7 +2039,7 @@ async def save_image(image_data: ImageData, current_user: dict = Depends(get_cur
         }
 
         # Save to Firebase
-        saved_image = FirebaseService.save_image(user_id, image_doc)
+        saved_image = DatabaseService.save_image(user_id, image_doc)
 
         return {"success": True, "image": saved_image}
     except Exception as e:
@@ -2090,7 +2051,7 @@ async def get_user_images(current_user: dict = Depends(get_current_user)):
     """Get all user images from Firebase"""
     try:
         user_id = current_user['uid']
-        images = FirebaseService.get_user_images(user_id)
+        images = DatabaseService.get_user_images(user_id)
         return {"success": True, "images": images}
     except Exception as e:
         print(f"Error getting user images: {e}")
@@ -2100,7 +2061,7 @@ async def get_user_images(current_user: dict = Depends(get_current_user)):
 async def update_image_favorite(image_id: str, is_favorite: bool, current_user: dict = Depends(get_current_user)):
     """Update image favorite status"""
     try:
-        success = FirebaseService.update_image_favorite(image_id, is_favorite, current_user['uid'])
+        success = DatabaseService.update_image_favorite(image_id, is_favorite, current_user['uid'])
         if success:
             return {"success": True, "message": "Favorite status updated"}
         else:
@@ -2113,7 +2074,7 @@ async def update_image_favorite(image_id: str, is_favorite: bool, current_user: 
 async def delete_image(image_id: str, current_user: dict = Depends(get_current_user)):
     """Delete image from Firebase"""
     try:
-        success = FirebaseService.delete_image(image_id, current_user['uid'])
+        success = DatabaseService.delete_image(image_id, current_user['uid'])
         if success:
             return {"success": True, "message": "Image deleted"}
         else:
@@ -2127,7 +2088,7 @@ async def save_generation(generation_data: GenerationData, current_user: dict = 
     """Save generation record to Firebase"""
     try:
         user_id = current_user['uid']
-        saved_generation = FirebaseService.save_generation(user_id, generation_data.dict())
+        saved_generation = DatabaseService.save_generation(user_id, generation_data.dict())
         return {"success": True, "generation": saved_generation}
     except Exception as e:
         print(f"Error saving generation: {e}")
@@ -2138,7 +2099,7 @@ async def get_user_generations(current_user: dict = Depends(get_current_user)):
     """Get all user generations from Firebase"""
     try:
         user_id = current_user['uid']
-        generations = FirebaseService.get_user_generations(user_id)
+        generations = DatabaseService.get_user_generations(user_id)
         return {"success": True, "generations": generations}
     except Exception as e:
         print(f"Error getting user generations: {e}")
@@ -2153,8 +2114,8 @@ if os.getenv("ENVIRONMENT") == "development":
         """Debug Postgres connection and user data"""
         try:
             user_id = current_user['uid']
-            user = FirebaseService.get_user(user_id)
-            database_status = "Connected" if FirebaseService._database_url() else "Mock/Disconnected"
+            user = DatabaseService.get_user(user_id)
+            database_status = "Connected" if DatabaseService._database_url() else "Mock/Disconnected"
 
             return {
                 "success": True,
@@ -2177,7 +2138,7 @@ if os.getenv("ENVIRONMENT") == "development":
         """Manually update generation count for testing"""
         try:
             user_id = current_user['uid']
-            result = FirebaseService.update_user_generation_count(user_id)
+            result = DatabaseService.update_user_generation_count(user_id)
             return {
                 "success": True,
                 "user_id": user_id,

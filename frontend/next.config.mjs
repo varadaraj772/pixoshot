@@ -4,6 +4,7 @@ const backendOrigin = (process.env.BACKEND_URL || 'http://localhost:8000').repla
 const nextConfig = {
   /* config options here */
   reactCompiler: true,
+  allowedDevOrigins: ['3e51-103-141-113-255.ngrok-free.app', '*.ngrok-free.app'],
   serverExternalPackages: ['nodemailer'],
   async rewrites() {
     return [

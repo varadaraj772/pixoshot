@@ -1,19 +1,12 @@
-import React, { useRef, useState, useCallback, useMemo, useEffect } from 'react';
-import { Upload, Image, Check, Sparkles, Loader2, Wand2, Cloud, X } from 'lucide-react';
+import React, { useRef, useState, useCallback, useMemo } from 'react';
+import { Upload, Image, X } from 'lucide-react';
 
-const ImageUploadPanel = ({ 
+const ImageUploadPanel = ({
   selectedImage,
   selectedImages,
-  onImageSelect, 
-  advancedOptions, 
-  onOptionsChange, 
-  onGenerate, 
-  isGenerating, 
-  improvePrompt,
-  customApiKey
+  onImageSelect,
 }) => {
   const [isDragging, setIsDragging] = useState(false);
-  const [isImprovingPrompt, setIsImprovingPrompt] = useState(false);
   const fileInputRef = useRef(null);
   const dragCounter = useRef(0);
   const selectedImageList = useMemo(() => {
@@ -123,52 +116,37 @@ const ImageUploadPanel = ({
     event.target.value = '';
   };
 
-  const handleImprovePrompt = async () => {
-    if (!advancedOptions.customPrompt || !advancedOptions.customPrompt.trim()) {
-      return;
-    }
-
-    try {
-      setIsImprovingPrompt(true);
-      const improvedPrompt = await improvePrompt(advancedOptions.customPrompt, customApiKey);
-      onOptionsChange({ customPrompt: improvedPrompt });
-    } catch (error) {
-      console.error('Failed to improve prompt:', error);
-      // You could add a toast notification here
-    } finally {
-      setIsImprovingPrompt(false);
-    }
-  };
-
   return (
-    <div className="h-full flex flex-col">
-      <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-        <h2 className="text-sm font-bold flex items-center text-slate-900">
-          <div className="p-1.5 rounded-lg bg-slate-100 mr-2">
-            <Upload className="w-3.5 h-3.5 text-slate-700" />
-          </div>
-          Input Images
-        </h2>
+    <div className="flex flex-col p-4">
+      <div className="mb-3 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Upload className="h-4 w-4 text-zinc-700" />
+          <h2 className="text-sm font-semibold text-zinc-950">Product photos</h2>
+          {selectedImageList.length > 0 && (
+            <span className="font-mono text-xs text-zinc-500">
+              ({selectedImageList.length}/20)
+            </span>
+          )}
+        </div>
         {selectedImageList.length > 0 && (
           <button
             type="button"
             onClick={clearSelectedImages}
-            className="rounded-lg border px-2.5 py-1 text-[10px] font-bold transition-colors border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+            className="min-h-10 rounded-lg px-3 text-sm font-medium text-red-600 hover:bg-red-50"
           >
-            Clear All
+            Clear
           </button>
         )}
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
-        {/* Image Upload Area */}
-        <div 
-          className={`border-2 border-dashed rounded-2xl transition-all duration-200 cursor-pointer relative overflow-hidden group min-h-[160px] flex items-center justify-center ${
-            isDragging 
-              ? 'border-gray-400 bg-gray-100'
+      <div>
+        <div
+          className={`relative flex cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-dashed transition ${
+            isDragging
+              ? 'border-zinc-900 bg-zinc-100'
               : selectedImageList.length > 0
-                ? 'border-slate-200 bg-slate-50/50'
-                : 'border-slate-200 hover:border-slate-300 bg-slate-50 hover:bg-slate-100'
+                ? 'border-zinc-200 bg-zinc-50'
+                : 'min-h-[104px] border-zinc-300 bg-zinc-50 hover:border-zinc-400 hover:bg-zinc-100'
           }`}
           onClick={() => fileInputRef.current?.click()}
           onDragEnter={handleDragEnter}
@@ -177,19 +155,19 @@ const ImageUploadPanel = ({
           onDrop={handleDrop}
         >
           {selectedImageList.length > 0 ? (
-            <div className="p-4 w-full">
-              <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-4 xl:grid-cols-5">
+            <div className="w-full p-3">
+              <div className="grid grid-cols-5 gap-2">
                 {selectedImageList.map((image, index) => (
-                  <div key={`${image.name}-${image.size}-${index}`} className="relative group/item aspect-square">
+                  <div key={`${image.name}-${image.size}-${index}`} className="group/item relative aspect-square">
                     <img
                       src={image.preview}
                       alt={image.name || 'Selected product'}
-                      className="w-full h-full rounded-lg object-cover ring-1 ring-slate-200"
+                      className="h-full w-full rounded-lg object-cover ring-1 ring-zinc-200"
                     />
                     <button
                       type="button"
                       onClick={(event) => removeSelectedImageAt(index, event)}
-                      className="absolute -right-1.5 -top-1.5 rounded-full bg-slate-900 border border-white text-white p-0.5 opacity-0 group-hover/item:opacity-100 transition-opacity shadow-sm"
+                      className="absolute -right-1 -top-1 rounded-full border border-white bg-red-600 p-1 text-white opacity-0 transition-opacity group-hover/item:opacity-100"
                       title="Remove image"
                     >
                       <X className="h-3 w-3" />
@@ -197,36 +175,33 @@ const ImageUploadPanel = ({
                   </div>
                 ))}
                 {selectedImageList.length < 20 && (
-                  <div className="aspect-square flex items-center justify-center rounded-lg border-2 border-dashed border-slate-200 hover:border-slate-400 hover:bg-slate-100 transition-colors">
-                    <Upload className="w-5 min-w-5 h-5 text-slate-400" />
+                  <div className="flex aspect-square items-center justify-center rounded-lg border border-dashed border-zinc-300 hover:border-zinc-500 hover:bg-white">
+                    <Upload className="h-4 w-4 text-zinc-500" />
                   </div>
                 )}
               </div>
-              <div className="mt-4 text-center">
-                <p className="text-[11px] font-bold text-slate-500">
-                  {selectedImageList.length} of 20 images selected • {(selectedImageList.reduce((total, item) => total + (item.size || 0), 0) / (1024 * 1024)).toFixed(1)} MB
-                </p>
-              </div>
             </div>
           ) : (
-            <div className="text-center p-6">
-              <div className="w-12 h-12 mx-auto rounded-xl flex items-center justify-center mb-3 bg-slate-100">
-                <Image className="w-6 h-6 text-slate-400" />
+            <div className="flex items-center gap-3 p-4">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white">
+                <Image className="h-4 w-4 text-zinc-700" />
               </div>
-              <p className="text-sm font-bold text-slate-700">
-                Drop Product Images
-              </p>
-              <p className="text-[11px] mt-1 text-slate-500">
-                PNG, JPG or WebP (Max 20)
-              </p>
+              <div className="text-left">
+                <p className="text-sm font-medium text-zinc-900">
+                  Drop product photo or browse
+                </p>
+                <p className="text-xs text-zinc-500">
+                  PNG, JPG, WebP - up to 20 files
+                </p>
+              </div>
             </div>
           )}
 
           {isDragging && (
-            <div className="absolute inset-0 bg-slate-900/60 flex items-center justify-center">
+            <div className="absolute inset-0 flex items-center justify-center bg-zinc-950/80">
               <div className="text-center text-white">
-                <Upload className="w-8 h-8 mx-auto mb-2 animate-bounce" />
-                <p className="font-bold text-sm">Release to Add</p>
+                <Upload className="mx-auto mb-1 h-6 w-6" />
+                <p className="text-sm font-medium">Drop to add</p>
               </div>
             </div>
           )}

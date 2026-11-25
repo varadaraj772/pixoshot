@@ -1,6 +1,6 @@
 """Postgres-backed application data layer.
 
-The class keeps its historical name (`FirebaseService`) so the rest of the app
+The class keeps its historical name (`DatabaseService`) so the rest of the app
 does not need to change imports. Authentication is handled by Better Auth in the
 Next.js frontend; this module only verifies Better Auth session cookies against
 the shared Postgres database and stores application data.
@@ -13,6 +13,7 @@ import hashlib
 import hmac
 import json
 import os
+import threading
 import uuid
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -27,10 +28,12 @@ load_dotenv(os.path.join(BASE_DIR, '.env'))
 try:
     import psycopg2
     from psycopg2.extras import RealDictCursor
+    from psycopg2.pool import ThreadedConnectionPool
     PSYCOPG_IMPORT_ERROR = None
 except Exception as exc:  # pragma: no cover - depends on environment
     psycopg2 = None
     RealDictCursor = None
+    ThreadedConnectionPool = None
     PSYCOPG_IMPORT_ERROR = str(exc)
 
 
@@ -49,7 +52,7 @@ def _new_id(prefix: str) -> str:
     return f"{prefix}_{uuid.uuid4().hex}"
 
 
-class FirebaseService:
+class DatabaseService:
     """Backward-compatible service name; now backed by Postgres."""
 
     USERS_TABLE = os.getenv('POSTGRES_USERS_TABLE', 'users')
@@ -64,6 +67,14 @@ class FirebaseService:
     BETTER_AUTH_SECRET = os.getenv('BETTER_AUTH_SECRET', '')
 
     _config_warning_logged = False
+    _pool: Optional[Any] = None
+    _pool_url: Optional[str] = None
+    _pool_lock = threading.Lock()
+
+    @staticmethod
+    def _is_dev_or_test() -> bool:
+        env = (os.getenv('ENVIRONMENT') or '').strip().lower()
+        return env in {'development', 'test'} or bool(os.getenv('PYTEST_CURRENT_TEST'))
 
     @staticmethod
     def _now_iso() -> str:
@@ -82,14 +93,34 @@ class FirebaseService:
         return (os.getenv('DATABASE_URL') or os.getenv('POSTGRES_URL') or '').strip() or None
 
     @staticmethod
+    def _get_pool(url: str) -> Any:
+        with DatabaseService._pool_lock:
+            if DatabaseService._pool is None or DatabaseService._pool_url != url:
+                if DatabaseService._pool is not None:
+                    try:
+                        DatabaseService._pool.closeall()
+                    except Exception:
+                        pass
+                min_conn = int(os.getenv('PG_POOL_MIN', '1'))
+                max_conn = int(os.getenv('PG_POOL_MAX', '10'))
+                DatabaseService._pool = ThreadedConnectionPool(min_conn, max_conn, dsn=url)
+                DatabaseService._pool_url = url
+            return DatabaseService._pool
+
+    @staticmethod
     @contextmanager
     def _connection():
-        url = FirebaseService._database_url()
-        if not url or psycopg2 is None:
+        url = DatabaseService._database_url()
+        if not url or psycopg2 is None or ThreadedConnectionPool is None:
+            if not DatabaseService._is_dev_or_test():
+                raise RuntimeError(
+                    'DATABASE_URL and psycopg2 are required outside development/test environments.'
+                )
             yield None
             return
 
-        conn = psycopg2.connect(url)
+        pool = DatabaseService._get_pool(url)
+        conn = pool.getconn()
         try:
             yield conn
             conn.commit()
@@ -97,7 +128,7 @@ class FirebaseService:
             conn.rollback()
             raise
         finally:
-            conn.close()
+            pool.putconn(conn)
 
     @staticmethod
     def _doc(row: Dict[str, Any]) -> Dict[str, Any]:
@@ -115,7 +146,7 @@ class FirebaseService:
         """Verify Better Auth's signed session cookie and return the raw token."""
         if not cookie_value:
             return None
-        secret = FirebaseService.BETTER_AUTH_SECRET
+        secret = DatabaseService.BETTER_AUTH_SECRET
         if not secret:
             print('Cannot verify session: BETTER_AUTH_SECRET is not configured')
             return None
@@ -143,20 +174,20 @@ class FirebaseService:
         """Create a signed session cookie for in-memory dev/test mode."""
         token = _new_id('sess')
         mock_data['sessions'][token] = user_id
-        secret = FirebaseService.BETTER_AUTH_SECRET or 'dev-only-secret'
+        secret = DatabaseService.BETTER_AUTH_SECRET or 'dev-only-secret'
         signature = base64.urlsafe_b64encode(
             hmac.new(secret.encode('utf-8'), token.encode('utf-8'), hashlib.sha256).digest()
         ).decode('utf-8').rstrip('=')
         return f'{token}.{signature}'
 
     @staticmethod
-    def verify_firebase_token(token: str) -> Optional[Dict[str, Any]]:
+    def verify_session_token(token: str) -> Optional[Dict[str, Any]]:
         """Verify a Better Auth session cookie value and return the current user."""
-        session_token = FirebaseService._decode_session_token(token)
+        session_token = DatabaseService._decode_session_token(token)
         if not session_token:
             return None
 
-        with FirebaseService._connection() as conn:
+        with DatabaseService._connection() as conn:
             if conn is None:
                 # In-memory mode (no DATABASE_URL): useful for local dev/tests.
                 user_id = mock_data['sessions'].get(session_token)
@@ -198,7 +229,7 @@ class FirebaseService:
                     }
             except Exception as exc:
                 print(f'Error verifying session: {exc}')
-                FirebaseService._log_schema_hint(exc)
+                DatabaseService._log_schema_hint(exc)
                 return None
 
     # ------------------------------------------------------------------
@@ -212,14 +243,14 @@ class FirebaseService:
             'email': user_data.get('email', ''),
             'avatar': user_data.get('picture', ''),
             'imagesGenerated': 0,
-            'demoLimit': FirebaseService.DEMO_IMAGE_LIMIT,
-            'creditsBalance': FirebaseService.DEFAULT_DEMO_CREDITS,
+            'demoLimit': DatabaseService.DEMO_IMAGE_LIMIT,
+            'creditsBalance': DatabaseService.DEFAULT_DEMO_CREDITS,
             'lastResetDate': datetime.now().strftime('%Y-%m-%d'),
-            'createdAt': FirebaseService._now_iso(),
-            'updatedAt': FirebaseService._now_iso(),
+            'createdAt': DatabaseService._now_iso(),
+            'updatedAt': DatabaseService._now_iso(),
         }
 
-        with FirebaseService._connection() as conn:
+        with DatabaseService._connection() as conn:
             if conn is None:
                 if user_id not in mock_data['users']:
                     mock_data['users'][user_id] = user_doc
@@ -228,40 +259,40 @@ class FirebaseService:
                 with conn.cursor() as cur:
                     cur.execute(
                         f'''
-                        INSERT INTO {FirebaseService.USERS_TABLE} (id, email, data, "createdAt")
+                        INSERT INTO {DatabaseService.USERS_TABLE} (id, email, data, "createdAt")
                         VALUES (%s, %s, %s::jsonb, NOW())
                         ON CONFLICT (id) DO NOTHING
                         ''',
                         (user_id, user_doc.get('email'), json.dumps(user_doc)),
                     )
-                return FirebaseService.get_user(user_id) or user_doc
+                return DatabaseService.get_user(user_id) or user_doc
             except Exception as exc:
                 print(f'Error creating user: {exc}')
-                FirebaseService._log_schema_hint(exc)
+                DatabaseService._log_schema_hint(exc)
                 raise
 
     @staticmethod
     def get_user(user_id: str) -> Optional[Dict[str, Any]]:
-        with FirebaseService._connection() as conn:
+        with DatabaseService._connection() as conn:
             if conn is None:
                 return mock_data['users'].get(user_id)
             try:
                 with conn.cursor(cursor_factory=RealDictCursor) as cur:
                     cur.execute(
-                        f'SELECT id, data FROM {FirebaseService.USERS_TABLE} WHERE id = %s LIMIT 1',
+                        f'SELECT id, data FROM {DatabaseService.USERS_TABLE} WHERE id = %s LIMIT 1',
                         (user_id,),
                     )
                     row = cur.fetchone()
-                    return FirebaseService._doc(row) if row else None
+                    return DatabaseService._doc(row) if row else None
             except Exception as exc:
                 print(f'Error getting user: {exc}')
-                FirebaseService._log_schema_hint(exc)
+                DatabaseService._log_schema_hint(exc)
                 return None
 
     @staticmethod
     def _patch_user(user_id: str, patch: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-        patch = {**patch, 'updatedAt': FirebaseService._now_iso()}
-        with FirebaseService._connection() as conn:
+        patch = {**patch, 'updatedAt': DatabaseService._now_iso()}
+        with DatabaseService._connection() as conn:
             if conn is None:
                 user = mock_data['users'].get(user_id)
                 if user:
@@ -271,7 +302,7 @@ class FirebaseService:
                 with conn.cursor(cursor_factory=RealDictCursor) as cur:
                     cur.execute(
                         f'''
-                        UPDATE {FirebaseService.USERS_TABLE}
+                        UPDATE {DatabaseService.USERS_TABLE}
                         SET data = data || %s::jsonb
                         WHERE id = %s
                         RETURNING id, data
@@ -279,34 +310,34 @@ class FirebaseService:
                         (json.dumps(patch), user_id),
                     )
                     row = cur.fetchone()
-                    return FirebaseService._doc(row) if row else None
+                    return DatabaseService._doc(row) if row else None
             except Exception as exc:
                 print(f'Error updating user: {exc}')
-                FirebaseService._log_schema_hint(exc)
+                DatabaseService._log_schema_hint(exc)
                 return None
 
     @staticmethod
     def update_user_generation_count(user_id: str) -> Optional[Dict[str, Any]]:
-        user = FirebaseService.get_user(user_id)
+        user = DatabaseService.get_user(user_id)
         if not user:
             return None
-        return FirebaseService._patch_user(
+        return DatabaseService._patch_user(
             user_id,
             {
                 'imagesGenerated': int(user.get('imagesGenerated', 0) or 0) + 1,
                 'lastResetDate': datetime.now().strftime('%Y-%m-%d'),
-                'demoLimit': FirebaseService.DEMO_IMAGE_LIMIT,
+                'demoLimit': DatabaseService.DEMO_IMAGE_LIMIT,
             },
         )
 
     @staticmethod
     def can_user_generate(user_id: str) -> bool:
-        user = FirebaseService.get_user(user_id)
+        user = DatabaseService.get_user(user_id)
         return bool(user and int(user.get('creditsBalance', 0) or 0) > 0)
 
     @staticmethod
     def get_user_credit_balance(user_id: str) -> int:
-        user = FirebaseService.get_user(user_id)
+        user = DatabaseService.get_user(user_id)
         return int(user.get('creditsBalance', 0) or 0) if user else 0
 
     @staticmethod
@@ -320,7 +351,7 @@ class FirebaseService:
         if credits <= 0:
             raise ValueError('credits must be greater than zero')
 
-        with FirebaseService._connection() as conn:
+        with DatabaseService._connection() as conn:
             if conn is None:
                 user = mock_data['users'].get(user_id)
                 if not user:
@@ -335,7 +366,7 @@ class FirebaseService:
                     }
                 new_balance = current + credits
                 user['creditsBalance'] = new_balance
-                user['updatedAt'] = FirebaseService._now_iso()
+                user['updatedAt'] = DatabaseService._now_iso()
                 tx_key = transaction_id or _new_id('tx')
                 tx_doc = {
                     'id': tx_key,
@@ -345,7 +376,7 @@ class FirebaseService:
                     'source': source,
                     'transactionId': transaction_id,
                     'metadata': metadata or {},
-                    'createdAt': FirebaseService._now_iso(),
+                    'createdAt': DatabaseService._now_iso(),
                 }
                 mock_data['credit_transactions'][tx_key] = tx_doc
                 return {'success': True, 'creditsBalance': new_balance, 'transaction': tx_doc}
@@ -355,7 +386,7 @@ class FirebaseService:
                     if transaction_id:
                         cur.execute(
                             f'''
-                            SELECT id, data FROM {FirebaseService.CREDIT_TRANSACTIONS_TABLE}
+                            SELECT id, data FROM {DatabaseService.CREDIT_TRANSACTIONS_TABLE}
                             WHERE "transactionId" = %s LIMIT 1
                             ''',
                             (transaction_id,),
@@ -363,19 +394,19 @@ class FirebaseService:
                         existing = cur.fetchone()
                         if existing:
                             user_row = cur.execute(
-                                f'SELECT data FROM {FirebaseService.USERS_TABLE} WHERE id = %s',
+                                f'SELECT data FROM {DatabaseService.USERS_TABLE} WHERE id = %s',
                                 (user_id,),
                             )
                             balance = int((user_row.fetchone() or {}).get('data', {}).get('creditsBalance', 0) or 0)
                             return {
                                 'success': True,
                                 'creditsBalance': balance,
-                                'transaction': FirebaseService._doc(existing),
+                                'transaction': DatabaseService._doc(existing),
                                 'deduplicated': True,
                             }
 
                     cur.execute(
-                        f'SELECT data FROM {FirebaseService.USERS_TABLE} WHERE id = %s FOR UPDATE',
+                        f'SELECT data FROM {DatabaseService.USERS_TABLE} WHERE id = %s FOR UPDATE',
                         (user_id,),
                     )
                     row = cur.fetchone()
@@ -383,9 +414,9 @@ class FirebaseService:
                         raise ValueError('User not found')
                     balance = int(row['data'].get('creditsBalance', 0) or 0)
                     new_balance = balance + credits
-                    updated = {**row['data'], 'creditsBalance': new_balance, 'updatedAt': FirebaseService._now_iso()}
+                    updated = {**row['data'], 'creditsBalance': new_balance, 'updatedAt': DatabaseService._now_iso()}
                     cur.execute(
-                        f'UPDATE {FirebaseService.USERS_TABLE} SET data = %s::jsonb WHERE id = %s',
+                        f'UPDATE {DatabaseService.USERS_TABLE} SET data = %s::jsonb WHERE id = %s',
                         (json.dumps(updated), user_id),
                     )
 
@@ -397,11 +428,11 @@ class FirebaseService:
                         'source': source,
                         'transactionId': transaction_id,
                         'metadata': metadata or {},
-                        'createdAt': FirebaseService._now_iso(),
+                        'createdAt': DatabaseService._now_iso(),
                     }
                     cur.execute(
                         f'''
-                        INSERT INTO {FirebaseService.CREDIT_TRANSACTIONS_TABLE}
+                        INSERT INTO {DatabaseService.CREDIT_TRANSACTIONS_TABLE}
                             (id, "transactionId", "userId", data, "createdAt")
                         VALUES (%s, %s, %s, %s::jsonb, NOW())
                         RETURNING id, data
@@ -412,11 +443,11 @@ class FirebaseService:
                     return {
                         'success': True,
                         'creditsBalance': new_balance,
-                        'transaction': FirebaseService._doc(inserted) if inserted else {**tx_doc, 'id': tx_id},
+                        'transaction': DatabaseService._doc(inserted) if inserted else {**tx_doc, 'id': tx_id},
                     }
             except Exception as exc:
                 print(f'Error adding credits: {exc}')
-                FirebaseService._log_schema_hint(exc)
+                DatabaseService._log_schema_hint(exc)
                 raise
 
     @staticmethod
@@ -424,7 +455,7 @@ class FirebaseService:
         if credits <= 0:
             raise ValueError('credits must be greater than zero')
 
-        with FirebaseService._connection() as conn:
+        with DatabaseService._connection() as conn:
             if conn is None:
                 user = mock_data['users'].get(user_id)
                 if not user:
@@ -434,7 +465,7 @@ class FirebaseService:
                     return {'success': False, 'creditsBalance': balance}
                 new_balance = balance - credits
                 user['creditsBalance'] = new_balance
-                user['updatedAt'] = FirebaseService._now_iso()
+                user['updatedAt'] = DatabaseService._now_iso()
                 tx_id = _new_id('tx')
                 mock_data['credit_transactions'][tx_id] = {
                     'id': tx_id,
@@ -444,14 +475,14 @@ class FirebaseService:
                     'source': source,
                     'transactionId': None,
                     'metadata': {},
-                    'createdAt': FirebaseService._now_iso(),
+                    'createdAt': DatabaseService._now_iso(),
                 }
                 return {'success': True, 'creditsBalance': new_balance}
 
             try:
                 with conn.cursor(cursor_factory=RealDictCursor) as cur:
                     cur.execute(
-                        f'SELECT data FROM {FirebaseService.USERS_TABLE} WHERE id = %s FOR UPDATE',
+                        f'SELECT data FROM {DatabaseService.USERS_TABLE} WHERE id = %s FOR UPDATE',
                         (user_id,),
                     )
                     row = cur.fetchone()
@@ -461,9 +492,9 @@ class FirebaseService:
                     if balance < credits:
                         return {'success': False, 'creditsBalance': balance}
                     new_balance = balance - credits
-                    updated = {**row['data'], 'creditsBalance': new_balance, 'updatedAt': FirebaseService._now_iso()}
+                    updated = {**row['data'], 'creditsBalance': new_balance, 'updatedAt': DatabaseService._now_iso()}
                     cur.execute(
-                        f'UPDATE {FirebaseService.USERS_TABLE} SET data = %s::jsonb WHERE id = %s',
+                        f'UPDATE {DatabaseService.USERS_TABLE} SET data = %s::jsonb WHERE id = %s',
                         (json.dumps(updated), user_id),
                     )
                     tx_doc = {
@@ -473,11 +504,11 @@ class FirebaseService:
                         'source': source,
                         'transactionId': None,
                         'metadata': {},
-                        'createdAt': FirebaseService._now_iso(),
+                        'createdAt': DatabaseService._now_iso(),
                     }
                     cur.execute(
                         f'''
-                        INSERT INTO {FirebaseService.CREDIT_TRANSACTIONS_TABLE}
+                        INSERT INTO {DatabaseService.CREDIT_TRANSACTIONS_TABLE}
                             (id, "userId", data, "createdAt")
                         VALUES (%s, %s, %s::jsonb, NOW())
                         ''',
@@ -486,18 +517,18 @@ class FirebaseService:
                     return {'success': True, 'creditsBalance': new_balance}
             except Exception as exc:
                 print(f'Error consuming credits: {exc}')
-                FirebaseService._log_schema_hint(exc)
+                DatabaseService._log_schema_hint(exc)
                 raise
 
     @staticmethod
     def update_user_name(user_id: str, name: str) -> bool:
-        return FirebaseService._patch_user(user_id, {'name': name}) is not None
+        return DatabaseService._patch_user(user_id, {'name': name}) is not None
 
     @staticmethod
     def get_user_by_email(email: str) -> Optional[Dict[str, Any]]:
         if not email:
             return None
-        with FirebaseService._connection() as conn:
+        with DatabaseService._connection() as conn:
             if conn is None:
                 for user in mock_data['users'].values():
                     if (user.get('email') or '').lower() == email.lower():
@@ -507,13 +538,13 @@ class FirebaseService:
                 with conn.cursor(cursor_factory=RealDictCursor) as cur:
                     cur.execute(
                         f'''
-                        SELECT id, data FROM {FirebaseService.USERS_TABLE}
+                        SELECT id, data FROM {DatabaseService.USERS_TABLE}
                         WHERE LOWER(email) = LOWER(%s) LIMIT 1
                         ''',
                         (email,),
                     )
                     row = cur.fetchone()
-                    return FirebaseService._doc(row) if row else None
+                    return DatabaseService._doc(row) if row else None
             except Exception as exc:
                 print(f'Error getting user by email: {exc}')
                 return None
@@ -541,14 +572,14 @@ class FirebaseService:
             'version': version,
             'documents': documents or [],
             'policySnapshot': policy_snapshot or {},
-            'acceptedAt': FirebaseService._now_iso(),
+            'acceptedAt': DatabaseService._now_iso(),
             'ipAddress': ip_address or '',
             'userAgent': user_agent or '',
             'path': path or '',
-            'createdAt': FirebaseService._now_iso(),
+            'createdAt': DatabaseService._now_iso(),
         }
 
-        with FirebaseService._connection() as conn:
+        with DatabaseService._connection() as conn:
             if conn is None:
                 key = f'{user_id}:{version}'
                 if key in mock_data['legal_consents']:
@@ -560,7 +591,7 @@ class FirebaseService:
                 with conn.cursor(cursor_factory=RealDictCursor) as cur:
                     cur.execute(
                         f'''
-                        SELECT id, data FROM {FirebaseService.LEGAL_CONSENTS_TABLE}
+                        SELECT id, data FROM {DatabaseService.LEGAL_CONSENTS_TABLE}
                         WHERE "userId" = %s AND version = %s LIMIT 1
                         ''',
                         (user_id, version),
@@ -569,12 +600,12 @@ class FirebaseService:
                     if existing:
                         return {
                             'success': True,
-                            'consent': FirebaseService._doc(existing),
+                            'consent': DatabaseService._doc(existing),
                             'deduplicated': True,
                         }
                     cur.execute(
                         f'''
-                        INSERT INTO {FirebaseService.LEGAL_CONSENTS_TABLE}
+                        INSERT INTO {DatabaseService.LEGAL_CONSENTS_TABLE}
                             (id, "userId", version, data, "acceptedAt")
                         VALUES (%s, %s, %s, %s::jsonb, NOW())
                         RETURNING id, data
@@ -584,18 +615,18 @@ class FirebaseService:
                     inserted = cur.fetchone()
                     return {
                         'success': True,
-                        'consent': FirebaseService._doc(inserted) if inserted else consent_doc,
+                        'consent': DatabaseService._doc(inserted) if inserted else consent_doc,
                     }
             except Exception as exc:
                 print(f'Error recording consent: {exc}')
-                FirebaseService._log_schema_hint(exc)
+                DatabaseService._log_schema_hint(exc)
                 raise
 
     @staticmethod
     def get_latest_legal_consent(user_id: str) -> Optional[Dict[str, Any]]:
         if not user_id:
             return None
-        with FirebaseService._connection() as conn:
+        with DatabaseService._connection() as conn:
             if conn is None:
                 candidates = [
                     c for c in mock_data['legal_consents'].values() if c.get('userId') == user_id
@@ -606,13 +637,13 @@ class FirebaseService:
                 with conn.cursor(cursor_factory=RealDictCursor) as cur:
                     cur.execute(
                         f'''
-                        SELECT id, data FROM {FirebaseService.LEGAL_CONSENTS_TABLE}
+                        SELECT id, data FROM {DatabaseService.LEGAL_CONSENTS_TABLE}
                         WHERE "userId" = %s ORDER BY "acceptedAt" DESC LIMIT 1
                         ''',
                         (user_id,),
                     )
                     row = cur.fetchone()
-                    return FirebaseService._doc(row) if row else None
+                    return DatabaseService._doc(row) if row else None
             except Exception as exc:
                 print(f'Error getting consent: {exc}')
                 return None
@@ -630,13 +661,13 @@ class FirebaseService:
             'model': image_data.get('model', ''),
             'isFavorite': image_data.get('isFavorite', False),
             'originalImageName': image_data.get('originalImageName', ''),
-            'createdAt': FirebaseService._now_iso(),
-            'updatedAt': FirebaseService._now_iso(),
+            'createdAt': DatabaseService._now_iso(),
+            'updatedAt': DatabaseService._now_iso(),
             'deleted': False,
         }
         image_id = _new_id('img')
 
-        with FirebaseService._connection() as conn:
+        with DatabaseService._connection() as conn:
             if conn is None:
                 mock_data['images'][image_id] = {'id': image_id, **image_doc}
                 return mock_data['images'][image_id]
@@ -644,7 +675,7 @@ class FirebaseService:
                 with conn.cursor(cursor_factory=RealDictCursor) as cur:
                     cur.execute(
                         f'''
-                        INSERT INTO {FirebaseService.IMAGES_TABLE}
+                        INSERT INTO {DatabaseService.IMAGES_TABLE}
                             (id, "userId", data, "createdAt")
                         VALUES (%s, %s, %s::jsonb, NOW())
                         RETURNING id, data
@@ -652,15 +683,15 @@ class FirebaseService:
                         (image_id, user_id, json.dumps(image_doc)),
                     )
                     row = cur.fetchone()
-                    return FirebaseService._doc(row) if row else {'id': image_id, **image_doc}
+                    return DatabaseService._doc(row) if row else {'id': image_id, **image_doc}
             except Exception as exc:
                 print(f'Error saving image: {exc}')
-                FirebaseService._log_schema_hint(exc)
+                DatabaseService._log_schema_hint(exc)
                 raise
 
     @staticmethod
     def get_user_images(user_id: str) -> List[Dict[str, Any]]:
-        with FirebaseService._connection() as conn:
+        with DatabaseService._connection() as conn:
             if conn is None:
                 images = [
                     img for img in mock_data['images'].values()
@@ -672,12 +703,12 @@ class FirebaseService:
                 with conn.cursor(cursor_factory=RealDictCursor) as cur:
                     cur.execute(
                         f'''
-                        SELECT id, data FROM {FirebaseService.IMAGES_TABLE}
+                        SELECT id, data FROM {DatabaseService.IMAGES_TABLE}
                         WHERE "userId" = %s ORDER BY "createdAt" DESC
                         ''',
                         (user_id,),
                     )
-                    rows = [FirebaseService._doc(row) for row in cur.fetchall()]
+                    rows = [DatabaseService._doc(row) for row in cur.fetchall()]
                     return [row for row in rows if not row.get('deleted')]
             except Exception as exc:
                 print(f'Error getting images: {exc}')
@@ -685,10 +716,10 @@ class FirebaseService:
 
     @staticmethod
     def _patch_document(table: str, doc_id: str, patch: Dict[str, Any], user_id: Optional[str] = None) -> bool:
-        patch = {**patch, 'updatedAt': FirebaseService._now_iso()}
-        with FirebaseService._connection() as conn:
+        patch = {**patch, 'updatedAt': DatabaseService._now_iso()}
+        with DatabaseService._connection() as conn:
             if conn is None:
-                store = mock_data['images'] if table == FirebaseService.IMAGES_TABLE else mock_data['user_templates']
+                store = mock_data['images'] if table == DatabaseService.IMAGES_TABLE else mock_data['user_templates']
                 existing = store.get(doc_id)
                 if existing and (not user_id or existing.get('userId') == user_id):
                     existing.update(patch)
@@ -712,16 +743,16 @@ class FirebaseService:
 
     @staticmethod
     def update_image_favorite(image_id: str, is_favorite: bool, user_id: Optional[str] = None) -> bool:
-        return FirebaseService._patch_document(
-            FirebaseService.IMAGES_TABLE, image_id, {'isFavorite': is_favorite}, user_id
+        return DatabaseService._patch_document(
+            DatabaseService.IMAGES_TABLE, image_id, {'isFavorite': is_favorite}, user_id
         )
 
     @staticmethod
     def delete_image(image_id: str, user_id: Optional[str] = None) -> bool:
-        return FirebaseService._patch_document(
-            FirebaseService.IMAGES_TABLE,
+        return DatabaseService._patch_document(
+            DatabaseService.IMAGES_TABLE,
             image_id,
-            {'deleted': True, 'deletedAt': FirebaseService._now_iso()},
+            {'deleted': True, 'deletedAt': DatabaseService._now_iso()},
             user_id,
         )
 
@@ -733,10 +764,10 @@ class FirebaseService:
             'imageCount': generation_data.get('imageCount', 0),
             'originalImage': generation_data.get('originalImage', ''),
             'imageIds': generation_data.get('imageIds', []),
-            'createdAt': FirebaseService._now_iso(),
+            'createdAt': DatabaseService._now_iso(),
         }
         generation_id = _new_id('gen')
-        with FirebaseService._connection() as conn:
+        with DatabaseService._connection() as conn:
             if conn is None:
                 mock_data['generations'][generation_id] = {'id': generation_id, **doc}
                 return mock_data['generations'][generation_id]
@@ -744,7 +775,7 @@ class FirebaseService:
                 with conn.cursor(cursor_factory=RealDictCursor) as cur:
                     cur.execute(
                         f'''
-                        INSERT INTO {FirebaseService.GENERATIONS_TABLE}
+                        INSERT INTO {DatabaseService.GENERATIONS_TABLE}
                             (id, "userId", data, "createdAt")
                         VALUES (%s, %s, %s::jsonb, NOW())
                         RETURNING id, data
@@ -752,14 +783,14 @@ class FirebaseService:
                         (generation_id, user_id, json.dumps(doc)),
                     )
                     row = cur.fetchone()
-                    return FirebaseService._doc(row) if row else {'id': generation_id, **doc}
+                    return DatabaseService._doc(row) if row else {'id': generation_id, **doc}
             except Exception as exc:
                 print(f'Error saving generation: {exc}')
                 raise
 
     @staticmethod
     def get_user_generations(user_id: str) -> List[Dict[str, Any]]:
-        with FirebaseService._connection() as conn:
+        with DatabaseService._connection() as conn:
             if conn is None:
                 rows = [g for g in mock_data['generations'].values() if g.get('userId') == user_id]
                 rows.sort(key=lambda x: x.get('createdAt', ''), reverse=True)
@@ -768,19 +799,19 @@ class FirebaseService:
                 with conn.cursor(cursor_factory=RealDictCursor) as cur:
                     cur.execute(
                         f'''
-                        SELECT id, data FROM {FirebaseService.GENERATIONS_TABLE}
+                        SELECT id, data FROM {DatabaseService.GENERATIONS_TABLE}
                         WHERE "userId" = %s ORDER BY "createdAt" DESC
                         ''',
                         (user_id,),
                     )
-                    return [FirebaseService._doc(row) for row in cur.fetchall()]
+                    return [DatabaseService._doc(row) for row in cur.fetchall()]
             except Exception as exc:
                 print(f'Error getting generations: {exc}')
                 return []
 
     @staticmethod
     def get_user_templates(user_id: str) -> List[Dict[str, Any]]:
-        with FirebaseService._connection() as conn:
+        with DatabaseService._connection() as conn:
             if conn is None:
                 return [
                     t for t in mock_data['user_templates'].values()
@@ -790,12 +821,12 @@ class FirebaseService:
                 with conn.cursor(cursor_factory=RealDictCursor) as cur:
                     cur.execute(
                         f'''
-                        SELECT id, data FROM {FirebaseService.USER_TEMPLATES_TABLE}
+                        SELECT id, data FROM {DatabaseService.USER_TEMPLATES_TABLE}
                         WHERE "userId" = %s ORDER BY "createdAt" DESC
                         ''',
                         (user_id,),
                     )
-                    rows = [FirebaseService._doc(row) for row in cur.fetchall()]
+                    rows = [DatabaseService._doc(row) for row in cur.fetchall()]
                     return [row for row in rows if not row.get('deleted')]
             except Exception as exc:
                 print(f'Error getting templates: {exc}')
@@ -810,15 +841,15 @@ class FirebaseService:
             'prompt': data.get('prompt', ''),
             'icon': data.get('icon', '🎨'),
             'color': data.get('color', 'slate'),
-            'updatedAt': FirebaseService._now_iso(),
+            'updatedAt': DatabaseService._now_iso(),
         }
         template_id = data.get('id') or _new_id('ut')
 
-        with FirebaseService._connection() as conn:
+        with DatabaseService._connection() as conn:
             if conn is None:
                 existing = mock_data['user_templates'].get(template_id, {})
                 if not existing:
-                    payload['createdAt'] = FirebaseService._now_iso()
+                    payload['createdAt'] = DatabaseService._now_iso()
                 mock_data['user_templates'][template_id] = {**existing, 'id': template_id, **payload}
                 return mock_data['user_templates'][template_id]
             try:
@@ -827,7 +858,7 @@ class FirebaseService:
                     if data.get('id'):
                         cur.execute(
                             f'''
-                            SELECT id, data FROM {FirebaseService.USER_TEMPLATES_TABLE}
+                            SELECT id, data FROM {DatabaseService.USER_TEMPLATES_TABLE}
                             WHERE id = %s AND "userId" = %s LIMIT 1
                             ''',
                             (template_id, user_id),
@@ -836,14 +867,14 @@ class FirebaseService:
                     if existing:
                         merged = {**existing['data'], **payload}
                         cur.execute(
-                            f'UPDATE {FirebaseService.USER_TEMPLATES_TABLE} SET data = %s::jsonb WHERE id = %s',
+                            f'UPDATE {DatabaseService.USER_TEMPLATES_TABLE} SET data = %s::jsonb WHERE id = %s',
                             (json.dumps(merged), template_id),
                         )
                         return {**merged, 'id': template_id}
-                    payload['createdAt'] = FirebaseService._now_iso()
+                    payload['createdAt'] = DatabaseService._now_iso()
                     cur.execute(
                         f'''
-                        INSERT INTO {FirebaseService.USER_TEMPLATES_TABLE}
+                        INSERT INTO {DatabaseService.USER_TEMPLATES_TABLE}
                             (id, "userId", data, "createdAt")
                         VALUES (%s, %s, %s::jsonb, NOW())
                         RETURNING id, data
@@ -851,17 +882,17 @@ class FirebaseService:
                         (template_id, user_id, json.dumps(payload)),
                     )
                     row = cur.fetchone()
-                    return FirebaseService._doc(row) if row else {'id': template_id, **payload}
+                    return DatabaseService._doc(row) if row else {'id': template_id, **payload}
             except Exception as exc:
                 print(f'Error saving template: {exc}')
                 raise
 
     @staticmethod
     def delete_user_template(template_id: str, user_id: Optional[str] = None) -> bool:
-        return FirebaseService._patch_document(
-            FirebaseService.USER_TEMPLATES_TABLE, template_id, {'deleted': True}, user_id
+        return DatabaseService._patch_document(
+            DatabaseService.USER_TEMPLATES_TABLE, template_id, {'deleted': True}, user_id
         )
 
 
 # Descriptive alias for new code.
-PostgresService = FirebaseService
+PostgresService = DatabaseService

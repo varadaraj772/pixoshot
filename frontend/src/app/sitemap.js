@@ -8,6 +8,7 @@ export default function sitemap() {
     '/pricing',
     '/signup',
     '/tools/amazon-image-checker',
+    '/tools/shopify-image-checker',
     '/privacy',
     '/terms',
   ];

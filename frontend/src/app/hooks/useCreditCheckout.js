@@ -125,7 +125,7 @@ export const useCreditCheckout = () => {
         });
       } else {
         setStatusMessage(
-          'No paid purchase found yet. Credits appear automatically once payment is confirmed — try again shortly.'
+          'No paid purchase found yet. Credits appear automatically once payment is confirmed - try again shortly.'
         );
       }
       return result;
@@ -195,7 +195,7 @@ export const useCreditCheckout = () => {
           } catch (error) {
             console.error('Payment verification failed:', error);
             setStatusMessage(
-              'Payment was processed, but confirmation is pending. Use Restore purchase in a moment — you will not be charged twice.'
+              'Payment was processed, but confirmation is pending. Use Restore purchase in a moment - you will not be charged twice.'
             );
             track('checkout_handler_error', { pack_id: packId });
           }

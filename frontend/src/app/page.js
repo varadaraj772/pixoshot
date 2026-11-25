@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -8,223 +9,428 @@ import {
   Image as ImageIcon,
   Key,
   Layers,
-  Maximize,
+  MoveHorizontal,
   Search,
   ShieldCheck,
-  Sparkles,
-  UploadCloud,
 } from 'lucide-react';
+
+const showcasePresets = [
+  {
+    id: 'lifestyle',
+    label: 'Lifestyle',
+    src: '/showcase/ex2.jpg',
+    spec: 'Styled scene',
+    alt: 'AI lifestyle product photography generated from a phone photo',
+  },
+  {
+    id: 'main',
+    label: 'Amazon Main',
+    src: '/showcase/ex1.jpg',
+    spec: '2000x2000 RGB(255,255,255)',
+    alt: 'Amazon Seller Central 2000x2000 pure white background product image',
+  },
+  {
+    id: 'editorial',
+    label: 'Editorial',
+    src: '/showcase/ex3.jpg',
+    spec: 'Studio lighting',
+    alt: 'Editorial studio lighting AI product shot',
+  },
+  {
+    id: 'packshot',
+    label: 'Shopify Hero',
+    src: '/showcase/ex4.png',
+    spec: '2048x2048 1:1',
+    alt: 'Shopify 2048x2048 square product photo',
+  },
+];
+
+const marketplaceSpecs = [
+  {
+    preset: 'Amazon Main',
+    logo: '/brands/amazon.svg',
+    dimensions: '2000 x 2000 px',
+    ratio: '1:1 Square',
+    background: 'Pure white RGB(255,255,255)',
+    framing: '~85% product fill, zoom ready',
+  },
+  {
+    preset: 'Shopify Hero',
+    logo: '/brands/shopify.svg',
+    dimensions: '2048 x 2048 px',
+    ratio: '1:1 Square',
+    background: 'Soft neutral studio backdrop',
+    framing: '~75-80% fill, fast JPEG (<1.5 MB)',
+  },
+];
 
 const features = [
   {
     icon: ImageIcon,
-    title: 'White-background main image',
-    desc: '2000×2000, pure white, product centered at ~85% fill — ready for Amazon.',
-  },
-  {
-    icon: Sparkles,
-    title: 'Lifestyle scenes',
-    desc: 'Turn a plain phone photo into a styled product shot without a studio.',
+    title: 'Amazon white-background main image',
+    desc: 'Outputs 2000x2000 JPEG on pure white RGB(255,255,255) with centered framing for Amazon Seller Central zoom.',
   },
   {
     icon: Layers,
-    title: 'Infographics',
-    desc: 'Add a headline, subheadline, and bullet points on a clean product card.',
+    title: 'Shopify 2048x2048 product shots',
+    desc: 'Consistent 1:1 square studio photography compressed for fast storefront Core Web Vitals and collection grids.',
+  },
+  {
+    icon: ImageIcon,
+    title: 'Lifestyle scenes and infographics',
+    desc: 'Generate in-context lifestyle scenes or structured product infographics with headline and feature bullets.',
   },
   {
     icon: Download,
-    title: 'Ready-to-upload ZIP',
-    desc: 'Every image exported with a platform-ready filename and a README.',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Local-first & private',
-    desc: 'Your photos stay in your browser. Download them when you are done.',
+    title: 'Batch ZIP export for SKUs',
+    desc: 'Download platform-named files (_amazon_main.jpg, _shopify_hero.jpg) with a ready-to-upload checklist.',
   },
   {
     icon: Key,
-    title: 'Bring your own key',
-    desc: 'Use your own Gemini API key for unlimited generations — stored only in your browser.',
+    title: 'Multi-model AI studio and BYOK',
+    desc: 'Run Gemini 3.1 Flash, Gemini 3 Pro, FLUX.2 Pro, or GPT Image 1 with prepaid credits or your own API key.',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Browser-local privacy',
+    desc: 'Your generated product images stay in your browser until exported. Zero third-party cloud drive sync.',
   },
 ];
 
-const steps = [
-  { n: '01', title: 'Upload', desc: 'Drop in any product photo from your phone or camera.' },
-  { n: '02', title: 'Pick a preset', desc: 'Amazon main, lifestyle, or infographic. Set your options.' },
-  { n: '03', title: 'Download', desc: 'Get marketplace-ready images in one ZIP. First one is free.' },
+const faqs = [
+  {
+    q: 'Do Amazon Main outputs pass Amazon Seller Central image requirements?',
+    a: 'Yes. The Amazon Main preset generates your product on white, cleans near-white borders to pure RGB(255,255,255), centers the product at ~85% fill, and exports a 2000x2000 JPEG under 10 MB.',
+  },
+  {
+    q: 'What dimensions does the Shopify Hero preset use?',
+    a: 'Shopify Hero exports a 2048x2048 (1:1) progressive JPEG optimized under 1.5 MB, matching Shopify recommended dimensions for collection grids and product zoom (>800x800).',
+  },
+  {
+    q: 'Which AI image models are supported in Pixoshot?',
+    a: 'You can generate with Gemini 3.1 Flash Image, Gemini 3 Pro Image, Black Forest Labs FLUX.2 Pro, and OpenAI GPT Image 1.',
+  },
+  {
+    q: 'Do credits expire or require a monthly subscription?',
+    a: 'No. Credits are prepaid one-time packs and never expire. Your first Amazon Main image is free after sign-up.',
+  },
 ];
 
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'SoftwareApplication',
+      name: 'Pixoshot',
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Web',
+      description:
+        'AI product photography studio for Amazon and Shopify sellers. Generate 2000x2000 Amazon main images, 2048x2048 Shopify product photos, lifestyle scenes, and infographics.',
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'USD',
+      },
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: faqs.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: item.a,
+        },
+      })),
+    },
+  ],
+};
+
 export default function Home() {
+  const [activePreset, setActivePreset] = useState(showcasePresets[0]);
+  const [splitPercent, setSplitPercent] = useState(55);
+
   return (
-    <main className="min-h-screen bg-white text-slate-900">
-      {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-slate-100 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <Link href="/" className="text-lg font-extrabold tracking-tight">
-            PIXO<span className="text-indigo-600">SHOT</span>
+    <main className="min-h-screen bg-zinc-50 text-zinc-900">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+
+      <header className="sticky top-0 z-40 border-b border-zinc-200 bg-white">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+          <Link href="/" className="text-base font-bold tracking-tight text-zinc-950">
+            Pixoshot
           </Link>
-          <nav className="hidden items-center gap-7 text-sm font-semibold text-slate-600 md:flex">
-            <Link href="/generate" className="hover:text-slate-900">Studio</Link>
-            <Link href="/tools/amazon-image-checker" className="hover:text-slate-900">Free image checker</Link>
-            <Link href="/pricing" className="hover:text-slate-900">Pricing</Link>
+          <nav className="hidden items-center gap-6 text-sm font-medium text-zinc-600 md:flex" aria-label="Primary">
+            <Link href="/generate" className="hover:text-zinc-950">Studio</Link>
+            <Link href="/tools/amazon-image-checker" className="hover:text-zinc-950">Amazon Checker</Link>
+            <Link href="/tools/shopify-image-checker" className="hover:text-zinc-950">Shopify Checker</Link>
+            <Link href="/pricing" className="hover:text-zinc-950">Pricing</Link>
           </nav>
-          <Link
-            href="/generate"
-            className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white hover:bg-slate-800"
-          >
-            Open Studio <ArrowRight className="h-4 w-4" />
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/tools/amazon-image-checker"
+              className="hidden min-h-10 items-center rounded-lg border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-700 hover:bg-zinc-50 sm:inline-flex"
+            >
+              Check image
+            </Link>
+            <Link
+              href="/generate"
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700"
+            >
+              Open Studio
+            </Link>
+          </div>
         </div>
       </header>
 
-      {/* Hero */}
-      <section className="relative overflow-hidden border-b border-slate-100 bg-gradient-to-b from-slate-50 to-white">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-2 lg:gap-16 lg:px-8 lg:py-24">
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-indigo-100 bg-indigo-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-indigo-700">
-              <Sparkles className="h-3.5 w-3.5" /> Built for online sellers
-            </span>
-            <h1 className="mt-6 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
-              Amazon-ready product photos, <span className="text-indigo-600">minus the studio.</span>
+      {/* Hero with Interactive Before / After Comparison */}
+      <section className="border-b border-zinc-200 bg-white">
+        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12">
+          <div className="lg:col-span-6">
+            <div className="flex flex-wrap items-center gap-4 text-sm font-medium text-zinc-600">
+              <span className="inline-flex items-center gap-2">
+                <img src="/brands/amazon.svg" alt="Amazon" className="h-4 w-4 object-contain" />
+                Amazon Seller Central
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <img src="/brands/shopify.svg" alt="Shopify" className="h-4 w-4 object-contain" />
+                Shopify Storefronts
+              </span>
+            </div>
+
+            <h1 className="mt-4 text-4xl font-bold tracking-tight text-zinc-950 sm:text-5xl">
+              AI product photography built for Amazon and Shopify listings.
             </h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
-              Turn one phone photo into a white-background main image, a lifestyle scene, and an
-              infographic. No design skills, no watermarks, no uploads to our servers.
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-zinc-600">
+              Convert a single phone photo into a 2000x2000 pure-white Amazon main image, 2048x2048 Shopify studio shots, lifestyle scenes, and infographics.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link
                 href="/generate?preset=amazon_main"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-indigo-200 hover:bg-indigo-700"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-6 text-sm font-semibold text-white hover:bg-emerald-700"
               >
-                Make my first image free <ArrowRight className="h-4 w-4" />
+                Create first image free
+                <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href="/tools/amazon-image-checker"
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-3.5 text-sm font-bold text-slate-700 hover:bg-slate-50"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-zinc-300 bg-white px-6 text-sm font-semibold text-zinc-800 hover:bg-zinc-50"
               >
-                <Search className="h-4 w-4" /> Check an image free
+                <Search className="h-4 w-4" />
+                Free Amazon image checker
               </Link>
             </div>
-            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-slate-500">
-              <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-emerald-500" /> No card needed</span>
-              <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-emerald-500" /> 2000×2000 output</span>
-              <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-emerald-500" /> Credits never expire</span>
+
+            <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-zinc-600">
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 text-emerald-600" /> First Amazon Main free
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 text-emerald-600" /> No subscription
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Browser-local storage
+              </span>
             </div>
           </div>
 
-          <div className="relative">
-            <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-200/70">
-              <img
-                src="/showcase/ex2.jpg"
-                alt="Studio-quality product photo"
-                className="aspect-[4/3] w-full object-cover"
-              />
-            </div>
-            <div className="absolute -bottom-5 -left-3 w-32 overflow-hidden rounded-2xl border-4 border-white bg-white shadow-lg sm:-left-6 sm:w-40">
-              <img src="/showcase/original.jpeg" alt="Original phone photo" className="aspect-square w-full object-cover" />
-              <span className="block px-2 py-1.5 text-center text-[9px] font-bold uppercase tracking-wide text-slate-500">Your photo</span>
-            </div>
-            <div className="absolute -right-2 -top-4 rounded-xl bg-slate-900 px-3 py-2 text-[10px] font-bold uppercase tracking-wide text-white shadow-lg sm:-right-4">
-              Amazon-ready
+          <div className="lg:col-span-6">
+            <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
+              {/* Segmented Preset Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-50 p-2">
+                <div className="grid w-full grid-cols-2 gap-1 rounded-lg border border-zinc-200 bg-white p-1 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+                  {showcasePresets.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => setActivePreset(preset)}
+                      className={`min-h-10 rounded-md px-3 text-sm font-medium transition ${
+                        activePreset.id === preset.id
+                          ? 'bg-zinc-900 text-white'
+                          : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+                <span className="px-2 font-mono text-xs text-zinc-500">{activePreset.spec}</span>
+              </div>
+
+              {/* Comparison Stage */}
+              <div className="relative aspect-[4/3] w-full overflow-hidden bg-zinc-100 select-none">
+                <img
+                  src={activePreset.src}
+                  alt={activePreset.alt}
+                  className="h-full w-full object-cover"
+                />
+                <div
+                  className="absolute inset-0 overflow-hidden"
+                  style={{ clipPath: `inset(0 ${100 - splitPercent}% 0 0)` }}
+                >
+                  <img
+                    src="/showcase/original.jpeg"
+                    alt="Original smartphone product photo before AI studio processing"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+
+                <div
+                  className="pointer-events-none absolute inset-y-0 w-0.5 bg-zinc-950"
+                  style={{ left: `${splitPercent}%` }}
+                >
+                  <div className="absolute left-1/2 top-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-lg border border-zinc-950 bg-white text-zinc-950">
+                    <MoveHorizontal className="h-4 w-4" />
+                  </div>
+                </div>
+
+                <span className="pointer-events-none absolute left-3 top-3 rounded-md border border-zinc-200 bg-white/95 px-2.5 py-1 text-xs font-semibold text-zinc-950">
+                  Original
+                </span>
+                <span className="pointer-events-none absolute right-3 top-3 rounded-md border border-zinc-200 bg-white/95 px-2.5 py-1 text-xs font-semibold text-zinc-950">
+                  {activePreset.label}
+                </span>
+
+                <input
+                  type="range"
+                  min={10}
+                  max={90}
+                  value={splitPercent}
+                  onChange={(e) => setSplitPercent(Number(e.target.value))}
+                  aria-label="Compare original and generated product photo"
+                  className="absolute inset-0 h-full w-full cursor-ew-resize touch-pan-y opacity-0"
+                />
+              </div>
+
+              {/* Spec Footer */}
+              <div className="flex items-center justify-between border-t border-zinc-200 bg-zinc-50 px-4 py-3 text-xs text-zinc-600">
+                <span>Drag slider to compare</span>
+                <Link href="/generate" className="font-semibold text-zinc-950 hover:underline">
+                  Open in Studio
+                </Link>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Features */}
-      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-indigo-600">Everything you need</p>
-          <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">One upload. A full listing set.</h2>
-          <p className="mt-3 text-slate-600">Simple tools that get your product looking like it belongs in a professional catalog.</p>
+      {/* Marketplace Spec Table */}
+      <section className="border-y border-zinc-200 bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+          <h2 className="text-2xl font-bold tracking-tight text-zinc-950 sm:text-3xl">
+            Built to marketplace image specifications
+          </h2>
+          <p className="mt-2 text-sm text-zinc-600">
+            Deterministic post-processing enforces exact output dimensions, aspect ratios, and file weights.
+          </p>
+
+          <div className="mt-6 overflow-x-auto rounded-xl border border-zinc-200">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-zinc-700">
+                <tr>
+                  <th className="p-4 font-semibold">Preset</th>
+                  <th className="p-4 font-semibold">Resolution</th>
+                  <th className="p-4 font-semibold">Aspect Ratio</th>
+                  <th className="p-4 font-semibold">Background</th>
+                  <th className="p-4 font-semibold">Optimization</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 bg-white">
+                {marketplaceSpecs.map((row) => (
+                  <tr key={row.preset}>
+                    <td className="p-4 font-semibold text-zinc-950">
+                      <span className="inline-flex items-center gap-2">
+                        <img src={row.logo} alt={row.preset} className="h-4 w-4 object-contain" />
+                        {row.preset}
+                      </span>
+                    </td>
+                    <td className="p-4 font-mono text-zinc-800">{row.dimensions}</td>
+                    <td className="p-4 font-mono text-zinc-800">{row.ratio}</td>
+                    <td className="p-4 text-zinc-700">{row.background}</td>
+                    <td className="p-4 text-zinc-700">{row.framing}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
-        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      </section>
+
+      {/* Features Grid */}
+      <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+        <h2 className="text-2xl font-bold tracking-tight text-zinc-950 sm:text-3xl">
+          Everything required for catalog photography
+        </h2>
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {features.map(({ icon: Icon, title, desc }) => (
-            <div key={title} className="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-indigo-200 hover:shadow-md">
-              <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                <Icon className="h-5 w-5" />
-              </div>
-              <h3 className="mt-4 text-base font-bold">{title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600">{desc}</p>
+            <div key={title} className="flex h-full flex-col rounded-xl border border-zinc-200 bg-white p-6">
+              <Icon className="h-5 w-5 text-zinc-700" />
+              <h3 className="mt-4 text-base font-semibold text-zinc-950">{title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-zinc-600">{desc}</p>
             </div>
           ))}
         </div>
       </section>
 
-      {/* How it works */}
-      <section className="border-y border-slate-100 bg-slate-50">
-        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-indigo-600">How it works</p>
-            <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Three steps. About a minute.</h2>
+      {/* Checker CTA */}
+      <section className="mx-auto max-w-6xl px-4 pb-12 sm:px-6">
+        <div className="flex flex-col items-start justify-between gap-4 rounded-xl border border-zinc-200 bg-white p-6 sm:flex-row sm:items-center sm:p-8">
+          <div>
+            <h2 className="text-xl font-bold text-zinc-950">Free Amazon and Shopify Image Checkers</h2>
+            <p className="mt-1 text-sm text-zinc-600">
+              Validate image dimensions, zoom eligibility, white background purity, and aspect ratio locally in your browser.
+            </p>
           </div>
-          <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
-            {steps.map((step) => (
-              <div key={step.n} className="rounded-2xl border border-slate-200 bg-white p-6">
-                <span className="text-sm font-extrabold text-indigo-600">{step.n}</span>
-                <h3 className="mt-3 text-lg font-bold">{step.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">{step.desc}</p>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/tools/amazon-image-checker"
+              className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 text-sm font-semibold text-zinc-900 hover:bg-zinc-50"
+            >
+              Amazon checker
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              href="/tools/shopify-image-checker"
+              className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 text-sm font-semibold text-zinc-900 hover:bg-zinc-50"
+            >
+              Shopify checker
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section className="border-t border-zinc-200 bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+          <h2 className="text-2xl font-bold tracking-tight text-zinc-950 sm:text-3xl">
+            Frequently asked questions
+          </h2>
+          <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
+            {faqs.map((item) => (
+              <div key={item.q} className="flex h-full flex-col rounded-xl border border-zinc-200 bg-zinc-50 p-6">
+                <h3 className="text-base font-semibold text-zinc-950">{item.q}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-zinc-600">{item.a}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Checker CTA */}
-      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
-        <div className="flex flex-col items-start gap-6 overflow-hidden rounded-3xl bg-slate-900 p-7 text-white sm:flex-row sm:items-center sm:justify-between sm:p-10">
-          <div>
-            <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Not sure if your image passes Amazon&apos;s rules?</h2>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-300">
-              Run it through our free checker. No signup, no upload to a server — it runs right in your browser.
-            </p>
-          </div>
-          <Link
-            href="/tools/amazon-image-checker"
-            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-slate-900 hover:bg-slate-100"
-          >
-            Check my image <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-      </section>
-
-      {/* Final CTA */}
-      <section className="border-t border-slate-100">
-        <div className="mx-auto max-w-6xl px-4 py-16 text-center sm:px-6 sm:py-24 lg:px-8">
-          <UploadCloud className="mx-auto h-8 w-8 text-indigo-600" />
-          <h2 className="mt-5 text-3xl font-extrabold tracking-tight sm:text-4xl">Your next listing starts with one photo.</h2>
-          <p className="mx-auto mt-3 max-w-lg text-slate-600">Your first Amazon main image is free. No card, no subscription.</p>
-          <Link
-            href="/generate?preset=amazon_main"
-            className="mt-7 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-indigo-200 hover:bg-indigo-700"
-          >
-            Start free <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="border-t border-slate-100">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-8 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <Link href="/" className="text-lg font-extrabold tracking-tight">
-                PIXO<span className="text-indigo-600">SHOT</span>
-              </Link>
-              <p className="mt-2 text-xs text-slate-500">Professional AI product photos, made simple.</p>
-            </div>
-            <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs font-semibold text-slate-600">
-              <Link href="/generate" className="hover:text-slate-900">Studio</Link>
-              <Link href="/gallery" className="hover:text-slate-900">Gallery</Link>
-              <Link href="/pricing" className="hover:text-slate-900">Pricing</Link>
-              <Link href="/tools/amazon-image-checker" className="hover:text-slate-900">Image Checker</Link>
-              <Link href="/privacy" className="hover:text-slate-900">Privacy</Link>
-              <Link href="/terms" className="hover:text-slate-900">Terms</Link>
-            </div>
-          </div>
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-6 text-[11px] text-slate-400">
-            <span>© 2026 Pixoshot. All rights reserved.</span>
-            <span className="inline-flex items-center gap-1.5"><Maximize className="h-3.5 w-3.5" /> 2000×2000 exports</span>
+      <footer className="border-t border-zinc-200 bg-zinc-50">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-zinc-600 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <span>Pixoshot (2026) - AI product photography for Amazon and Shopify</span>
+          <div className="flex flex-wrap gap-6">
+            <Link href="/generate" className="hover:text-zinc-950">Studio</Link>
+            <Link href="/gallery" className="hover:text-zinc-950">Gallery</Link>
+            <Link href="/pricing" className="hover:text-zinc-950">Pricing</Link>
+            <Link href="/tools/amazon-image-checker" className="hover:text-zinc-950">Amazon Checker</Link>
+            <Link href="/tools/shopify-image-checker" className="hover:text-zinc-950">Shopify Checker</Link>
+            <Link href="/privacy" className="hover:text-zinc-950">Privacy</Link>
+            <Link href="/terms" className="hover:text-zinc-950">Terms</Link>
           </div>
         </div>
       </footer>
