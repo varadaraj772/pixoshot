@@ -28,6 +28,10 @@
 - **Icons:** `lucide-react` (already installed). Brand marks (`amazon.svg`, `shopify.svg`) live in `public/brands/` and render via `<img>` — zero inline `<svg>` in JSX.
 - **Styling:** Tailwind CSS v4 (`@tailwindcss/postcss`). Confirm with user before installing any UI library.
 
+## 2b. Marketing Exception
+
+The public landing page (`/`) uses a dark, glass and gradient style: expressive type, a bento grid, a CSS-only marquee (disabled for `prefers-reduced-motion`) and no client JavaScript beyond the compare slider. App screens (`/generate`, `/gallery`, `/settings`) keep the neutral light style below.
+
 ## 3. Non-Negotiable UI Rules
 
 1. **4px Symmetry & Gutters:** Equal 4-sided padding (`p-4`, `p-6`, `p-8`), shared section gutters (`px-4 sm:px-6`), equal-height grid cards (`h-full`), zero trailing margins.

@@ -1,14 +1,7 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import {
-  ArrowRight,
-  Download,
-  Key,
-  Search,
-  ShieldCheck,
-  SlidersHorizontal,
-} from 'lucide-react';
+import { ArrowRight, Check, GitBranch, Lock, Plus } from 'lucide-react';
 import { MarketingFooter, MarketingHeader } from './components/layout/MarketingChrome';
 import BeforeAfterShowcase from './components/landing/BeforeAfterShowcase';
 import {
@@ -18,7 +11,7 @@ import {
   softwareSchema,
   websiteSchema,
 } from './components/seo/JsonLd';
-import { SITE_DESCRIPTION } from './lib/site';
+import { GITHUB_URL, SITE_DESCRIPTION } from './lib/site';
 
 export const metadata: Metadata = {
   title: { absolute: 'Pixoshot: Free Nano Banana 3 Product Photography for Amazon, Shopify and More' },
@@ -26,41 +19,24 @@ export const metadata: Metadata = {
   alternates: { canonical: '/' },
 };
 
+const channels = ['Amazon', 'Shopify', 'eBay', 'Walmart', 'Etsy', 'Instagram', 'Pinterest', 'Google Shopping', 'Your own store'];
+
 const steps = [
-  { n: '1', title: 'Upload a product photo', desc: 'A plain phone photo is enough. Add several to process a whole catalog.' },
-  { n: '2', title: 'Click "Create listing pack"', desc: 'Pixoshot generates four images per photo with your own AI key.' },
-  { n: '3', title: 'Download the ZIP', desc: 'Files are named per platform and grouped per product, ready to upload.' },
+  { n: '01', title: 'Drop in a photo', desc: 'A plain phone shot on any background. Add a whole catalog if you like.' },
+  { n: '02', title: 'Pick a pack', desc: 'Marketplace listing or social and ads. One click, four images per product.' },
+  { n: '03', title: 'Download the ZIP', desc: 'Exact sizes, named per platform and grouped per product.' },
 ];
 
-const outputs = [
-  { title: 'Marketplace main image', spec: 'Pure white, 2000x2000 (Amazon spec)', src: '/showcase/ex1.jpg', alt: 'Product on a pure white background' },
-  { title: 'Lifestyle scene', spec: 'Your product in a real setting', src: '/showcase/ex2.jpg', alt: 'Product on a reflective dark surface' },
-  { title: 'Editorial shot', spec: 'Studio lighting and depth', src: '/showcase/ex3.jpg', alt: 'Product on a glass shelf with soft light' },
-  { title: 'Studio hero', spec: 'Clean 2048x2048 square (Shopify spec)', src: '/showcase/ex4.png', alt: 'Product in a colourful studio backdrop' },
+const ratios = [
+  { label: '4:5', w: 40, h: 50 },
+  { label: '9:16', w: 28, h: 50 },
+  { label: '2:3', w: 33, h: 50 },
+  { label: '1:1', w: 46, h: 46 },
+  { label: '4:3', w: 52, h: 39 },
+  { label: '21:9', w: 70, h: 30 },
 ];
 
-const features = [
-  {
-    icon: ShieldCheck,
-    title: 'Marketplace-ready, and checked',
-    desc: 'Selling on Amazon or Shopify? Those images are audited after generation for dimensions, file size, product fill and pure-white borders.',
-  },
-  {
-    icon: SlidersHorizontal,
-    title: 'Nano Banana 3 controls',
-    desc: 'Thinking level, Google Search grounding, 14 aspect ratios and 2K, 4K or 8K upscaling when you want more control.',
-  },
-  {
-    icon: Key,
-    title: 'Free, open source, your key',
-    desc: 'You pay only your AI provider. Works with Nano Banana 3, Gemini, FLUX.2 Pro and GPT Image 1.',
-  },
-  {
-    icon: Download,
-    title: 'Private by default',
-    desc: 'No account. Images stay in your browser until you export them.',
-  },
-];
+const glass = 'rounded-3xl border border-white/10 bg-white/[0.04] backdrop-blur';
 
 const faqs = [
   {
@@ -91,219 +67,338 @@ const faqs = [
 
 export default function Home() {
   return (
-    <main className="min-h-screen bg-zinc-50 text-zinc-900">
+    <main className="min-h-screen overflow-x-clip bg-zinc-950 text-white">
       <JsonLd data={[organizationSchema(), websiteSchema(), softwareSchema(), faqSchema(faqs)]} />
 
-      <MarketingHeader />
+      <MarketingHeader tone="dark" />
 
       {/* Hero */}
-      <section className="relative overflow-hidden bg-zinc-950 text-white">
+      <section className="relative">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_75%_30%,rgba(16,185,129,0.22),transparent_70%),radial-gradient(40%_40%_at_10%_90%,rgba(99,102,241,0.16),transparent_70%)]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_40%_at_70%_0%,rgba(16,185,129,0.25),transparent_70%),radial-gradient(40%_35%_at_0%_30%,rgba(99,102,241,0.18),transparent_70%)]"
         />
-        <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-14 sm:px-6 sm:pb-24 sm:pt-20">
-          <div className="mx-auto max-w-3xl text-center">
-            <h1 className="text-4xl font-bold tracking-tight sm:text-6xl">
-              Turn one phone photo into a full set of product photos.
-            </h1>
-            <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-zinc-300 sm:text-lg">
-              Studio shots, lifestyle scenes, infographics and marketplace-ready images for any online store.
-              Free, open source, and you bring your own AI key.
-            </p>
-            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Link
-                href="/generate"
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-emerald-500 px-7 text-base font-semibold text-zinc-950 hover:bg-emerald-400"
-              >
-                Create product photos
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/tools/amazon-image-checker"
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-white/20 px-7 text-base font-semibold text-white hover:bg-white/10"
-              >
-                <Search className="h-4 w-4" />
-                Free image checker
-              </Link>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(to_right,white_1px,transparent_1px),linear-gradient(to_bottom,white_1px,transparent_1px)] [background-size:48px_48px] [mask-image:radial-gradient(60%_50%_at_50%_0%,black,transparent)]"
+        />
+        <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-16 text-center sm:px-6 sm:pt-24">
+          <p className="text-sm font-medium text-emerald-300">Free, open source, powered by Nano Banana 3</p>
+          <h1 className="mx-auto mt-5 max-w-4xl text-5xl font-bold leading-[1.05] tracking-tight sm:text-7xl">
+            One phone photo.{' '}
+            <span className="bg-gradient-to-r from-emerald-300 via-teal-200 to-indigo-300 bg-clip-text text-transparent">
+              A full product shoot.
+            </span>
+          </h1>
+          <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-zinc-300 sm:text-lg">
+            Studio shots, lifestyle scenes, infographics and marketplace-ready images, cropped to the exact size each
+            platform wants. No account. Bring your own AI key.
+          </p>
+          <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <Link
+              href="/generate"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-400 px-8 text-base font-semibold text-zinc-950 shadow-lg shadow-emerald-500/20 hover:bg-emerald-300"
+            >
+              Create product photos
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <a
+              href={GITHUB_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-8 text-base font-semibold text-white hover:bg-white/10"
+            >
+              <GitBranch className="h-4 w-4" />
+              Star on GitHub
+            </a>
+          </div>
+        </div>
+
+        {/* Collage */}
+        <div className="relative mx-auto mt-6 grid max-w-6xl grid-cols-1 items-center gap-6 px-4 pb-20 sm:px-6 md:grid-cols-12">
+          <figure className="mx-auto w-full max-w-[260px] md:col-span-3 md:max-w-none">
+            <div className="relative aspect-[3/4] -rotate-3 overflow-hidden rounded-3xl border border-white/15 shadow-2xl shadow-black/60">
+              <Image
+                src="/showcase/original.jpeg"
+                alt="Unedited phone photo of earbuds on a patterned blanket"
+                fill
+                priority
+                sizes="(min-width: 768px) 25vw, 260px"
+                className="object-cover"
+              />
+              <span className="absolute left-3 top-3 rounded-lg bg-black/60 px-2.5 py-1 text-xs font-semibold backdrop-blur">Phone photo</span>
+            </div>
+          </figure>
+
+          <div className="grid aspect-[2/1] grid-cols-4 grid-rows-2 gap-3 md:col-span-9">
+            <div className="relative col-span-2 row-span-2 overflow-hidden rounded-3xl border border-white/10 shadow-2xl shadow-black/50">
+              <Image src="/showcase/ex2.jpg" alt="Product on a reflective dark surface" fill priority sizes="(min-width: 768px) 38vw, 90vw" className="object-cover" />
+              <span className="absolute bottom-3 left-3 rounded-lg bg-black/60 px-2.5 py-1 text-xs font-semibold backdrop-blur">Lifestyle</span>
+            </div>
+            <div className="relative overflow-hidden rounded-2xl border border-white/10">
+              <Image src="/showcase/ex1.jpg" alt="Product on a pure white background" fill sizes="20vw" className="object-cover" />
+              <span className="absolute bottom-2 left-2 rounded-md bg-black/60 px-2 py-0.5 text-[11px] font-semibold backdrop-blur">Amazon main</span>
+            </div>
+            <div className="relative overflow-hidden rounded-2xl border border-white/10">
+              <Image src="/showcase/ex3.jpg" alt="Product on a glass shelf with soft light" fill sizes="20vw" className="object-cover" />
+              <span className="absolute bottom-2 left-2 rounded-md bg-black/60 px-2 py-0.5 text-[11px] font-semibold backdrop-blur">Editorial</span>
+            </div>
+            <div className="relative overflow-hidden rounded-2xl border border-white/10">
+              <Image src="/showcase/ex4.png" alt="Product in a colourful studio backdrop" fill sizes="20vw" className="object-cover" />
+              <span className="absolute bottom-2 left-2 rounded-md bg-black/60 px-2 py-0.5 text-[11px] font-semibold backdrop-blur">Shopify hero</span>
+            </div>
+            <div className="flex flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-white p-3 text-zinc-900">
+              <div>
+                <p className="text-[11px] font-bold leading-tight sm:text-xs">Wireless earbuds</p>
+                <ul className="mt-1.5 space-y-0.5 text-[10px] text-zinc-600">
+                  <li>Noise cancelling</li>
+                  <li>30 hour battery</li>
+                  <li>Fast charging</li>
+                </ul>
+              </div>
+              <span className="text-[11px] font-semibold text-zinc-500">Infographic</span>
             </div>
           </div>
+        </div>
+      </section>
 
-          {/* Transformation: one raw photo in, four finished images out */}
-          <div className="mx-auto mt-14 grid max-w-5xl grid-cols-1 items-center gap-6 md:grid-cols-12">
-            <figure className="mx-auto w-full max-w-xs md:col-span-4 md:max-w-none">
-              <div className="relative aspect-[3/4] overflow-hidden rounded-2xl border border-white/10 bg-zinc-900 shadow-2xl shadow-black/50">
-                <Image
-                  src="/showcase/original.jpeg"
-                  alt="Unedited phone photo of earbuds on a patterned blanket"
-                  fill
-                  priority
-                  sizes="(min-width: 768px) 33vw, 100vw"
-                  className="object-cover"
-                />
-              </div>
-              <figcaption className="mt-3 text-center text-sm font-medium text-zinc-400">Your phone photo</figcaption>
-            </figure>
+      {/* Marquee */}
+      <section aria-label="Sizes for" className="border-y border-white/10 bg-white/[0.02] py-5">
+        <div className="overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]">
+          <div className="marquee-track gap-12 whitespace-nowrap text-lg font-semibold text-zinc-400">
+            {[...channels, ...channels].map((name, index) => (
+              <span key={`${name}-${index}`} className="px-6">{name}</span>
+            ))}
+          </div>
+        </div>
+      </section>
 
-            <div className="hidden justify-center md:col-span-1 md:flex" aria-hidden="true">
-              <ArrowRight className="h-8 w-8 text-emerald-400" />
+      {/* Bento */}
+      <section className="mx-auto max-w-6xl px-4 py-24 sm:px-6">
+        <h2 className="max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl">
+          Everything a product shoot needs, in one free studio.
+        </h2>
+        <div className="mt-12 grid grid-cols-1 gap-4 lg:grid-cols-6">
+          {/* One click */}
+          <div className={`${glass} flex flex-col justify-between p-8 lg:col-span-4 lg:row-span-2`}>
+            <div>
+              <h3 className="text-2xl font-bold sm:text-3xl">One click. Four images.</h3>
+              <p className="mt-3 max-w-md text-base leading-relaxed text-zinc-400">
+                Amazon main, lifestyle, infographic and Shopify hero for every photo. Or switch to the social pack for
+                Instagram, Stories, Pinterest and a web banner.
+              </p>
             </div>
-
-            <div className="grid grid-cols-2 gap-4 md:col-span-7">
-              {outputs.map((item, index) => (
-                <figure key={item.title}>
-                  <div className="relative aspect-square overflow-hidden rounded-xl border border-white/10 bg-zinc-900 shadow-xl shadow-black/40">
-                    <Image
-                      src={item.src}
-                      alt={item.alt}
-                      fill
-                      priority={index < 2}
-                      sizes="(min-width: 768px) 28vw, 50vw"
-                      className="object-cover"
-                    />
-                  </div>
-                  <figcaption className="mt-2 text-sm font-medium text-zinc-300">{item.title}</figcaption>
-                </figure>
+            <div className="mt-8 grid grid-cols-4 gap-3">
+              {['/showcase/ex1.jpg', '/showcase/ex2.jpg', '/showcase/ex3.jpg', '/showcase/ex4.png'].map((src) => (
+                <div key={src} className="relative aspect-square overflow-hidden rounded-2xl border border-white/10">
+                  <Image src={src} alt="" fill sizes="(min-width: 1024px) 14vw, 25vw" className="object-cover" />
+                </div>
               ))}
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* How it works */}
-      <section className="bg-white">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <h2 className="text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">Three steps. No design skills.</h2>
-          <ol className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
-            {steps.map((step) => (
-              <li key={step.n} className="rounded-2xl border border-zinc-200 bg-zinc-50 p-7">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-600 text-base font-bold text-white">
-                  {step.n}
+          {/* Verified */}
+          <div className={`${glass} p-6 lg:col-span-2`}>
+            <h3 className="text-lg font-bold">Checked, not guessed</h3>
+            <p className="mt-2 text-sm leading-relaxed text-zinc-400">Every Amazon main is audited after generation.</p>
+            <ul className="mt-5 space-y-2 text-sm">
+              {[
+                ['Exact dimensions', '2000x2000'],
+                ['Pure white border', '100%'],
+                ['Product fill', '85%'],
+                ['File size', '1.4 MB'],
+              ].map(([label, value]) => (
+                <li key={label} className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2">
+                  <span className="flex items-center gap-2 text-zinc-200">
+                    <Check className="h-4 w-4 text-emerald-400" />
+                    {label}
+                  </span>
+                  <span className="font-mono text-xs text-zinc-400">{value}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-xs text-zinc-500">Example report</p>
+          </div>
+
+          {/* Cost */}
+          <div className={`${glass} flex flex-col justify-between p-6 lg:col-span-2`}>
+            <h3 className="text-lg font-bold">You see the cost first</h3>
+            <div>
+              <p className="bg-gradient-to-r from-emerald-300 to-teal-200 bg-clip-text text-6xl font-bold tracking-tight text-transparent">$0.20</p>
+              <p className="mt-2 text-sm leading-relaxed text-zinc-400">
+                About what a four-image pack costs per product at 2K, at list price. No subscription, no credits.
+              </p>
+            </div>
+          </div>
+
+          {/* NB3 controls */}
+          <div className={`${glass} p-6 lg:col-span-3`}>
+            <h3 className="text-lg font-bold">Nano Banana 3 controls</h3>
+            <p className="mt-2 text-sm leading-relaxed text-zinc-400">Thinking level, Google Search grounding and up to 8K output.</p>
+            <div className="mt-5 space-y-3 text-sm">
+              <div className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2">
+                <span className="text-zinc-300">Thinking</span>
+                <span className="flex gap-1">
+                  {['Minimal', 'Medium', 'High'].map((item) => (
+                    <span key={item} className={`rounded-lg px-2.5 py-1 text-xs font-medium ${item === 'Medium' ? 'bg-emerald-400 text-zinc-950' : 'text-zinc-400'}`}>{item}</span>
+                  ))}
                 </span>
-                <h3 className="mt-5 text-lg font-semibold text-zinc-950">{step.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-zinc-600">{step.desc}</p>
-              </li>
-            ))}
-          </ol>
+              </div>
+              <div className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2">
+                <span className="text-zinc-300">Google Search grounding</span>
+                <span className="flex h-5 w-9 items-center rounded-full bg-emerald-400 p-0.5"><span className="ml-auto h-4 w-4 rounded-full bg-zinc-950" /></span>
+              </div>
+              <div className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2">
+                <span className="text-zinc-300">Resolution</span>
+                <span className="flex gap-1">
+                  {['1K', '2K', '4K', '8K'].map((item) => (
+                    <span key={item} className={`rounded-lg px-2.5 py-1 font-mono text-xs ${item === '4K' ? 'bg-emerald-400 text-zinc-950' : 'text-zinc-400'}`}>{item}</span>
+                  ))}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Sizes */}
+          <div className={`${glass} p-6 lg:col-span-3`}>
+            <h3 className="text-lg font-bold">Every size, cropped exactly</h3>
+            <p className="mt-2 text-sm leading-relaxed text-zinc-400">14 aspect ratios, plus fixed-size presets for each platform.</p>
+            <div className="mt-6 flex items-end justify-between gap-3">
+              {ratios.map((ratio) => (
+                <div key={ratio.label} className="flex flex-col items-center gap-2">
+                  <div
+                    className="rounded-md border border-emerald-300/60 bg-emerald-300/10"
+                    style={{ width: ratio.w, height: ratio.h }}
+                  />
+                  <span className="font-mono text-[11px] text-zinc-400">{ratio.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Private */}
+          <div className={`${glass} p-6 lg:col-span-2`}>
+            <Lock className="h-6 w-6 text-emerald-300" />
+            <h3 className="mt-4 text-lg font-bold">Your key stays yours</h3>
+            <p className="mt-2 text-sm leading-relaxed text-zinc-400">
+              Stored in an encrypted cookie that page scripts cannot read. No account, no server-side image storage.
+            </p>
+          </div>
+
+          {/* Upscale */}
+          <div className={`${glass} p-6 lg:col-span-2`}>
+            <p className="font-mono text-5xl font-bold text-white">8K</p>
+            <h3 className="mt-3 text-lg font-bold">Upscale when it matters</h3>
+            <p className="mt-2 text-sm leading-relaxed text-zinc-400">Native 2K, 4K and 8K upscaling for print and heavy zoom.</p>
+          </div>
+
+          {/* Open source */}
+          <a
+            href={GITHUB_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${glass} group p-6 hover:border-white/25 lg:col-span-2`}
+          >
+            <GitBranch className="h-6 w-6 text-emerald-300" />
+            <h3 className="mt-4 text-lg font-bold">Open source, MIT</h3>
+            <p className="mt-2 text-sm leading-relaxed text-zinc-400">Read it, run it, change it. Plain TypeScript on Next.js.</p>
+            <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-emerald-300">
+              View the code <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
+            </span>
+          </a>
         </div>
       </section>
 
-      {/* Interactive compare */}
-      <section className="border-y border-zinc-200 bg-zinc-50">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-12">
+      {/* Compare */}
+      <section className="border-y border-white/10 bg-white/[0.02]">
+        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 py-24 sm:px-6 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <h2 className="text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">See the difference</h2>
-            <p className="mt-4 text-base leading-relaxed text-zinc-600">
-              Drag the slider to compare the original phone photo with each result. Same product, same shape and
-              branding, a completely different scene.
+            <h2 className="text-4xl font-bold tracking-tight sm:text-5xl">Same product. Different world.</h2>
+            <p className="mt-5 text-base leading-relaxed text-zinc-400">
+              Drag the slider to compare your original phone photo with each result. The shape, label and branding stay
+              put while the scene changes.
             </p>
             <Link
               href="/generate"
-              className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-600 px-6 text-sm font-semibold text-white hover:bg-emerald-700"
+              className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-xl bg-emerald-400 px-7 text-base font-semibold text-zinc-950 hover:bg-emerald-300"
             >
               Try it with your product
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
-          <div className="lg:col-span-7">
+          <div className="text-zinc-900 lg:col-span-7">
             <BeforeAfterShowcase />
           </div>
         </div>
       </section>
 
-      {/* Features */}
-      <section className="bg-zinc-950 text-white">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Why sellers use it</h2>
-          <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {features.map(({ icon: Icon, title, desc }) => (
-              <div key={title} className="flex h-full flex-col rounded-2xl border border-white/10 bg-white/5 p-6">
-                <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">
-                  <Icon className="h-5 w-5" />
-                </span>
-                <h3 className="mt-5 text-base font-semibold">{title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-zinc-400">{desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
+      {/* Steps */}
+      <section className="mx-auto max-w-6xl px-4 py-24 sm:px-6">
+        <h2 className="text-4xl font-bold tracking-tight sm:text-5xl">Three steps. No design skills.</h2>
+        <ol className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
+          {steps.map((step) => (
+            <li key={step.n} className="border-t border-white/15 pt-6">
+              <span className="font-mono text-sm text-emerald-300">{step.n}</span>
+              <h3 className="mt-3 text-xl font-semibold">{step.title}</h3>
+              <p className="mt-2 text-base leading-relaxed text-zinc-400">{step.desc}</p>
+            </li>
+          ))}
+        </ol>
       </section>
 
-      {/* Checker CTA */}
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-        <div className="flex flex-col items-start justify-between gap-6 rounded-2xl border border-zinc-200 bg-white p-8 sm:flex-row sm:items-center">
-          <div>
-            <h2 className="text-2xl font-bold text-zinc-950">Already have product photos?</h2>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-zinc-600">
-              Check dimensions, zoom eligibility, white-background purity and aspect ratio against Amazon or Shopify
-              rules, privately in your browser.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href="/tools/amazon-image-checker"
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-zinc-300 bg-white px-5 text-sm font-semibold text-zinc-900 hover:bg-zinc-50"
-            >
-              Amazon checker
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-            <Link
-              href="/tools/shopify-image-checker"
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-zinc-300 bg-white px-5 text-sm font-semibold text-zinc-900 hover:bg-zinc-50"
-            >
-              Shopify checker
-              <ArrowRight className="h-4 w-4" />
-            </Link>
+      {/* Nano Banana 3 */}
+      <section className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
+        <div className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-br from-emerald-500/15 via-zinc-900 to-indigo-500/15 p-8 sm:p-12">
+          <h2 className="max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">Built for Nano Banana 3, the day it launched.</h2>
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-zinc-300">
+            Google released Nano Banana 3 on December 8, 2026. Pixoshot is the free, open-source studio that puts it to
+            work on product photos.
+          </p>
+          <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
+            {[
+              { href: '/nano-banana-3', title: 'What is new', desc: 'Object editing, layers, transparency and 8K, explained.' },
+              { href: '/guides/nano-banana-3-pricing', title: 'Pricing', desc: 'Cost per image and per full product listing.' },
+              { href: '/nano-banana-3-harness', title: 'The harness', desc: 'How the open-source studio wraps the model.' },
+            ].map((item) => (
+              <Link key={item.href} href={item.href} className="group rounded-2xl border border-white/10 bg-black/30 p-5 backdrop-blur hover:border-white/25">
+                <h3 className="text-base font-semibold">{item.title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-zinc-400">{item.desc}</p>
+                <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-emerald-300">
+                  Read <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
+                </span>
+              </Link>
+            ))}
           </div>
         </div>
       </section>
 
       {/* FAQ */}
-      <section className="border-t border-zinc-200 bg-white">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <h2 className="text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">Frequently asked questions</h2>
-          <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
-            {faqs.map((item) => (
-              <div key={item.q} className="flex h-full flex-col rounded-2xl border border-zinc-200 bg-zinc-50 p-6">
-                <h3 className="text-base font-semibold text-zinc-950">{item.q}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-zinc-600">{item.a}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Nano Banana 3 */}
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-        <h2 className="text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">Built for Nano Banana 3</h2>
-        <p className="mt-3 max-w-2xl text-base leading-relaxed text-zinc-600">
-          Google launched Nano Banana 3 on December 8, 2026. Pixoshot is a free, open-source studio that puts it to
-          work on product photos, with your own API key.
-        </p>
-        <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
-          {[
-            { href: '/nano-banana-3', title: 'What is new in Nano Banana 3', desc: 'Object-level editing, layers, transparency, hex colours and 8K, explained.' },
-            { href: '/guides/nano-banana-3-pricing', title: 'Nano Banana 3 pricing', desc: 'Cost per image from 1K to 8K, and what a full product listing costs.' },
-            { href: '/guides/nano-banana-3-prompts-product-photography', title: 'Prompts for product photos', desc: 'Ten copy-and-paste prompts and a simple formula that keeps the product unchanged.' },
-          ].map((item) => (
-            <Link key={item.href} href={item.href} className="flex h-full flex-col rounded-2xl border border-zinc-200 bg-white p-6 hover:border-zinc-300">
-              <h3 className="text-base font-semibold text-zinc-950">{item.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-zinc-600">{item.desc}</p>
-              <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-emerald-700">
-                Read more <ArrowRight className="h-4 w-4" />
-              </span>
-            </Link>
+      <section className="mx-auto max-w-3xl px-4 pb-24 sm:px-6">
+        <h2 className="text-4xl font-bold tracking-tight sm:text-5xl">Questions</h2>
+        <div className="mt-10 divide-y divide-white/10 border-y border-white/10">
+          {faqs.map((item) => (
+            <details key={item.q} className="group py-5">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold sm:text-lg">
+                {item.q}
+                <Plus className="h-5 w-5 shrink-0 text-zinc-400 transition group-open:rotate-45" />
+              </summary>
+              <p className="mt-3 text-base leading-relaxed text-zinc-400">{item.a}</p>
+            </details>
           ))}
         </div>
       </section>
 
       {/* Final CTA */}
-      <section className="bg-emerald-600">
-        <div className="mx-auto flex max-w-6xl flex-col items-center gap-5 px-4 py-14 text-center sm:px-6">
-          <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">Your first listing pack is a photo away.</h2>
+      <section className="relative overflow-hidden border-t border-white/10">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_80%_at_50%_100%,rgba(16,185,129,0.3),transparent_70%)]"
+        />
+        <div className="relative mx-auto flex max-w-4xl flex-col items-center gap-6 px-4 py-24 text-center sm:px-6">
+          <h2 className="text-4xl font-bold tracking-tight sm:text-6xl">Your first listing pack is one photo away.</h2>
           <Link
             href="/generate"
-            className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-white px-7 text-base font-semibold text-emerald-700 hover:bg-emerald-50"
+            className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-white px-8 text-base font-semibold text-zinc-950 hover:bg-zinc-200"
           >
             Open the studio
             <ArrowRight className="h-4 w-4" />
@@ -311,7 +406,7 @@ export default function Home() {
         </div>
       </section>
 
-      <MarketingFooter />
+      <MarketingFooter tone="dark" />
     </main>
   );
 }
