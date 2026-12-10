@@ -27,9 +27,11 @@ load_dotenv(os.path.join(BASE_DIR, '.env'))
 
 from adapters import (
     DEFAULT_MODEL_ID,
+    DecompositionRequest,
     GenerationRequest,
     ProviderAdapterError,
     ReferenceImageInput,
+    SvgLayeringRequest,
     get_adapter_for_model,
     get_target_dimensions,
     list_public_models,
@@ -384,6 +386,9 @@ async def execute_session_turn(
     resolution: str = Form("1K"),
     output_mime_type: str = Form("image/png"),
     image: Optional[UploadFile] = File(None),
+    mask: Optional[UploadFile] = File(None),
+    mask_mode: Optional[str] = Form(None),
+    transparent_background: Optional[str] = Form("false"),
     references: Optional[Union[List[UploadFile], UploadFile]] = File(None),
     api_key: Optional[str] = Form(None),
 ):
@@ -419,6 +424,45 @@ async def execute_session_turn(
             detail=f"Resolution '{resolution}' is not supported for model '{model_def.id}'.",
         )
 
+    normalized_mask_mode = (mask_mode or "").strip().lower() or None
+    if normalized_mask_mode not in {None, "binary", "visual_annotation"}:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid mask_mode. Expected 'binary' or 'visual_annotation'.",
+        )
+
+    transparent_bg_flag = str(transparent_background or "false").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+    if transparent_bg_flag and not model_def.supports_transparency:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Model '{model_def.id}' does not support native transparent background output.",
+        )
+
+    if normalized_mask_mode == "binary":
+        if not model_def.supports_binary_mask:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Model '{model_def.id}' does not support binary mask editing.",
+            )
+        if model_def.max_mask_resolution == "2K" and normalized_res in {"4K", "8K"}:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    f"Binary mask editing on '{model_def.id}' supports up to 2K resolution (~4.2 MP); "
+                    f"requested '{normalized_res}'."
+                ),
+            )
+    elif normalized_mask_mode == "visual_annotation" and not model_def.supports_soft_mask:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Model '{model_def.id}' does not support visual-annotation editing.",
+        )
+
     user_api_key = (api_key or "").strip() or _byok_key_from_cookie(request, model_def.provider)
     server_api_key = get_server_api_key(model_def.provider) if ALLOW_SERVER_FALLBACK_KEYS else None
     final_api_key = user_api_key or server_api_key
@@ -450,6 +494,22 @@ async def execute_session_turn(
         primary_bytes = primary_item.data
         primary_mime = primary_item.mime_type
 
+    mask_bytes: Optional[bytes] = None
+    if mask is not None:
+        mask_item = await _read_upload(mask)
+        mask_bytes = mask_item.data
+
+    if normalized_mask_mode == "binary" and (not primary_bytes or not mask_bytes):
+        raise HTTPException(
+            status_code=400,
+            detail="Binary mask editing requires both a base image and a lossless PNG mask.",
+        )
+    if normalized_mask_mode == "visual_annotation" and not mask_bytes:
+        raise HTTPException(
+            status_code=400,
+            detail="Visual-annotation editing requires an annotated image.",
+        )
+
     ref_uploads: List[UploadFile] = []
     if isinstance(references, list):
         ref_uploads = [item for item in references if item is not None]
@@ -470,7 +530,7 @@ async def execute_session_turn(
             ),
         )
 
-    if not previous_interaction_id and total_refs == 0:
+    if not previous_interaction_id and total_refs == 0 and not mask_bytes:
         raise HTTPException(
             status_code=400,
             detail="Provide at least one image or a previous_interaction_id to continue a session.",
@@ -484,12 +544,15 @@ async def execute_session_turn(
                 prompt=clean_prompt,
                 image_bytes=primary_bytes,
                 mime_type=primary_mime,
+                mask_bytes=mask_bytes,
+                mask_mode=normalized_mask_mode,
+                transparent_background=transparent_bg_flag,
                 reference_images=ref_inputs,
                 previous_interaction_id=(previous_interaction_id or "").strip() or None,
                 multi_turn=True,
                 aspect_ratio=normalized_ratio,
                 resolution=normalized_res,
-                output_mime_type=output_mime_type,
+                output_mime_type="image/png" if transparent_bg_flag else output_mime_type,
             )
         )
     except ProviderAdapterError as exc:
@@ -535,10 +598,252 @@ async def execute_session_turn(
             "prompt": clean_prompt,
             "aspect_ratio": normalized_ratio,
             "resolution": normalized_res,
+            "mask_mode": normalized_mask_mode,
+            "transparent_background": transparent_bg_flag,
             "reference_count": total_refs,
             "timestamp": datetime.now().isoformat(),
         },
     }
+
+@app.post("/api/v2/sessions/{session_id}/decompose")
+async def decompose_session_image(
+    session_id: str,
+    request: Request,
+    image: UploadFile = File(...),
+    model: str = Form(DEFAULT_MODEL_ID),
+    instructions: Optional[str] = Form(None),
+    target_layers: Optional[int] = Form(None),
+    aspect_ratio: str = Form("1:1"),
+    resolution: str = Form("2K"),
+    thinking_level: str = Form("high"),
+    previous_interaction_id: Optional[str] = Form(None),
+    api_key: Optional[str] = Form(None),
+):
+    """Decompose an image into aligned RGBA layers using a capable provider adapter."""
+    try:
+        model_def, adapter = get_adapter_for_model(model)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    if not model_def.supports_layer_decomposition:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Model '{model_def.id}' ({model_def.provider}) does not support native layer decomposition.",
+        )
+
+    normalized_ratio = normalize_aspect_ratio(aspect_ratio)
+    if normalized_ratio not in set(model_def.supported_aspect_ratios):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Aspect ratio '{aspect_ratio}' is not supported for model '{model_def.id}'.",
+        )
+
+    normalized_res = str(resolution or "2K").strip().upper()
+    if normalized_res not in set(model_def.supported_resolutions):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Resolution '{resolution}' is not supported for model '{model_def.id}'.",
+        )
+
+    normalized_thinking = str(thinking_level or "high").strip().lower()
+    if normalized_thinking not in {"low", "medium", "high"}:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid thinking_level. Expected 'low', 'medium', or 'high'.",
+        )
+
+    if target_layers is not None and (target_layers < 2 or target_layers > 12):
+        raise HTTPException(
+            status_code=400,
+            detail="target_layers must be between 2 and 12.",
+        )
+
+    user_api_key = (api_key or "").strip() or _byok_key_from_cookie(request, model_def.provider)
+    server_api_key = get_server_api_key(model_def.provider) if ALLOW_SERVER_FALLBACK_KEYS else None
+    final_api_key = user_api_key or server_api_key
+    if not final_api_key:
+        raise HTTPException(
+            status_code=401,
+            detail=f"API key is required for provider '{model_def.provider}' (model '{model_def.id}'). Add your API key in Settings.",
+        )
+
+    if not (image.content_type or "").startswith("image/"):
+        raise HTTPException(status_code=400, detail="Uploaded file must be an image.")
+    image_bytes = await image.read()
+    if len(image_bytes) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Image must be smaller than {MAX_UPLOAD_BYTES // (1024 * 1024)}MB.",
+        )
+
+    try:
+        result = await adapter.decompose_layers(
+            DecompositionRequest(
+                model=model_def,
+                api_key=final_api_key,
+                image_bytes=image_bytes,
+                mime_type=image.content_type or "image/png",
+                instructions=(instructions or "").strip() or None,
+                target_layers=target_layers,
+                aspect_ratio=normalized_ratio,
+                resolution=normalized_res,
+                thinking_level=normalized_thinking,
+                previous_interaction_id=(previous_interaction_id or "").strip() or None,
+            )
+        )
+    except ProviderAdapterError as exc:
+        if exc.interaction_expired:
+            return JSONResponse(
+                status_code=410,
+                content={
+                    "success": False,
+                    "code": "INTERACTION_EXPIRED",
+                    "detail": str(exc),
+                },
+            )
+        raise HTTPException(status_code=exc.status_code, detail=str(exc))
+
+    serialized_layers = []
+    for layer in result.layers:
+        serialized_layers.append(
+            {
+                "id": layer.layer_id,
+                "name": layer.name,
+                "order": layer.order,
+                "url": f"data:{layer.mime_type};base64,{base64.b64encode(layer.data).decode('utf-8')}",
+                "mime_type": layer.mime_type,
+                "width": layer.metadata.width,
+                "height": layer.metadata.height,
+                "has_alpha": layer.metadata.has_alpha,
+                "offset_x": layer.metadata.offset_x,
+                "offset_y": layer.metadata.offset_y,
+                "alignment_mode": layer.metadata.alignment_mode,
+            }
+        )
+
+    return {
+        "success": True,
+        "session_id": session_id,
+        "decomposition_id": f"decomp_{uuid.uuid4().hex[:12]}",
+        "interaction_id": result.interaction_id,
+        "model_id": result.model_id,
+        "provider": result.provider,
+        "canvas_width": result.canvas_width,
+        "canvas_height": result.canvas_height,
+        "alignment_guaranteed": result.alignment_guaranteed,
+        "alignment_note": result.alignment_note,
+        "output_text": result.output_text,
+        "layers": serialized_layers,
+    }
+
+
+@app.post("/api/v2/svg-layering")
+async def generate_svg_layers_endpoint(
+    request: Request,
+    prompt: Optional[str] = Form(None),
+    instructions: Optional[str] = Form(None),
+    model: str = Form(DEFAULT_MODEL_ID),
+    resolution: str = Form("2K"),
+    aspect_ratio: str = Form("1:1"),
+    image: Optional[UploadFile] = File(None),
+    api_key: Optional[str] = Form(None),
+):
+    """Single-turn native editable SVG layering endpoint (stateless BYOK)."""
+    try:
+        model_def, adapter = get_adapter_for_model(model)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    if not model_def.supports_svg_layering:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Model '{model_def.id}' ({model_def.provider}) does not support native editable SVG layering.",
+        )
+
+    normalized_res = str(resolution or "2K").strip().upper()
+    if normalized_res not in {"1K", "2K"} or normalized_res not in set(model_def.supported_resolutions):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Resolution '{resolution}' is not supported for SVG layering on '{model_def.id}'. Use '1K' or '2K'.",
+        )
+
+    normalized_ratio = normalize_aspect_ratio(aspect_ratio)
+    if normalized_ratio not in set(model_def.supported_aspect_ratios):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Aspect ratio '{aspect_ratio}' is not supported for model '{model_def.id}'.",
+        )
+
+    clean_prompt = (prompt or "").strip() or None
+    clean_instructions = (instructions or "").strip() or None
+    if image is None and not clean_prompt:
+        raise HTTPException(
+            status_code=400,
+            detail="Provide a source image or a text prompt for SVG layering.",
+        )
+
+    image_bytes: Optional[bytes] = None
+    image_mime: Optional[str] = None
+    if image is not None:
+        image_mime = (image.content_type or "").lower().split(";")[0].strip()
+        if image_mime not in {"image/png", "image/jpeg", "image/webp"}:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Unsupported source image format '{image_mime or 'unknown'}'. Expected PNG, JPEG, or WebP.",
+            )
+        image_bytes = await image.read()
+        if len(image_bytes) > MAX_UPLOAD_BYTES:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Image must be smaller than {MAX_UPLOAD_BYTES // (1024 * 1024)}MB.",
+            )
+
+    user_api_key = (api_key or "").strip() or _byok_key_from_cookie(request, model_def.provider)
+    server_api_key = get_server_api_key(model_def.provider) if ALLOW_SERVER_FALLBACK_KEYS else None
+    final_api_key = user_api_key or server_api_key
+    if not final_api_key:
+        raise HTTPException(
+            status_code=401,
+            detail=f"API key is required for provider '{model_def.provider}' (model '{model_def.id}'). Add your API key in Settings.",
+        )
+
+    try:
+        result = await adapter.generate_svg_layers(
+            SvgLayeringRequest(
+                model=model_def,
+                api_key=final_api_key,
+                prompt=clean_prompt,
+                image_bytes=image_bytes,
+                mime_type=image_mime,
+                instructions=clean_instructions,
+                aspect_ratio=normalized_ratio,
+                resolution=normalized_res,
+            )
+        )
+    except ProviderAdapterError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc))
+
+    png_preview_url: Optional[str] = None
+    if result.png_preview_bytes:
+        png_preview_url = (
+            f"data:image/png;base64,{base64.b64encode(result.png_preview_bytes).decode('utf-8')}"
+        )
+
+    return {
+        "success": True,
+        "svg_id": f"svg_{uuid.uuid4().hex[:12]}",
+        "model_id": result.model_id,
+        "provider": result.provider,
+        "svg": result.svg_text,
+        "png_preview_url": png_preview_url,
+        "width": result.width,
+        "height": result.height,
+        "view_box": result.view_box,
+        "layers": [layer.model_dump() for layer in result.layers],
+        "warnings": result.warnings,
+        "output_text": result.output_text,
+    }
+
 
 @app.get("/templates")
 async def get_templates():

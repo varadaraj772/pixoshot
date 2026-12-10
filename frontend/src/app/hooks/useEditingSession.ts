@@ -15,6 +15,7 @@ import type {
   EditingSession,
   EditingTurn,
   GenerationLifecycleState,
+  MaskMode,
   SessionImage,
   TurnSettings,
 } from '../../types/sessions';
@@ -40,6 +41,8 @@ export interface UseEditingSessionReturn {
     instruction: string;
     settings: TurnSettings;
     references: ReferenceImage[];
+    maskBlob?: Blob | null;
+    maskMode?: MaskMode | null;
     forceNewInteraction?: boolean;
   }) => Promise<void>;
   cancelActiveTurn: () => void;
@@ -134,6 +137,8 @@ export function useEditingSession(): UseEditingSessionReturn {
       instruction: string;
       settings: TurnSettings;
       references: ReferenceImage[];
+      maskBlob?: Blob | null;
+      maskMode?: MaskMode | null;
       forceNewInteraction?: boolean;
     }) => {
       if (inFlightRef.current || !activeSession) return;
@@ -160,8 +165,11 @@ export function useEditingSession(): UseEditingSessionReturn {
             ? activeSession.currentInteractionId
             : null;
 
-        // If starting or recovering without an active provider interaction, pass the current/original image.
-        const primaryImage = !usePreviousId && activeImg ? activeImg.blob : null;
+        // Binary mask editing always requires the opaque base image + mask;
+        // otherwise pass the current/original image when starting or recovering without an active interaction.
+        const needsBaseImage =
+          params.maskMode === 'binary' || !usePreviousId;
+        const primaryImage = needsBaseImage && activeImg ? activeImg.blob : null;
 
         setLifecycle('generating');
         const result = await executeSessionTurn({
@@ -170,6 +178,8 @@ export function useEditingSession(): UseEditingSessionReturn {
           settings: params.settings,
           primaryImage,
           primaryImageName: activeImg?.name,
+          maskBlob: params.maskBlob,
+          maskMode: params.maskMode,
           referenceBlobs: params.references.map((r) => ({ blob: r.blob, name: r.name })),
           previousInteractionId: usePreviousId,
           signal: controller.signal,

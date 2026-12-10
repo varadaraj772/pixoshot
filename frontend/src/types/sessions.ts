@@ -12,10 +12,14 @@ export type GenerationLifecycleState =
   | 'failed'
   | 'recoverable';
 
+export type MaskMode = 'binary' | 'visual_annotation';
+
 export interface TurnSettings {
   aspectRatio: AspectRatio | string;
   resolution: ResolutionTier | string;
   outputMimeType?: string;
+  maskMode?: MaskMode | null;
+  transparentBackground?: boolean;
 }
 
 export interface EditingSession {

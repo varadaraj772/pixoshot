@@ -6,6 +6,7 @@ import type {
   EditingSession,
   EditingTurn,
   ExecuteTurnApiResponse,
+  MaskMode,
   SessionImage,
   TurnSettings,
 } from '../../types/sessions';
@@ -114,6 +115,8 @@ export async function executeSessionTurn(params: {
   settings: TurnSettings;
   primaryImage?: Blob | null;
   primaryImageName?: string;
+  maskBlob?: Blob | null;
+  maskMode?: MaskMode | null;
   referenceBlobs?: Array<{ blob: Blob; name: string }>;
   previousInteractionId?: string | null;
   signal?: AbortSignal;
@@ -135,7 +138,13 @@ export async function executeSessionTurn(params: {
   formData.append('model', params.session.modelId);
   formData.append('aspect_ratio', params.settings.aspectRatio || '1:1');
   formData.append('resolution', params.settings.resolution || '1K');
-  formData.append('output_mime_type', params.settings.outputMimeType || 'image/png');
+  formData.append(
+    'output_mime_type',
+    params.settings.transparentBackground ? 'image/png' : params.settings.outputMimeType || 'image/png'
+  );
+  if (params.settings.transparentBackground) {
+    formData.append('transparent_background', 'true');
+  }
 
   if (params.previousInteractionId) {
     formData.append('previous_interaction_id', params.previousInteractionId);
@@ -146,6 +155,10 @@ export async function executeSessionTurn(params: {
       params.primaryImage,
       params.primaryImageName || 'source.png'
     );
+  }
+  if (params.maskBlob && params.maskMode) {
+    formData.append('mask_mode', params.maskMode);
+    formData.append('mask', params.maskBlob, 'mask.png');
   }
   for (const ref of params.referenceBlobs || []) {
     formData.append('references', ref.blob, ref.name || 'reference.png');

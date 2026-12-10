@@ -17,6 +17,12 @@ export interface ModelDefinition {
   supports_transparency: boolean;
   supports_image_editing: boolean;
   supports_multi_turn: boolean;
+  supports_binary_mask?: boolean;
+  supports_soft_mask?: boolean;
+  supports_layer_decomposition?: boolean;
+  supports_svg_layering?: boolean;
+  max_mask_resolution?: string | null;
+  max_mask_pixels?: number | null;
   status: ModelStatus;
 }
 

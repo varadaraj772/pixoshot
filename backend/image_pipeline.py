@@ -25,10 +25,16 @@ SHOPIFY_CANVAS_SIZE = 2048
 SHOPIFY_JPEG_MAX_BYTES = 1_500_000
 JPEG_MAX_BYTES = 9_500_000
 WHITE = (255, 255, 255)
+MAX_DECODED_IMAGE_PIXELS = 40_000_000
 
 
 def load_image(data: bytes) -> Image.Image:
     image = Image.open(io.BytesIO(data))
+    w, h = image.size
+    if w <= 0 or h <= 0 or w * h > MAX_DECODED_IMAGE_PIXELS:
+        raise ValueError(
+            f"Image dimensions {w}x{h} exceed maximum allowed pixel limit ({MAX_DECODED_IMAGE_PIXELS})."
+        )
     image.load()
     return ImageOps.exif_transpose(image).convert("RGBA")
 
@@ -84,6 +90,84 @@ def export_image_bytes(
         prepared.save(buffer, format="WEBP", quality=95)
         return buffer.getvalue(), "image/webp"
     return image_to_png_bytes(image), "image/png"
+
+
+BINARY_MASK_MAX_PIXELS = 4_200_000
+
+
+def validate_base_and_binary_mask(
+    base_bytes: bytes,
+    mask_bytes: bytes,
+    *,
+    max_pixels: int = BINARY_MASK_MAX_PIXELS,
+) -> Tuple[bytes, bytes, Tuple[int, int]]:
+    """Validate opaque EXIF-normalized base image and matching lossless binary PNG mask.
+
+    Never mutates the original base image: raises ValueError if the base image
+    contains transparency so the caller/user can explicitly handle flattening.
+    """
+    try:
+        raw_base = Image.open(io.BytesIO(base_bytes))
+        raw_w, raw_h = raw_base.size
+        if raw_w <= 0 or raw_h <= 0 or raw_w * raw_h > max_pixels:
+            raise ValueError(
+                f"Base image ({raw_w}x{raw_h}, {(raw_w * raw_h) / 1_000_000:.2f} MP) exceeds the {max_pixels / 1_000_000:.1f} MP (~2K) limit for binary mask editing."
+            )
+        raw_base.load()
+        base_img = ImageOps.exif_transpose(raw_base)
+    except ValueError:
+        raise
+    except Exception as exc:
+        raise ValueError(f"Invalid base image: {exc}") from exc
+
+    if has_transparency(base_img):
+        raise ValueError(
+            "Binary mask editing requires an opaque base image. Flatten or composite the transparent source onto a background before masking."
+        )
+
+    base_w, base_h = base_img.size
+    if base_w * base_h > max_pixels:
+        raise ValueError(
+            f"Base image ({base_w}x{base_h}, {(base_w * base_h) / 1_000_000:.2f} MP) exceeds the {max_pixels / 1_000_000:.1f} MP (~2K) limit for binary mask editing."
+        )
+
+    try:
+        raw_mask = Image.open(io.BytesIO(mask_bytes))
+        if raw_mask.format != "PNG":
+            raise ValueError("Binary mask must be a lossless PNG image.")
+        mw, mh = raw_mask.size
+        if mw <= 0 or mh <= 0 or mw * mh > max_pixels:
+            raise ValueError(
+                f"Mask dimensions ({mw}x{mh}) exceed the {max_pixels / 1_000_000:.1f} MP (~2K) limit."
+            )
+        raw_mask.load()
+        mask_img = ImageOps.exif_transpose(raw_mask)
+    except ValueError:
+        raise
+    except Exception as exc:
+        raise ValueError(f"Invalid mask image: {exc}") from exc
+
+    if mask_img.size != (base_w, base_h):
+        raise ValueError(
+            f"Mask dimensions ({mask_img.width}x{mask_img.height}) must match EXIF-normalized base image dimensions ({base_w}x{base_h})."
+        )
+
+    luma = mask_img.convert("L")
+    extrema = luma.getextrema()
+    if extrema[1] < 128:
+        raise ValueError(
+            "Binary mask selection is empty. Paint white over the region you want to edit."
+        )
+
+    # Normalize to strict 0/255 lossless PNG mask (white=edit, black=preserve)
+    binary_mask = luma.point(lambda p: 255 if p >= 128 else 0, mode="L")
+    mask_out = io.BytesIO()
+    binary_mask.save(mask_out, format="PNG", optimize=True)
+
+    # Re-encode EXIF-normalized opaque base image as PNG if EXIF orientation changed dimensions
+    base_out = io.BytesIO()
+    base_img.convert("RGB").save(base_out, format="PNG", optimize=True)
+    return base_out.getvalue(), mask_out.getvalue(), (base_w, base_h)
 
 
 def decode_data_url(data_url: str) -> bytes:

@@ -45,6 +45,12 @@ class ModelDefinition(BaseModel):
     supports_transparency: bool = False
     supports_image_editing: bool = True
     supports_multi_turn: bool = False
+    supports_binary_mask: bool = False
+    supports_soft_mask: bool = False
+    supports_layer_decomposition: bool = False
+    supports_svg_layering: bool = False
+    max_mask_resolution: Optional[str] = None
+    max_mask_pixels: Optional[int] = None
     status: ModelStatus = "available"
     dimensions_by_resolution: Dict[str, Dict[str, List[int]]] = Field(default_factory=dict)
 
@@ -68,6 +74,9 @@ class GenerationRequest(BaseModel):
     reference_images: List[ReferenceImageInput] = Field(default_factory=list)
     previous_interaction_id: Optional[str] = None
     multi_turn: bool = False
+    mask_bytes: Optional[bytes] = None
+    mask_mode: Optional[Literal["binary", "visual_annotation"]] = None
+    transparent_background: bool = False
     aspect_ratio: str = "1:1"
     resolution: str = "1K"
     quality: str = "high"
@@ -92,6 +101,102 @@ class GenerationResult(BaseModel):
     output_text: Optional[str] = None
 
 
+class LayerMetadata(BaseModel):
+    """Spatial and alpha metadata for a single decomposed layer."""
+
+    width: int
+    height: int
+    has_alpha: bool
+    offset_x: Optional[int] = None
+    offset_y: Optional[int] = None
+    alignment_mode: Literal[
+        "full_canvas_registered",
+        "explicit_offset",
+        "unaligned_dimensions",
+    ] = "full_canvas_registered"
+
+
+class DecomposedLayer(BaseModel):
+    """Single layer returned by native layer decomposition."""
+
+    layer_id: str
+    name: Optional[str] = None
+    order: int
+    data: bytes
+    mime_type: str = "image/png"
+    metadata: LayerMetadata
+
+
+class DecompositionRequest(BaseModel):
+    """Provider-independent layer decomposition request."""
+
+    model: ModelDefinition
+    api_key: str
+    image_bytes: bytes
+    mime_type: str = "image/png"
+    instructions: Optional[str] = None
+    target_layers: Optional[int] = None
+    aspect_ratio: str = "1:1"
+    resolution: str = "2K"
+    thinking_level: Literal["low", "medium", "high"] = "high"
+    previous_interaction_id: Optional[str] = None
+
+
+class DecompositionResult(BaseModel):
+    """Normalized multi-layer decomposition response."""
+
+    layers: List[DecomposedLayer]
+    provider: ProviderId
+    model_id: str
+    api_model_id: str
+    canvas_width: int
+    canvas_height: int
+    alignment_guaranteed: bool
+    alignment_note: str
+    interaction_id: Optional[str] = None
+    output_text: Optional[str] = None
+
+
+class SvgLayerInfo(BaseModel):
+    """Metadata for an extracted top-level SVG layer."""
+
+    id: str
+    name: str
+    tag: str
+    order: int
+    editable_text: bool = False
+    has_raster: bool = False
+
+
+class SvgLayeringRequest(BaseModel):
+    """Single-turn SVG layering request (Text-to-SVG or Image-to-SVG)."""
+
+    model: ModelDefinition
+    api_key: str
+    prompt: Optional[str] = None
+    image_bytes: Optional[bytes] = None
+    mime_type: Optional[str] = None
+    instructions: Optional[str] = None
+    aspect_ratio: str = "1:1"
+    resolution: str = "2K"
+
+
+class SvgLayeringResult(BaseModel):
+    """Normalized SVG layering result keeping sanitized SVG and PNG preview distinct."""
+
+    svg_text: str
+    png_preview_bytes: Optional[bytes] = None
+    provider: ProviderId
+    model_id: str
+    api_model_id: str
+    width: Optional[int] = None
+    height: Optional[int] = None
+    view_box: Optional[str] = None
+    layers: List[SvgLayerInfo] = Field(default_factory=list)
+    warnings: List[str] = Field(default_factory=list)
+    output_text: Optional[str] = None
+
+
 class ModelAdapter(ABC):
     """Abstract base class for all image-generation provider adapters."""
 
@@ -101,3 +206,19 @@ class ModelAdapter(ABC):
     async def generate(self, request: GenerationRequest) -> GenerationResult:
         """Execute an image generation or editing request."""
         raise NotImplementedError
+
+    async def decompose_layers(self, request: DecompositionRequest) -> DecompositionResult:
+        """Decompose an image into aligned layers when supported by the provider."""
+        raise ProviderAdapterError(
+            f"Model '{request.model.id}' does not support native layer decomposition.",
+            provider=self.provider,
+            status_code=400,
+        )
+
+    async def generate_svg_layers(self, request: SvgLayeringRequest) -> SvgLayeringResult:
+        """Generate a sanitized editable layered SVG when supported by the provider."""
+        raise ProviderAdapterError(
+            f"Model '{request.model.id}' does not support native editable SVG layering.",
+            provider=self.provider,
+            status_code=400,
+        )

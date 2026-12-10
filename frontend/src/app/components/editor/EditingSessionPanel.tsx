@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   History,
+  Layers,
   Loader2,
+  Paintbrush,
   Plus,
   RefreshCw,
   Send,
@@ -12,11 +14,14 @@ import {
   XCircle,
 } from 'lucide-react';
 import BeforeAfterSlider from './BeforeAfterSlider';
+import MaskCanvasEditor from './MaskCanvasEditor';
+import LayerDecompositionPanel from '../layers/LayerDecompositionPanel';
+import SvgLayerEditor from '../layers/SvgLayerEditor';
 import ReferenceManager from '../references/ReferenceManager';
 import { useEditingSession } from '../../hooks/useEditingSession';
 import type { ModelDefinition } from '../../../types/providers';
 import type { ReferenceImage } from '../../../types/productProfiles';
-import type { TurnSettings } from '../../../types/sessions';
+import type { MaskMode, TurnSettings } from '../../../types/sessions';
 
 interface EditingSessionPanelProps {
   activeModel: ModelDefinition | undefined;
@@ -59,6 +64,10 @@ const EditingSessionPanel = ({
   const [references, setReferences] = useState<ReferenceImage[]>([]);
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
   const [compareTurnId, setCompareTurnId] = useState<string | null>(null);
+  const [maskMode, setMaskMode] = useState<MaskMode | null>(null);
+  const [maskBlob, setMaskBlob] = useState<Blob | null>(null);
+  const [hasMaskSelection, setHasMaskSelection] = useState(false);
+  const [transparentBackground, setTransparentBackground] = useState(false);
 
   const isBusy =
     lifecycle === 'preparing' ||
@@ -70,6 +79,18 @@ const EditingSessionPanel = ({
     () => images.find((img) => img.id === activeSession?.originalImageId) ?? null,
     [activeSession?.originalImageId, images]
   );
+
+  const activeEditableImage = useMemo(
+    () =>
+      images.find((img) => img.id === activeSession?.activeImageId) ??
+      originalImage,
+    [activeSession?.activeImageId, images, originalImage]
+  );
+
+  const handleMaskChange = useCallback((blob: Blob | null, selected: boolean) => {
+    setMaskBlob(blob);
+    setHasMaskSelection(selected);
+  }, []);
 
   const latestGeneratedImage = useMemo(() => {
     if (compareTurnId) {
@@ -94,12 +115,21 @@ const EditingSessionPanel = ({
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!instruction.trim() || isBusy) return;
+    if (maskMode && !hasMaskSelection) return;
     const text = instruction;
     setInstruction('');
     await submitTurn({
       instruction: text,
-      settings,
+      settings: {
+        ...settings,
+        maskMode,
+        transparentBackground: activeModel?.supports_transparency
+          ? transparentBackground
+          : false,
+      },
       references,
+      maskBlob: maskMode ? maskBlob : null,
+      maskMode,
     });
   };
 
@@ -108,8 +138,16 @@ const EditingSessionPanel = ({
     if (!promptToRun || isBusy) return;
     await submitTurn({
       instruction: promptToRun,
-      settings,
+      settings: {
+        ...settings,
+        maskMode,
+        transparentBackground: activeModel?.supports_transparency
+          ? transparentBackground
+          : false,
+      },
       references,
+      maskBlob: maskMode ? maskBlob : null,
+      maskMode,
       forceNewInteraction: true,
     });
   };
@@ -259,6 +297,97 @@ const EditingSessionPanel = ({
             </div>
           )}
 
+          {activeEditableImage && (activeModel?.supports_binary_mask || activeModel?.supports_soft_mask || activeModel?.supports_transparency) && (
+            <div className="space-y-3 rounded-lg border border-zinc-200 bg-zinc-50/70 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-700">
+                    <Paintbrush className="h-3.5 w-3.5" /> Region Masking:
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMaskMode(null);
+                      setMaskBlob(null);
+                      setHasMaskSelection(false);
+                    }}
+                    className={`h-7 rounded-md px-2.5 text-xs font-medium ${
+                      maskMode === null
+                        ? 'bg-zinc-900 text-white'
+                        : 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100'
+                    }`}
+                  >
+                    None
+                  </button>
+                  {activeModel?.supports_binary_mask && (
+                    <button
+                      type="button"
+                      onClick={() => setMaskMode('binary')}
+                      className={`h-7 rounded-md px-2.5 text-xs font-medium ${
+                        maskMode === 'binary'
+                          ? 'bg-zinc-900 text-white'
+                          : 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100'
+                      }`}
+                    >
+                      Binary Mask
+                    </button>
+                  )}
+                  {activeModel?.supports_soft_mask && (
+                    <button
+                      type="button"
+                      onClick={() => setMaskMode('visual_annotation')}
+                      className={`h-7 rounded-md px-2.5 text-xs font-medium ${
+                        maskMode === 'visual_annotation'
+                          ? 'bg-zinc-900 text-white'
+                          : 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100'
+                      }`}
+                    >
+                      Visual Annotation
+                    </button>
+                  )}
+                </div>
+
+                {activeModel?.supports_transparency && (
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-zinc-700">
+                    <input
+                      type="checkbox"
+                      checked={transparentBackground}
+                      onChange={(e) => setTransparentBackground(e.target.checked)}
+                      className="h-3.5 w-3.5 rounded border-zinc-300 accent-zinc-900"
+                    />
+                    <Layers className="h-3.5 w-3.5 text-zinc-500" />
+                    Transparent PNG
+                  </label>
+                )}
+              </div>
+
+              {maskMode && (
+                <MaskCanvasEditor
+                  imageBlob={activeEditableImage.blob}
+                  imageName={activeEditableImage.name}
+                  mode={maskMode}
+                  maxMaskPixels={activeModel?.max_mask_pixels}
+                  onMaskChange={handleMaskChange}
+                  disabled={isBusy}
+                />
+              )}
+            </div>
+          )}
+
+          <LayerDecompositionPanel
+            session={activeSession}
+            sourceImage={activeEditableImage}
+            settings={settings}
+            supportsDecomposition={Boolean(activeModel?.supports_layer_decomposition)}
+          />
+
+          <SvgLayerEditor
+            session={activeSession}
+            sourceImage={activeEditableImage}
+            settings={settings}
+            supportsSvgLayering={Boolean(activeModel?.supports_svg_layering)}
+          />
+
           <form onSubmit={(e) => void handleSubmit(e)} className="flex gap-2">
             <input
               value={instruction}
@@ -278,7 +407,7 @@ const EditingSessionPanel = ({
             ) : (
               <button
                 type="submit"
-                disabled={!instruction.trim()}
+                disabled={!instruction.trim() || (maskMode !== null && !hasMaskSelection)}
                 className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
               >
                 <Send className="h-4 w-4" /> Send turn

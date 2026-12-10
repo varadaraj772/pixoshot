@@ -1,0 +1,139 @@
+import Dexie, { type Table } from 'dexie';
+import { describe, expect, it } from 'vitest';
+import { PixoshotDatabase, addImages, clearAllImages, db, deleteImage, updateImage } from '../app/lib/dexie';
+import type { GeneratedImageRecord } from '../types/images';
+
+describe('Dexie PixoshotDB initialization, v1->v2 migration, and transactions', () => {
+  it('opens database with all expected v2 tables', async () => {
+    await db.open();
+    const tableNames = db.tables.map((t) => t.name).sort();
+    expect(tableNames).toEqual([
+      'editingSessions',
+      'editingTurns',
+      'images',
+      'productProfiles',
+      'profileImages',
+      'sessionImages',
+      'sessionLayers',
+      'svgProjects',
+    ]);
+  });
+
+  it('migrates a seeded v1 database to v2 without losing or duplicating records', async () => {
+    const dbName = `PixoshotMigrationTest_${Date.now()}`;
+
+    // 1. Seed a version(1) database with existing image records
+    class LegacyV1Db extends Dexie {
+      images!: Table<GeneratedImageRecord, string>;
+      constructor() {
+        super(dbName);
+        this.version(1).stores({ images: 'id, createdAt' });
+      }
+    }
+
+    const v1 = new LegacyV1Db();
+    await v1.open();
+    const legacyRecord: GeneratedImageRecord = {
+      id: 'legacy_img_1',
+      url: 'data:image/png;base64,iVBORw0KGgo=',
+      template: 'ecommerce',
+      resolution: '1K',
+      isFavorite: true,
+      createdAt: 1700000000000,
+      timestamp: '2023-11-14T22:13:20.000Z',
+    };
+    await v1.images.put(legacyRecord);
+    v1.close();
+
+    // 2. Open the same database with v2 schema
+    class MigratedV2Db extends Dexie {
+      images!: Table<GeneratedImageRecord, string>;
+      editingSessions!: Table<{ id: string; updatedAt: number; status: string }, string>;
+      sessionImages!: Table<{ id: string; sessionId: string; blob: Blob; createdAt: number }, string>;
+
+      constructor() {
+        super(dbName);
+        this.version(1).stores({ images: 'id, createdAt' });
+        this.version(2).stores({
+          images: 'id, createdAt',
+          editingSessions: 'id, updatedAt, status',
+          editingTurns: 'id, sessionId, sequenceNumber',
+          sessionImages: 'id, sessionId, turnId, createdAt',
+          productProfiles: 'id, updatedAt',
+          profileImages: 'id, profileId, order',
+        });
+      }
+    }
+
+    const v2 = new MigratedV2Db();
+    await v2.open();
+
+    const survived = await v2.images.get('legacy_img_1');
+    expect(survived).toBeDefined();
+    expect(survived?.id).toBe('legacy_img_1');
+    expect(survived?.template).toBe('ecommerce');
+    expect(survived?.isFavorite).toBe(true);
+
+    // 3. Verify new tables store and retrieve Blobs cleanly
+    const blob = new Blob(['pixel-data'], { type: 'image/png' });
+    await v2.editingSessions.put({ id: 's1', updatedAt: 100, status: 'active' });
+    await v2.sessionImages.put({ id: 'si1', sessionId: 's1', blob, createdAt: 100 });
+
+    const storedBlobRow = await v2.sessionImages.get('si1');
+    expect(storedBlobRow?.blob).toBeInstanceOf(Blob);
+    expect(storedBlobRow?.blob.size).toBe(10);
+
+    // 4. Reopening does not duplicate records
+    v2.close();
+    await v2.open();
+    expect(await v2.images.count()).toBe(1);
+    expect(await v2.editingSessions.count()).toBe(1);
+
+    v2.close();
+    await Dexie.delete(dbName);
+  });
+
+  it('supports CRUD helpers and rolls back failed multi-table transactions', async () => {
+    const img: GeneratedImageRecord = {
+      id: 'img_crud_1',
+      url: 'data:image/png;base64,AAA=',
+      template: 'studio',
+      resolution: '1K',
+      isFavorite: false,
+      createdAt: Date.now(),
+      timestamp: new Date().toISOString(),
+    };
+    const addRes = await addImages([img]);
+    expect(addRes.insertedCount).toBe(1);
+    expect(await updateImage('img_crud_1', { isFavorite: true })).toBe(true);
+    expect((await db.images.get('img_crud_1'))?.isFavorite).toBe(true);
+
+    // Failed transaction should roll back both tables
+    await expect(
+      db.transaction('rw', [db.editingSessions, db.editingTurns], async () => {
+        await db.editingSessions.put({
+          id: 'tx_sess_fail',
+          title: 'Rollback test',
+          providerId: 'gemini',
+          modelId: 'nano-banana-3',
+          createdAt: 1,
+          updatedAt: 1,
+          currentInteractionId: null,
+          activeImageId: null,
+          originalImageId: null,
+          profileId: null,
+          status: 'active',
+        });
+        throw new Error('Simulated transaction failure');
+      })
+    ).rejects.toThrow('Simulated transaction failure');
+
+    expect(await db.editingSessions.get('tx_sess_fail')).toBeUndefined();
+
+    await deleteImage('img_crud_1');
+    expect(await db.images.get('img_crud_1')).toBeUndefined();
+    await clearAllImages();
+    expect(await db.images.count()).toBe(0);
+    expect(db).toBeInstanceOf(PixoshotDatabase);
+  });
+});

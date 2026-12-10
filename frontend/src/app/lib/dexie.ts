@@ -1,13 +1,17 @@
 import Dexie, { type Table } from 'dexie';
 import type { AddImagesResult, GeneratedImageRecord } from '../../types/images';
+import type { SessionLayer } from '../../types/layers';
 import type { ProductIdentityProfile, ProfileImageRecord } from '../../types/productProfiles';
 import type { EditingSession, EditingTurn, SessionImage } from '../../types/sessions';
+import type { SvgProjectRecord } from '../../types/svg';
 
 export class PixoshotDatabase extends Dexie {
   images!: Table<GeneratedImageRecord, string>;
   editingSessions!: Table<EditingSession, string>;
   editingTurns!: Table<EditingTurn, string>;
   sessionImages!: Table<SessionImage, string>;
+  sessionLayers!: Table<SessionLayer, string>;
+  svgProjects!: Table<SvgProjectRecord, string>;
   productProfiles!: Table<ProductIdentityProfile, string>;
   profileImages!: Table<ProfileImageRecord, string>;
 
@@ -21,6 +25,25 @@ export class PixoshotDatabase extends Dexie {
       editingSessions: 'id, updatedAt, status',
       editingTurns: 'id, sessionId, sequenceNumber',
       sessionImages: 'id, sessionId, turnId, createdAt',
+      productProfiles: 'id, updatedAt',
+      profileImages: 'id, profileId, order',
+    });
+    this.version(3).stores({
+      images: 'id, createdAt',
+      editingSessions: 'id, updatedAt, status',
+      editingTurns: 'id, sessionId, sequenceNumber',
+      sessionImages: 'id, sessionId, turnId, createdAt',
+      sessionLayers: 'id, sessionId, sourceImageId, decompositionId, order, createdAt',
+      productProfiles: 'id, updatedAt',
+      profileImages: 'id, profileId, order',
+    });
+    this.version(4).stores({
+      images: 'id, createdAt',
+      editingSessions: 'id, updatedAt, status',
+      editingTurns: 'id, sessionId, sequenceNumber',
+      sessionImages: 'id, sessionId, turnId, createdAt',
+      sessionLayers: 'id, sessionId, sourceImageId, decompositionId, order, createdAt',
+      svgProjects: 'id, sessionId, updatedAt, createdAt',
       productProfiles: 'id, updatedAt',
       profileImages: 'id, profileId, order',
     });

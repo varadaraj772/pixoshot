@@ -1,15 +1,22 @@
 """Centralized model registry and provider adapter package."""
 
 from .base import (
+    DecomposedLayer,
+    DecompositionRequest,
+    DecompositionResult,
     GeneratedAsset,
     GenerationRequest,
     GenerationResult,
+    LayerMetadata,
     ModelAdapter,
     ProviderAdapterError,
     ModelDefinition,
     ModelStatus,
     ProviderId,
     ReferenceImageInput,
+    SvgLayerInfo,
+    SvgLayeringRequest,
+    SvgLayeringResult,
 )
 from .registry import (
     DEFAULT_MODEL_ID,
@@ -24,9 +31,13 @@ from .registry import (
 
 __all__ = [
     "DEFAULT_MODEL_ID",
+    "DecomposedLayer",
+    "DecompositionRequest",
+    "DecompositionResult",
     "GeneratedAsset",
     "GenerationRequest",
     "GenerationResult",
+    "LayerMetadata",
     "MODEL_ALIASES",
     "MODEL_REGISTRY",
     "ModelAdapter",
@@ -35,6 +46,9 @@ __all__ = [
     "ProviderAdapterError",
     "ProviderId",
     "ReferenceImageInput",
+    "SvgLayerInfo",
+    "SvgLayeringRequest",
+    "SvgLayeringResult",
     "get_adapter_for_model",
     "get_adapter_for_provider",
     "get_target_dimensions",
