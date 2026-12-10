@@ -10,7 +10,7 @@ export default function GuideArticle({ guide }: { guide: Guide }) {
   const related = guide.related.map(getGuide).filter((g): g is NonNullable<typeof g> => Boolean(g));
 
   return (
-    <main className="min-h-screen bg-zinc-50 text-zinc-900">
+    <main className="theme-dark min-h-screen bg-zinc-50 text-zinc-900">
       <JsonLd
         data={[
           organizationSchema(),

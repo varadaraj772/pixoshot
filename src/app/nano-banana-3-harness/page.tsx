@@ -73,7 +73,7 @@ export default function HarnessPage() {
   const table = guide.sections.find((section) => section.table)?.table;
 
   return (
-    <main className="min-h-screen bg-zinc-50 text-zinc-900">
+    <main className="min-h-screen overflow-x-clip bg-zinc-950 text-white">
       <JsonLd
         data={[
           organizationSchema(),
@@ -96,7 +96,7 @@ export default function HarnessPage() {
           ]),
         ]}
       />
-      <MarketingHeader />
+      <MarketingHeader tone="dark" />
 
       {/* Hero */}
       <section className="relative overflow-hidden bg-zinc-950 text-white">
@@ -142,21 +142,21 @@ export default function HarnessPage() {
       </section>
 
       {/* Pipeline */}
-      <section className="bg-white">
+      <section className="bg-zinc-950">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <h2 className="text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">What a harness does for you</h2>
-          <p className="mt-3 max-w-2xl text-base leading-relaxed text-zinc-600">
+          <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">What a harness does for you</h2>
+          <p className="mt-3 max-w-2xl text-base leading-relaxed text-zinc-400">
             The model returns images. Everything around it is the harness: the checks before you spend money and the
             guarantees after the image comes back.
           </p>
           <ol className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-5">
             {flow.map((step, index) => (
-              <li key={step.title} className="flex h-full flex-col rounded-2xl border border-zinc-200 bg-zinc-50 p-5">
+              <li key={step.title} className="flex h-full flex-col rounded-2xl border border-white/10 bg-white/5 p-5">
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-sm font-bold text-white">
                   {index + 1}
                 </span>
-                <h3 className="mt-4 text-base font-semibold text-zinc-950">{step.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-zinc-600">{step.desc}</p>
+                <h3 className="mt-4 text-base font-semibold text-white">{step.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-zinc-400">{step.desc}</p>
               </li>
             ))}
           </ol>
@@ -165,23 +165,23 @@ export default function HarnessPage() {
 
       {/* Capability table */}
       {table && (
-        <section className="border-y border-zinc-200 bg-zinc-50">
+        <section className="border-y border-white/10 bg-white/[0.02]">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-            <h2 className="text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">Capabilities</h2>
-            <div className="mt-8 overflow-x-auto rounded-2xl border border-zinc-200 bg-white">
+            <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">Capabilities</h2>
+            <div className="mt-8 overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.04]">
               <table className="w-full border-collapse text-left text-sm">
-                <thead className="border-b border-zinc-200 bg-zinc-50 text-zinc-700">
+                <thead className="border-b border-white/10 bg-white/5 text-zinc-300">
                   <tr>
                     {table.headers.map((header) => (
                       <th key={header} className="p-4 font-semibold">{header}</th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-200">
+                <tbody className="divide-y divide-white/10">
                   {table.rows.map((row) => (
                     <tr key={row[0]}>
                       {row.map((cell, index) => (
-                        <td key={`${row[0]}-${index}`} className={`p-4 ${index === 0 ? 'font-semibold text-zinc-950' : 'text-zinc-700'}`}>
+                        <td key={`${row[0]}-${index}`} className={`p-4 ${index === 0 ? 'font-semibold text-white' : 'text-zinc-300'}`}>
                           {cell}
                         </td>
                       ))}
@@ -226,17 +226,17 @@ export default function HarnessPage() {
       </section>
 
       {/* Quickstart */}
-      <section className="bg-white">
+      <section className="bg-zinc-950">
         <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <h2 className="text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">Run it yourself</h2>
-            <p className="mt-4 text-base leading-relaxed text-zinc-600">
+            <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">Run it yourself</h2>
+            <p className="mt-4 text-base leading-relaxed text-zinc-400">
               Node 20 or newer. Add your Gemini API key in Settings, upload a product photo and try the thinking level,
               grounding and upscale controls. Set <span className="font-mono text-sm">BYOK_COOKIE_SECRET</span> before you deploy.
             </p>
           </div>
           <div className="lg:col-span-7">
-            <pre className="overflow-x-auto rounded-2xl bg-zinc-950 p-5 text-sm leading-relaxed text-emerald-200">
+            <pre className="overflow-x-auto rounded-2xl bg-black/50 border border-white/10 p-5 text-sm leading-relaxed text-emerald-200">
               <code>{quickstart}</code>
             </pre>
           </div>
@@ -244,9 +244,9 @@ export default function HarnessPage() {
       </section>
 
       {/* Trust */}
-      <section className="border-y border-zinc-200 bg-zinc-50">
+      <section className="border-y border-white/10 bg-white/[0.02]">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <h2 className="text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">Quality and security</h2>
+          <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">Quality and security</h2>
           <ul className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
             {[
               'Your API key is stored in an encrypted httpOnly cookie, never in page storage, and is ignored if sent in a request body.',
@@ -254,33 +254,33 @@ export default function HarnessPage() {
               'Model-generated SVG is sanitized before display.',
               'The adapters, pipeline and sanitizer are covered by automated tests that run against mocked provider responses. Real-key reports and pull requests are welcome.',
             ].map((item) => (
-              <li key={item} className="rounded-2xl border border-zinc-200 bg-white p-5 text-sm leading-relaxed text-zinc-700">{item}</li>
+              <li key={item} className="rounded-2xl border border-white/10 bg-white/5 p-5 text-sm leading-relaxed text-zinc-300">{item}</li>
             ))}
           </ul>
         </div>
       </section>
 
       {/* FAQ */}
-      <section className="bg-white">
+      <section className="bg-zinc-950">
         <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
-          <h2 className="text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">Frequently asked questions</h2>
+          <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">Frequently asked questions</h2>
           <div className="mt-8 space-y-4">
             {guide.faqs.map((item) => (
-              <div key={item.q} className="rounded-2xl border border-zinc-200 bg-zinc-50 p-6">
-                <h3 className="text-base font-semibold text-zinc-950">{item.q}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-zinc-600">{item.a}</p>
+              <div key={item.q} className="rounded-2xl border border-white/10 bg-white/5 p-6">
+                <h3 className="text-base font-semibold text-white">{item.q}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-zinc-400">{item.a}</p>
               </div>
             ))}
           </div>
-          <p className="mt-8 text-sm text-zinc-600">
+          <p className="mt-8 text-sm text-zinc-400">
             New to the model? Read{' '}
-            <Link href="/nano-banana-3" className="font-semibold text-emerald-700 hover:underline">Nano Banana 3: features, pricing and how to use it</Link>.
+            <Link href="/nano-banana-3" className="font-semibold text-emerald-300 hover:underline">Nano Banana 3: features, pricing and how to use it</Link>.
             Last updated <time dateTime={guide.updated}>{guide.updated}</time>.
           </p>
         </div>
       </section>
 
-      <MarketingFooter />
+      <MarketingFooter tone="dark" />
     </main>
   );
 }

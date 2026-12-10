@@ -312,7 +312,7 @@ export default function MarketplaceImageChecker({ platform = 'amazon', children 
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 text-sm font-medium text-zinc-600">
-              <img src={config.logo} alt={config.name} className="h-4 w-4 object-contain" />
+              <img src={config.logo} alt={config.name} className="brand-chip h-5 w-5 rounded bg-white object-contain p-0.5" />
               <span>Free tool</span>
             </div>
             <h1 className="mt-2 text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">

@@ -60,7 +60,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     pathname === href || pathname.startsWith(`${href}/`) || (href.startsWith('/tools') && pathname.startsWith('/tools'));
 
   return (
-    <div className="min-h-screen bg-zinc-50 text-zinc-900">
+    <div className="theme-dark min-h-screen bg-zinc-50 text-zinc-900">
       <header className="sticky top-0 z-40 border-b border-zinc-200 bg-white">
         <div className="flex h-14 w-full items-center justify-between gap-6 px-4 md:px-6">
           <Link href="/" className="text-base font-bold tracking-tight text-zinc-950">

@@ -69,3 +69,61 @@ textarea:disabled,
     animation: none;
   }
 }
+
+/*
+ * Dark theme for app screens and content pages. Tailwind v4 utilities read their colours from
+ * CSS variables, so re-pointing the neutral scales inside .theme-dark flips every
+ * existing zinc/slate class without touching each component.
+ */
+.theme-dark {
+  color-scheme: dark;
+  --surface: #121215;
+  --color-zinc-50: #09090b;
+  --color-zinc-100: #1a1a1f;
+  --color-zinc-200: #2a2a31;
+  --color-zinc-300: #3b3b44;
+  --color-zinc-400: #8b8b96;
+  --color-zinc-500: #a1a1aa;
+  --color-zinc-600: #b5b5be;
+  --color-zinc-700: #d4d4d8;
+  --color-zinc-800: #e4e4e7;
+  --color-zinc-900: #f4f4f5;
+  --color-zinc-950: #ffffff;
+  --color-slate-50: #09090b;
+  --color-slate-100: #1a1a1f;
+  --color-slate-200: #2a2a31;
+  --color-slate-300: #3b3b44;
+  --color-slate-400: #8b8b96;
+  --color-slate-500: #a1a1aa;
+  --color-slate-600: #b5b5be;
+  --color-slate-700: #d4d4d8;
+  --color-slate-800: #e4e4e7;
+  --color-slate-900: #f4f4f5;
+  --color-slate-950: #ffffff;
+  background-color: #09090b;
+  color: #e4e4e7;
+}
+.theme-dark .bg-white { background-color: var(--surface); }
+/* Inverted "solid dark" controls become solid light controls with dark text. */
+.theme-dark .bg-zinc-900,
+.theme-dark .bg-slate-900,
+.theme-dark .bg-zinc-950 { background-color: #f4f4f5; color: #09090b; }
+.theme-dark .bg-zinc-900:hover,
+.theme-dark .hover\:bg-zinc-800:hover { background-color: #e4e4e7; }
+.theme-dark .border-zinc-900 { border-color: #f4f4f5; }
+/* Status tints. */
+.theme-dark .bg-red-50, .theme-dark .bg-rose-50 { background-color: rgb(239 68 68 / 0.12); }
+.theme-dark .border-red-200, .theme-dark .border-rose-200 { border-color: rgb(239 68 68 / 0.35); }
+.theme-dark .text-red-600, .theme-dark .text-red-700, .theme-dark .text-rose-900, .theme-dark .text-rose-500 { color: #fca5a5; }
+.theme-dark .bg-amber-50, .theme-dark .bg-orange-50 { background-color: rgb(245 158 11 / 0.12); }
+.theme-dark .bg-orange-100 { background-color: rgb(249 115 22 / 0.18); }
+.theme-dark .border-amber-200, .theme-dark .border-orange-300 { border-color: rgb(245 158 11 / 0.35); }
+.theme-dark .text-amber-900, .theme-dark .text-amber-800, .theme-dark .text-orange-700 { color: #fcd34d; }
+.theme-dark .text-amber-600, .theme-dark .text-orange-600 { color: #fbbf24; }
+.theme-dark .bg-emerald-50, .theme-dark .bg-emerald-100 { background-color: rgb(16 185 129 / 0.14); }
+.theme-dark .border-emerald-200, .theme-dark .border-emerald-300 { border-color: rgb(16 185 129 / 0.4); }
+.theme-dark .text-emerald-700, .theme-dark .text-emerald-900, .theme-dark .text-emerald-600 { color: #6ee7b7; }
+.theme-dark .bg-emerald-600 { background-color: #10b981; color: #052e1f; }
+.theme-dark .bg-emerald-600:hover, .theme-dark .hover\:bg-emerald-700:hover { background-color: #34d399; }
+/* Keep brand marks readable on their light chips. */
+.theme-dark .brand-chip { background-color: #ffffff; }

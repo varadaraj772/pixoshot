@@ -30,7 +30,7 @@
 
 ## 2b. Marketing Exception
 
-The public landing page (`/`) uses a dark, glass and gradient style: expressive type, a bento grid, a CSS-only marquee (disabled for `prefers-reduced-motion`) and no client JavaScript beyond the compare slider. App screens (`/generate`, `/gallery`, `/settings`) keep the neutral light style below.
+The public landing page (`/`) uses a dark, glass and gradient style: expressive type, a bento grid, a CSS-only marquee (disabled for `prefers-reduced-motion`) and no client JavaScript beyond the compare slider. App screens and content pages (studio, gallery, settings, checkers, guides, legal) use a dark theme: the `.theme-dark` class in `globals.css` re-points the zinc and slate scales, so existing neutral utility classes render dark. The palette tokens below describe the light values that those classes map from.
 
 ## 3. Non-Negotiable UI Rules
 

@@ -343,7 +343,7 @@ const GenerationSettings = ({
                         : 'border-zinc-200 bg-white text-zinc-800 hover:bg-zinc-50'
                     }`}
                   >
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-white p-0.5">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded brand-chip bg-white p-0.5">
                       <img src={item.logo} alt={item.alt} className="h-4 w-4 object-contain" />
                     </span>
                     <span className="truncate">{item.name}</span>

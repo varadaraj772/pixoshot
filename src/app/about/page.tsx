@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function AboutPage() {
   return (
-    <main className="min-h-screen bg-zinc-50 text-zinc-900">
+    <main className="theme-dark min-h-screen bg-zinc-50 text-zinc-900">
       <JsonLd
         data={[
           organizationSchema(),
