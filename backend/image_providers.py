@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import os
 import time
 from typing import Optional, Tuple
 
-import requests
+import httpx
 from google import genai
 from google.genai import types
 
@@ -92,7 +93,7 @@ def _generate_gemini(
     raise RuntimeError("Gemini did not return an image")
 
 
-def _generate_openai(
+async def _generate_openai(
     *,
     model: str,
     api_key: str,
@@ -106,19 +107,19 @@ def _generate_openai(
     normalized_quality = quality if quality in {"low", "medium", "high"} else "high"
     ext = "png" if "png" in (mime_type or "") else "jpg"
 
-    response = requests.post(
-        "https://api.openai.com/v1/images/edits",
-        headers={"Authorization": f"Bearer {api_key}"},
-        data={
-            "model": model,
-            "prompt": prompt,
-            "size": size,
-            "quality": normalized_quality,
-        },
-        files=[("image[]", (f"product.{ext}", image_bytes, mime_type or "image/jpeg"))],
-        timeout=120,
-    )
-    if not response.ok:
+    async with httpx.AsyncClient(timeout=120.0) as client:
+        response = await client.post(
+            "https://api.openai.com/v1/images/edits",
+            headers={"Authorization": f"Bearer {api_key}"},
+            data={
+                "model": model,
+                "prompt": prompt,
+                "size": size,
+                "quality": normalized_quality,
+            },
+            files=[("image[]", (f"product.{ext}", image_bytes, mime_type or "image/jpeg"))],
+        )
+    if response.is_error:
         raise RuntimeError(f"OpenAI Images API error ({response.status_code}): {response.text[:300]}")
 
     payload = response.json()
@@ -128,7 +129,7 @@ def _generate_openai(
     return base64.b64decode(items[0]["b64_json"]), "image/png"
 
 
-def _generate_bfl(
+async def _generate_bfl(
     *,
     model: str,
     api_key: str,
@@ -137,49 +138,49 @@ def _generate_bfl(
     aspect_ratio: str,
 ) -> Tuple[bytes, str]:
     image_b64 = base64.b64encode(image_bytes).decode("utf-8")
-    submit = requests.post(
-        f"https://api.bfl.ai/v1/{model}",
-        headers={"x-key": api_key, "Content-Type": "application/json"},
-        json={
-            "prompt": prompt,
-            "input_image": image_b64,
-            "aspect_ratio": aspect_ratio,
-        },
-        timeout=30,
-    )
-    if not submit.ok:
-        raise RuntimeError(f"BFL API error ({submit.status_code}): {submit.text[:300]}")
+    async with httpx.AsyncClient(timeout=60.0) as client:
+        submit = await client.post(
+            f"https://api.bfl.ai/v1/{model}",
+            headers={"x-key": api_key, "Content-Type": "application/json"},
+            json={
+                "prompt": prompt,
+                "input_image": image_b64,
+                "aspect_ratio": aspect_ratio,
+            },
+        )
+        if submit.is_error:
+            raise RuntimeError(f"BFL API error ({submit.status_code}): {submit.text[:300]}")
 
-    submit_data = submit.json()
-    polling_url = submit_data.get("polling_url")
-    if not polling_url:
-        raise RuntimeError("BFL API did not return polling_url")
+        submit_data = submit.json()
+        polling_url = submit_data.get("polling_url")
+        if not polling_url:
+            raise RuntimeError("BFL API did not return polling_url")
 
-    deadline = time.monotonic() + 120
-    while time.monotonic() < deadline:
-        time.sleep(0.75)
-        poll = requests.get(polling_url, headers={"x-key": api_key}, timeout=30)
-        if not poll.ok:
-            raise RuntimeError(f"BFL polling error ({poll.status_code}): {poll.text[:300]}")
-        data = poll.json()
-        status = data.get("status")
-        if status == "Ready":
-            sample_url = (data.get("result") or {}).get("sample")
-            if not sample_url:
-                raise RuntimeError("BFL Ready response missing result.sample")
-            # BFL docs: do not send x-key header when downloading from delivery URL.
-            asset = requests.get(sample_url, timeout=60)
-            if not asset.ok:
-                raise RuntimeError(f"Failed to download BFL output ({asset.status_code})")
-            content_type = asset.headers.get("content-type", "image/jpeg").split(";")[0].strip()
-            return asset.content, content_type
-        if status in {"Error", "Failed", "Request Moderated", "Content Moderated"}:
-            raise RuntimeError(f"BFL generation failed with status: {status}")
+        deadline = time.monotonic() + 120
+        while time.monotonic() < deadline:
+            await asyncio.sleep(0.75)
+            poll = await client.get(polling_url, headers={"x-key": api_key})
+            if poll.is_error:
+                raise RuntimeError(f"BFL polling error ({poll.status_code}): {poll.text[:300]}")
+            data = poll.json()
+            status = data.get("status")
+            if status == "Ready":
+                sample_url = (data.get("result") or {}).get("sample")
+                if not sample_url:
+                    raise RuntimeError("BFL Ready response missing result.sample")
+                # BFL docs: do not send x-key header when downloading from delivery URL.
+                asset = await client.get(sample_url)
+                if asset.is_error:
+                    raise RuntimeError(f"Failed to download BFL output ({asset.status_code})")
+                content_type = asset.headers.get("content-type", "image/jpeg").split(";")[0].strip()
+                return asset.content, content_type
+            if status in {"Error", "Failed", "Request Moderated", "Content Moderated"}:
+                raise RuntimeError(f"BFL generation failed with status: {status}")
 
     raise RuntimeError("BFL generation timed out")
 
 
-def generate_image_with_provider(
+async def generate_image_with_provider(
     *,
     model: str,
     api_key: str,
@@ -193,7 +194,8 @@ def generate_image_with_provider(
     """Dispatch image-to-image generation to the configured provider."""
     provider = get_provider_for_model(model)
     if provider == "gemini":
-        return _generate_gemini(
+        return await asyncio.to_thread(
+            _generate_gemini,
             model=model,
             api_key=api_key,
             prompt=prompt,
@@ -203,7 +205,7 @@ def generate_image_with_provider(
             resolution=resolution,
         )
     if provider == "openai":
-        return _generate_openai(
+        return await _generate_openai(
             model=model,
             api_key=api_key,
             prompt=prompt,
@@ -213,7 +215,7 @@ def generate_image_with_provider(
             quality=quality,
         )
     if provider == "bfl":
-        return _generate_bfl(
+        return await _generate_bfl(
             model=model,
             api_key=api_key,
             prompt=prompt,

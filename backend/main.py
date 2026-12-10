@@ -43,46 +43,7 @@ app.add_middleware(
 )
 
 GOOGLE_AI_API_KEY = os.getenv("GOOGLE_AI_API_KEY")
-RAZORPAY_KEY_ID = os.getenv("RAZORPAY_KEY_ID", "").strip()
-RAZORPAY_KEY_SECRET = os.getenv("RAZORPAY_KEY_SECRET", "").strip()
-RAZORPAY_WEBHOOK_SECRET = os.getenv("RAZORPAY_WEBHOOK_SECRET", "").strip()
-RAZORPAY_ACCOUNT_NAME = os.getenv("RAZORPAY_ACCOUNT_NAME", "Pixoshot").strip() or "Pixoshot"
-RAZORPAY_CURRENCY = os.getenv("RAZORPAY_CURRENCY", "USD").strip().upper() or "USD"
-RAZORPAY_CUSTOM_CREDITS_LABEL = os.getenv("RAZORPAY_CREDITS_CUSTOM_LABEL", "Top Up Credits").strip() or "Top Up Credits"
-RAZORPAY_CUSTOM_MIN_USD = float(os.getenv("RAZORPAY_CREDITS_CUSTOM_MIN_USD", "50"))
-RAZORPAY_CREDITS_PER_USD = float(os.getenv("RAZORPAY_CREDITS_PER_USD", "0"))
-RAZORPAY_CREDITS_PER_INR = float(os.getenv("RAZORPAY_CREDITS_PER_INR", "0"))
-RAZORPAY_API_BASE = "https://api.razorpay.com/v1"
-# Keep launch pricing simple: one credit is roughly one standard 1K generation
-# after the model/resolution multiplier. 2 credits = one 3.1 Flash 1K image.
-RAZORPAY_CREDIT_PACKS = {
-    "starter": {
-        "base_credits": int(os.getenv("RAZORPAY_CREDITS_STARTER_AMOUNT", "40")),
-        "bonus_credits": 0,
-        "price_usd": float(os.getenv("RAZORPAY_CREDITS_STARTER_PRICE_USD", "9")),
-        "price_inr": float(os.getenv("RAZORPAY_CREDITS_STARTER_PRICE_INR", "499")),
-        "label": "Starter",
-        "description": "About 20 standard images, or 4 five-image SKU sets."
-    },
-    "pro": {
-        "base_credits": int(os.getenv("RAZORPAY_CREDITS_PRO_AMOUNT", "100")),
-        "bonus_credits": 0,
-        "price_usd": float(os.getenv("RAZORPAY_CREDITS_PRO_PRICE_USD", "19")),
-        "price_inr": float(os.getenv("RAZORPAY_CREDITS_PRO_PRICE_INR", "1499")),
-        "label": "Growth",
-        "description": "About 50 standard images, or 10 five-image SKU sets."
-    },
-    "max": {
-        "base_credits": int(os.getenv("RAZORPAY_CREDITS_MAX_AMOUNT", "250")),
-        "bonus_credits": 0,
-        "price_usd": float(os.getenv("RAZORPAY_CREDITS_MAX_PRICE_USD", "39")),
-        "price_inr": float(os.getenv("RAZORPAY_CREDITS_MAX_PRICE_INR", "2999")),
-        "label": "Agency",
-        "description": "About 125 standard images, or 25 five-image SKU sets."
-    }
-}
-for _pack in RAZORPAY_CREDIT_PACKS.values():
-    _pack["credits"] = int(_pack.get("base_credits", 0) or 0) + int(_pack.get("bonus_credits", 0) or 0)
+ALLOW_SERVER_FALLBACK_KEYS = os.getenv("ALLOW_SERVER_FALLBACK_KEYS", "true").strip().lower() in {"1", "true", "yes", "on"}
 ALLOWED_IMAGE_MODELS = {
     "gemini-3.1-flash-image-preview",
     "gemini-3-pro-image-preview",
@@ -115,33 +76,6 @@ MODEL_SUPPORTED_RESOLUTIONS = {
     "gpt-image-1": {"1K"},
     "flux-2-pro": {"1K", "2K"},
 }
-
-
-MODEL_RESOLUTION_CREDITS = {
-    "gemini-3.1-flash-image-preview": {
-        "512": 1,
-        "1K": 2,
-        "2K": 3,
-        "4K": 4
-    },
-    "gemini-3-pro-image-preview": {
-        "1K": 4,
-        "2K": 6,
-        "4K": 8
-    },
-    "gpt-image-1": {
-        "1K": 3
-    },
-    "flux-2-pro": {
-        "1K": 3,
-        "2K": 4
-    },
-}
-QUALITY_CREDIT_MULTIPLIERS = {
-    "low": 0.9,
-    "medium": 1.0,
-    "high": 1.1
-}
 ALLOWED_GENERATION_PRESETS = {
     "studio",
     "amazon_main",
@@ -173,188 +107,6 @@ def normalize_aspect_ratio(aspect_ratio: str) -> str:
         return "1:1"
     raw_value = str(aspect_ratio).strip()
     return LEGACY_ASPECT_RATIO_ALIASES.get(raw_value, raw_value)
-
-def _parse_razorpay_notes(notes: Any) -> Dict[str, Any]:
-    if isinstance(notes, dict):
-        return notes
-    if isinstance(notes, list):
-        parsed: Dict[str, Any] = {}
-        for item in notes:
-            if isinstance(item, dict):
-                for key, value in item.items():
-                    parsed[str(key)] = value
-        return parsed
-    return {}
-
-def _verify_razorpay_webhook_signature(body: bytes, webhook_signature: str) -> bool:
-    if not RAZORPAY_WEBHOOK_SECRET or not webhook_signature:
-        return False
-    expected = hmac.new(
-        RAZORPAY_WEBHOOK_SECRET.encode("utf-8"),
-        body,
-        hashlib.sha256
-    ).hexdigest()
-    return hmac.compare_digest(expected, webhook_signature.strip())
-
-def _fetch_razorpay_order(order_id: str) -> Dict[str, Any]:
-    if not RAZORPAY_KEY_ID or not RAZORPAY_KEY_SECRET:
-        raise HTTPException(status_code=500, detail="RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET is not configured")
-    response = requests.get(
-        f"{RAZORPAY_API_BASE}/orders/{order_id}",
-        auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET),
-        timeout=20
-    )
-    if response.status_code >= 400:
-        raise HTTPException(status_code=502, detail=f"Razorpay order lookup error: {response.text}")
-    data = response.json()
-    if not isinstance(data, dict):
-        raise HTTPException(status_code=502, detail="Invalid Razorpay order response")
-    return data
-
-def _extract_razorpay_order_context(order_data: Dict[str, Any]) -> Dict[str, Any]:
-    order_entity = order_data or {}
-    notes = _parse_razorpay_notes(order_entity.get("notes"))
-    return {
-        "order_id": order_entity.get("id"),
-        "amount": order_entity.get("amount"),
-        "currency": (order_entity.get("currency") or RAZORPAY_CURRENCY).upper(),
-        "status": order_entity.get("status"),
-        "notes": notes,
-        "user_id": notes.get("user_id"),
-        "pack_id": notes.get("pack_id"),
-        "source": notes.get("source"),
-    }
-
-def _fetch_razorpay_order_payments(order_id: str) -> List[Dict[str, Any]]:
-    """Return payment entities attached to a Razorpay order."""
-    if not RAZORPAY_KEY_ID or not RAZORPAY_KEY_SECRET:
-        raise HTTPException(status_code=500, detail="RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET is not configured")
-    response = requests.get(
-        f"{RAZORPAY_API_BASE}/orders/{order_id}/payments",
-        auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET),
-        timeout=20
-    )
-    if response.status_code >= 400:
-        raise HTTPException(status_code=502, detail=f"Razorpay payment lookup error: {response.text}")
-    data = response.json()
-    items = (data or {}).get("items") if isinstance(data, dict) else None
-    return [item for item in (items or []) if isinstance(item, dict)]
-
-
-def _credits_for_order_context(context: Dict[str, Any]) -> Optional[int]:
-    """Single source of truth for how many credits an order grants."""
-    notes = context.get("notes") or {}
-    source = context.get("source")
-    pack_id = context.get("pack_id")
-    pack = RAZORPAY_CREDIT_PACKS.get(str(pack_id)) if pack_id else None
-    if not pack:
-        return None
-
-    if source == "pixoshot_credit_topup_dynamic":
-        rate = float(notes.get("credits_per_usd") or pack.get("credits_per_usd") or RAZORPAY_CREDITS_PER_USD or 0)
-        if rate <= 0:
-            return None
-        requested_amount_cents = _parse_amount_to_cents(notes.get("requested_amount_cents"))
-        if requested_amount_cents is None:
-            requested_amount_cents = int(context.get("amount") or 0)
-        return int(round((requested_amount_cents / 100.0) * rate))
-
-    try:
-        return int(pack.get("credits", 0))
-    except Exception:
-        return 0
-
-
-def _parse_amount_to_cents(value) -> Optional[int]:
-    if value is None:
-        return None
-    try:
-        numeric = float(value)
-    except Exception:
-        return None
-    if numeric <= 0:
-        return None
-    if float(numeric).is_integer():
-        int_value = int(numeric)
-        if int_value >= 100:
-            return int_value
-        return int_value * 100
-    return int(round(numeric * 100))
-
-def _extract_paid_amount_cents(data: dict, payment_data: dict) -> Optional[int]:
-    candidate_keys = (
-        "amount",
-        "amount_paid",
-        "paid_amount",
-        "total_amount",
-        "captured_amount",
-        "net_amount"
-    )
-    for source in (payment_data or {}, data or {}):
-        if not isinstance(source, dict):
-            continue
-        for key in candidate_keys:
-            cents = _parse_amount_to_cents(source.get(key))
-            if cents:
-                return cents
-        breakup = source.get("current_breakup")
-        if isinstance(breakup, dict):
-            cents = _parse_amount_to_cents(breakup.get("total_amount"))
-            if cents:
-                return cents
-    return None
-
-def _extract_paid_currency(data: dict, payment_data: dict) -> str:
-    candidate_keys = ("currency", "currency_code")
-    for source in (payment_data or {}, data or {}):
-        if not isinstance(source, dict):
-            continue
-        for key in candidate_keys:
-            value = source.get(key)
-            if value:
-                return str(value).strip().upper()
-        breakup = source.get("current_breakup")
-        if isinstance(breakup, dict):
-            for key in candidate_keys:
-                value = breakup.get(key)
-                if value:
-                    return str(value).strip().upper()
-    return "USD"
-
-def _resolve_credits_rate(currency_code: str) -> float:
-    currency = (currency_code or "USD").upper()
-    if currency == "USD":
-        return RAZORPAY_CREDITS_PER_USD
-    if currency == "INR":
-        return RAZORPAY_CREDITS_PER_INR
-    env_key = f"RAZORPAY_CREDITS_PER_{currency}"
-    env_value = os.getenv(env_key)
-    if env_value is None:
-        return 0.0
-    try:
-        return float(env_value)
-    except Exception:
-        return 0.0
-
-def calculate_generation_credits(
-    model: str,
-    resolution: str,
-    image_quality: str,
-    image_count: int
-) -> Dict[str, int]:
-    normalized_resolution = str(resolution).strip().upper()
-    normalized_quality = str(image_quality).strip().lower()
-    count = max(1, int(image_count or 1))
-
-    resolution_pricing = MODEL_RESOLUTION_CREDITS.get(model, {})
-    base_per_image = resolution_pricing.get(normalized_resolution, 1)
-    quality_multiplier = QUALITY_CREDIT_MULTIPLIERS.get(normalized_quality, 1.0)
-    per_image = max(1, int(round(base_per_image * quality_multiplier)))
-
-    return {
-        "per_image": per_image,
-        "total": per_image * count
-    }
 
 MODEL_IMAGE_DIMENSIONS = {
     "gemini-3.1-flash-image-preview": {
@@ -923,25 +675,6 @@ async def generate_images(
         # post-processed to platform dimensions (2000x2000 Amazon, 2048x2048 Shopify).
         is_marketplace_preset = normalized_preset in {"amazon_main", "infographic", "shopify_hero"}
         requested_count = 1 if is_marketplace_preset else max(1, min(parsed_image_count, 3))
-        total_requested_outputs = (
-            len(input_images) if is_marketplace_preset else requested_count * len(input_images)
-        )
-        credit_resolution = resolution
-        if is_marketplace_preset:
-            supported_resolutions = MODEL_SUPPORTED_RESOLUTIONS.get(model, set())
-            credit_resolution = "2K" if "2K" in supported_resolutions else "1K"
-        expected_credits = calculate_generation_credits(
-            model,
-            credit_resolution,
-            image_quality,
-            total_requested_outputs
-        )
-
-        if is_marketplace_preset and not current_user:
-            raise HTTPException(
-                status_code=401,
-                detail="Sign in to create marketplace-ready images.",
-            )
 
         if model not in ALLOWED_IMAGE_MODELS:
             raise HTTPException(
@@ -951,31 +684,12 @@ async def generate_images(
 
         provider = get_provider_for_model(model)
         user_api_key = (api_key or "").strip() or _byok_key_from_cookie(request, provider)
-
-        # Credit-based access for users without API key
-        if not user_api_key and current_user:
-            user_id = current_user['uid']
-            current_credits = DatabaseService.get_user_credit_balance(user_id)
-            if current_credits < expected_credits["total"]:
-                raise HTTPException(
-                    status_code=402,
-                    detail=(
-                        f"Insufficient credits. Needed: {expected_credits['total']}, "
-                        f"current balance: {current_credits}. "
-                        "Add credits or use your own API key for unlimited generation."
-                    )
-                )
-        elif not user_api_key and not current_user:
-            raise HTTPException(
-                status_code=401,
-                detail="Authentication required. Sign in to use credits, or provide your own API key for unlimited generation."
-            )
-
-        final_api_key = user_api_key or get_server_api_key(provider)
+        server_api_key = get_server_api_key(provider) if ALLOW_SERVER_FALLBACK_KEYS else None
+        final_api_key = user_api_key or server_api_key
         if not final_api_key:
             raise HTTPException(
-                status_code=400,
-                detail=f"API key is required for provider '{provider}' (model '{model}')."
+                status_code=401,
+                detail=f"API key is required for provider '{provider}' (model '{model}'). Add your own API key in Settings."
             )
 
         allowed_resolutions = MODEL_SUPPORTED_RESOLUTIONS.get(model, set())
@@ -1116,7 +830,7 @@ async def generate_images(
                         f"Generating image {i + 1}/{requested_count} for input "
                         f"{input_index + 1}/{len(image_inputs)} with {model}..."
                     )
-                    out_bytes, mime_type = generate_image_with_provider(
+                    out_bytes, mime_type = await generate_image_with_provider(
                         model=model,
                         api_key=final_api_key,
                         prompt=final_prompt,
@@ -1236,23 +950,10 @@ async def generate_images(
                         f"(requested {normalized_resolution}, resized={image.get('resized', False)})"
                     )
 
-        # Save images to Firebase and update usage for authenticated users
+        # Optionally save metadata if user is authenticated and DB is configured
         if current_user:
             try:
                 user_id = current_user['uid']
-
-                if not api_key:
-                    billable_images_count = len(generated_images)
-                    credits_to_consume = expected_credits["per_image"] * billable_images_count
-                    if credits_to_consume > 0:
-                        consume_result = DatabaseService.consume_user_credits(user_id, credits_to_consume)
-                        if not consume_result.get('success'):
-                            raise HTTPException(
-                                status_code=402,
-                                detail="Insufficient credits. Please top up and try again."
-                            )
-
-                # Save each generated image to Firebase
                 saved_image_ids = []
                 for img in generated_images:
                     image_doc = {
@@ -1266,10 +967,6 @@ async def generate_images(
                     saved_image = DatabaseService.save_image(user_id, image_doc)
                     saved_image_ids.append(saved_image['id'])
 
-                # Increment generation count for all authenticated users
-                DatabaseService.update_user_generation_count(user_id)
-
-                # Save generation record
                 generation_doc = {
                     'template': template_name,
                     'imageCount': len(generated_images),
@@ -1281,16 +978,12 @@ async def generate_images(
             except HTTPException:
                 raise
             except Exception:
-                # Don't fail the request if profile/image persistence fails.
+                # Don't fail the request if optional persistence fails.
                 pass
 
         return {
             "success": True,
             "images": generated_images,
-            "credits": {
-                "perImage": expected_credits["per_image"],
-                "estimatedTotal": expected_credits["total"]
-            }
         }
 
     except HTTPException:
@@ -1518,16 +1211,6 @@ def _build_legal_consent_snapshot(version: str, documents: Optional[List[str]] =
     snapshot["snapshotHash"] = hashlib.sha256(fingerprint.encode("utf-8")).hexdigest()
     return snapshot
 
-class CreditCheckoutRequest(BaseModel):
-    pack_id: str
-    amount_usd: Optional[float] = None
-
-class CreditCheckoutVerifyRequest(BaseModel):
-    order_id: str
-    payment_id: str
-    signature: str
-
-# Firebase API endpoints
 @app.post("/api/user/create")
 async def create_user(user_data: UserCreate, current_user: dict = Depends(get_current_user)):
     """Create or get user profile"""
@@ -1563,28 +1246,6 @@ async def get_user_profile(current_user: dict = Depends(get_current_user)):
         return {"success": True, "user": user}
     except HTTPException:
         raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-@app.get("/api/user/can-generate")
-async def check_generation_limit(current_user: dict = Depends(get_current_user)):
-    """Check if user can generate images"""
-    try:
-        user_id = current_user['uid']
-        can_generate = DatabaseService.can_user_generate(user_id)
-
-        return {"success": True, "canGenerate": can_generate}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-@app.post("/api/user/increment-generation")
-async def increment_generation_count(current_user: dict = Depends(get_current_user)):
-    """Increment user's generation count"""
-    try:
-        user_id = current_user['uid']
-        updated_user = DatabaseService.update_user_generation_count(user_id)
-
-        return {"success": True, "user": updated_user}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -1633,394 +1294,6 @@ async def get_legal_consent(current_user: dict = Depends(get_current_user)):
         return {"success": True, "consent": consent}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-
-@app.get("/api/billing/credits")
-async def get_credit_balance(current_user: dict = Depends(get_current_user)):
-    """Get current user's credit balance."""
-    try:
-        user_id = current_user['uid']
-        return {
-            "success": True,
-            "creditsBalance": DatabaseService.get_user_credit_balance(user_id),
-            "demoLimit": DatabaseService.DEMO_IMAGE_LIMIT
-        }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-@app.get("/api/billing/credit-packs")
-async def get_credit_packs():
-    """Return available top-up packs configured in env."""
-    packs = []
-    razorpay_ready = bool(RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET)
-    display_currency = "INR" if (RAZORPAY_CURRENCY or "").upper() == "INR" else "USD"
-    for pack_id, config in RAZORPAY_CREDIT_PACKS.items():
-        is_custom_pack = config.get("mode") == "pwyw"
-        price_usd = config.get("price_usd")
-        price_inr = config.get("price_inr")
-        display_price = price_inr if display_currency == "INR" else price_usd
-        is_configured = bool(display_price) if not is_custom_pack else bool(config.get("credits_per_usd") and config.get("min_amount_usd"))
-        packs.append({
-            "id": pack_id,
-            "credits": config.get("credits", 0),
-            "base_credits": config.get("base_credits"),
-            "bonus_credits": config.get("bonus_credits", 0),
-            "price_usd": price_usd,
-            "price_inr": price_inr,
-            "display_price": display_price,
-            "display_currency": display_currency,
-            "available": bool(is_configured and razorpay_ready),
-            "mode": config.get("mode", "fixed"),
-            "credits_per_usd": config.get("credits_per_usd"),
-            "min_amount_usd": config.get("min_amount_usd"),
-            "label": config.get("label") or pack_id.replace("_", " ").title(),
-            "description": config.get("description") or ""
-        })
-    return {"success": True, "packs": packs}
-
-@app.get("/api/billing/pricing")
-async def get_billing_pricing():
-    """Return current credit pricing table used by generation billing."""
-    return {
-        "success": True,
-        "creditsPerUsd": RAZORPAY_CREDITS_PER_USD,
-        "minTopUpUsd": RAZORPAY_CUSTOM_MIN_USD,
-        "modelResolutionCredits": MODEL_RESOLUTION_CREDITS,
-        "qualityMultipliers": QUALITY_CREDIT_MULTIPLIERS
-    }
-
-@app.post("/api/billing/checkout")
-async def create_credit_checkout(
-    payload: CreditCheckoutRequest,
-    request: Request,
-    current_user: dict = Depends(get_current_user)
-):
-    """Create a Razorpay order to purchase credits."""
-    if not RAZORPAY_KEY_ID or not RAZORPAY_KEY_SECRET:
-        raise HTTPException(status_code=500, detail="RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET is not configured")
-
-    pack = RAZORPAY_CREDIT_PACKS.get(payload.pack_id)
-    if not pack:
-        raise HTTPException(status_code=400, detail="Invalid credit pack")
-
-    user_id = current_user['uid']
-    user_profile = DatabaseService.get_user(user_id) or {}
-    if not user_profile:
-        try:
-            user_profile = DatabaseService.create_user(user_id, {
-                "name": current_user.get("name") or "Pixoshot User",
-                "email": current_user.get("email") or "",
-                "picture": current_user.get("picture")
-            })
-        except Exception:
-            user_profile = {}
-    customer_email = user_profile.get("email") or current_user.get("email")
-    customer_name = user_profile.get("name") or current_user.get("name") or "Pixoshot User"
-
-    if not customer_email:
-        raise HTTPException(status_code=400, detail="Customer email is required for checkout")
-
-    currency = (RAZORPAY_CURRENCY or "USD").upper()
-    if currency not in {"INR", "USD"}:
-        currency = "USD"
-
-    amount_subunits = None
-    metadata = {
-        "user_id": user_id,
-        "pack_id": payload.pack_id,
-        "source": "pixoshot_credit_topup"
-    }
-
-    if pack.get("mode") == "pwyw":
-        credits_per_usd = float(pack.get("credits_per_usd") or RAZORPAY_CREDITS_PER_USD or 0)
-        if credits_per_usd <= 0:
-            raise HTTPException(status_code=500, detail="RAZORPAY_CREDITS_PER_USD must be greater than 0")
-        min_amount_usd = float(pack.get("min_amount_usd") or RAZORPAY_CUSTOM_MIN_USD or 20)
-        metadata.update({
-            "source": "pixoshot_credit_topup_dynamic",
-            "credits_per_usd": str(credits_per_usd),
-            "min_amount_usd": str(min_amount_usd)
-        })
-        if payload.amount_usd is not None:
-            if payload.amount_usd < min_amount_usd:
-                raise HTTPException(status_code=400, detail=f"Minimum top-up is ${min_amount_usd:.0f}")
-            amount_subunits = int(round(payload.amount_usd * 100))
-            if amount_subunits <= 0:
-                raise HTTPException(status_code=400, detail="amount_usd is too small")
-            metadata["requested_amount_cents"] = str(amount_subunits)
-    else:
-        metadata.update({
-            "source": "pixoshot_credit_topup",
-            "credits_to_add": str(pack.get("credits", 0))
-        })
-        pack_price = pack.get("price_inr") if currency == "INR" else pack.get("price_usd")
-        amount_subunits = int(round(float(pack_price or 0) * 100))
-        if amount_subunits <= 0:
-            raise HTTPException(status_code=500, detail="Pack price is not configured for this currency")
-
-    order_payload = {
-        "amount": amount_subunits,
-        "currency": currency,
-        "receipt": f"ps_{payload.pack_id}_{user_id[:8]}_{datetime.utcnow().strftime('%y%m%d%H%M%S')}",
-        "notes": metadata
-    }
-
-    try:
-        response = requests.post(
-            f"{RAZORPAY_API_BASE}/orders",
-            auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET),
-            headers={"Content-Type": "application/json"},
-            json=order_payload,
-            timeout=20
-        )
-        if response.status_code >= 400:
-            raise HTTPException(status_code=502, detail=f"Razorpay order error: {response.text}")
-        data = response.json()
-        return {
-            "success": True,
-            "key_id": RAZORPAY_KEY_ID,
-            "order_id": data.get("id"),
-            "amount": data.get("amount"),
-            "currency": data.get("currency") or currency,
-            "name": RAZORPAY_ACCOUNT_NAME,
-            "customer": {
-                "email": customer_email,
-                "name": customer_name
-            },
-            "description": f"{pack.get('label') or payload.pack_id} credits",
-            "notes": metadata
-        }
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to create Razorpay order: {str(e)}")
-
-@app.post("/api/billing/checkout/verify")
-async def verify_credit_checkout(
-    payload: CreditCheckoutVerifyRequest,
-    current_user: dict = Depends(get_current_user)
-):
-    """Verify a Razorpay Checkout payment and top up credits."""
-    try:
-        if not RAZORPAY_KEY_ID or not RAZORPAY_KEY_SECRET:
-            raise HTTPException(status_code=500, detail="RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET is not configured")
-
-        if not payload.signature:
-            raise HTTPException(status_code=400, detail="Missing payment signature")
-        expected_signature = hmac.new(
-            RAZORPAY_KEY_SECRET.encode("utf-8"),
-            f"{payload.order_id}|{payload.payment_id}".encode("utf-8"),
-            hashlib.sha256
-        ).hexdigest()
-        if not hmac.compare_digest(expected_signature, payload.signature.strip()):
-            raise HTTPException(status_code=401, detail="Invalid payment signature")
-
-        order_data = _fetch_razorpay_order(payload.order_id)
-        context = _extract_razorpay_order_context(order_data)
-        user_id = context.get("user_id")
-        pack_id = context.get("pack_id")
-        source = context.get("source")
-        if not user_id or not pack_id:
-            raise HTTPException(status_code=400, detail="Order metadata is missing")
-        if user_id != current_user["uid"]:
-            raise HTTPException(status_code=403, detail="Order does not belong to the current user")
-        pack = RAZORPAY_CREDIT_PACKS.get(str(pack_id))
-        if not pack:
-            raise HTTPException(status_code=400, detail="Invalid credit pack")
-
-        credits_amount = _credits_for_order_context(context)
-        if not credits_amount or credits_amount <= 0:
-            raise HTTPException(status_code=400, detail="Calculated credits amount is zero")
-
-        transaction_id = str(payload.payment_id)
-        result = DatabaseService.add_user_credits(
-            user_id=user_id,
-            credits=credits_amount,
-            source="razorpay_payment",
-            transaction_id=transaction_id,
-            metadata={
-                "event_type": "checkout.verified",
-                "payload": {
-                    "payment_id": payload.payment_id,
-                    "order_id": payload.order_id,
-                    "pack_id": pack_id,
-                    "source": source
-                },
-                "order": context
-            }
-        )
-        return {
-            "success": True,
-            "processed": True,
-            "creditsBalance": result.get("creditsBalance"),
-            "deduplicated": result.get("deduplicated", False),
-            "credits": credits_amount
-        }
-    except HTTPException as e:
-        raise
-
-@app.post("/api/billing/razorpay/webhook")
-async def razorpay_billing_webhook(request: Request):
-    """Process Razorpay payment webhooks and top up credits."""
-    try:
-        body = await request.body()
-        webhook_signature = request.headers.get("X-Razorpay-Signature", "") or request.headers.get("x-razorpay-signature", "")
-        if not _verify_razorpay_webhook_signature(body, webhook_signature):
-            raise HTTPException(status_code=401, detail="Invalid webhook signature")
-
-        payload = json.loads(body.decode("utf-8"))
-        event_type = payload.get("event")
-        if event_type not in {"payment.captured", "order.paid"}:
-            return {"success": True, "processed": False, "event": event_type}
-
-        payment_entity = (((payload.get("payload") or {}).get("payment") or {}).get("entity")) or {}
-        order_entity = (((payload.get("payload") or {}).get("order") or {}).get("entity")) or {}
-        order_id = order_entity.get("id") or payment_entity.get("order_id")
-        payment_id = payment_entity.get("id") or request.headers.get("X-Razorpay-Event-Id", "")
-        if not order_id:
-            return {"success": True, "processed": False, "reason": "Missing order id"}
-        if not isinstance(order_entity, dict) or not order_entity.get("notes"):
-            order_entity = _fetch_razorpay_order(order_id)
-
-        context = _extract_razorpay_order_context(order_entity)
-        user_id = context.get("user_id")
-        pack_id = context.get("pack_id")
-        source = context.get("source")
-        if not user_id or not pack_id:
-            return {"success": True, "processed": False, "reason": "Not a Pixoshot credit topup"}
-
-        pack = RAZORPAY_CREDIT_PACKS.get(str(pack_id))
-        if not pack:
-            return {"success": True, "processed": False, "reason": "Unknown pack"}
-
-        credits_amount = _credits_for_order_context(context)
-        if not credits_amount or credits_amount <= 0:
-            raise HTTPException(status_code=400, detail="Calculated credits amount is zero")
-
-        transaction_id = str(payment_id or order_id)
-        result = DatabaseService.add_user_credits(
-            user_id=user_id,
-            credits=credits_amount,
-            source="razorpay_payment",
-            transaction_id=transaction_id,
-            metadata={
-                "event_type": event_type,
-                "payload": {
-                    "payment_id": payment_id,
-                    "order_id": order_id,
-                    "pack_id": pack_id,
-                    "source": source
-                },
-                "order": context
-            }
-        )
-        return {
-            "success": True,
-            "processed": True,
-            "creditsBalance": result.get("creditsBalance"),
-            "deduplicated": result.get("deduplicated", False),
-            "credits": credits_amount
-        }
-    except HTTPException:
-        raise
-
-class RazorpayRestoreRequest(BaseModel):
-    order_ids: List[str] = []
-
-
-@app.post("/api/billing/razorpay/restore")
-async def restore_razorpay_purchases(
-    payload: RazorpayRestoreRequest,
-    current_user: dict = Depends(get_current_user)
-):
-    """Re-check locally pending Razorpay orders and credit any that were paid.
-
-    The browser keeps a short list of order IDs it created but did not finish
-    verifying. This endpoint is a safety net: it asks Razorpay whether those
-    orders were actually paid and credits the user if so. Credits are keyed by
-    payment ID, so replaying this endpoint can never double-credit an order.
-    """
-    if not RAZORPAY_KEY_ID or not RAZORPAY_KEY_SECRET:
-        raise HTTPException(status_code=500, detail="RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET is not configured")
-
-    user_id = current_user["uid"]
-    order_ids: List[str] = []
-    for value in (payload.order_ids or []):
-        order_id = str(value or "").strip()
-        if order_id and order_id not in order_ids:
-            order_ids.append(order_id)
-        if len(order_ids) >= 25:
-            break
-
-    if not order_ids:
-        return {
-            "success": True,
-            "restored": 0,
-            "creditsRestored": 0,
-            "creditsBalance": DatabaseService.get_user_credit_balance(user_id),
-            "stillPending": [],
-        }
-
-    restored = 0
-    credits_restored = 0
-    still_pending: List[str] = []
-
-    for order_id in order_ids:
-        try:
-            context = _extract_razorpay_order_context(_fetch_razorpay_order(order_id))
-
-            # Never let a user claim someone else's order.
-            if str(context.get("user_id") or "") != str(user_id):
-                still_pending.append(order_id)
-                continue
-
-            credits_amount = _credits_for_order_context(context)
-            if not credits_amount or credits_amount <= 0:
-                still_pending.append(order_id)
-                continue
-
-            payments = _fetch_razorpay_order_payments(order_id)
-            captured = next(
-                (p for p in payments if str(p.get("status", "")).lower() in {"captured", "authorized"}),
-                None,
-            )
-            payment_id = str((captured or {}).get("id") or "")
-            if not payment_id:
-                still_pending.append(order_id)
-                continue
-
-            result = DatabaseService.add_user_credits(
-                user_id=user_id,
-                credits=credits_amount,
-                source="razorpay_restore",
-                transaction_id=payment_id,
-                metadata={
-                    "event_type": "checkout.restored",
-                    "payload": {
-                        "payment_id": payment_id,
-                        "order_id": order_id,
-                        "pack_id": context.get("pack_id"),
-                        "source": context.get("source"),
-                    },
-                    "order": context,
-                },
-            )
-            if not result.get("deduplicated"):
-                restored += 1
-                credits_restored += credits_amount
-        except HTTPException:
-            still_pending.append(order_id)
-        except Exception as exc:
-            print(f"Restore skipped order {order_id}: {exc}")
-            still_pending.append(order_id)
-
-    return {
-        "success": True,
-        "restored": restored,
-        "creditsRestored": credits_restored,
-        "creditsBalance": DatabaseService.get_user_credit_balance(user_id),
-        "stillPending": still_pending,
-    }
-
 
 @app.post("/api/images/save")
 async def save_image(image_data: ImageData, current_user: dict = Depends(get_current_user)):

@@ -80,16 +80,6 @@ CREATE TABLE IF NOT EXISTS generations (
 );
 CREATE INDEX IF NOT EXISTS idx_generations_userId ON generations("userId");
 
-CREATE TABLE IF NOT EXISTS credit_transactions (
-    id TEXT PRIMARY KEY,
-    "transactionId" TEXT UNIQUE,
-    "userId" TEXT NOT NULL,
-    data JSONB NOT NULL DEFAULT '{}'::jsonb,
-    "createdAt" TIMESTAMP NOT NULL DEFAULT NOW()
-);
-CREATE INDEX IF NOT EXISTS idx_credit_tx_userId ON credit_transactions("userId");
-CREATE INDEX IF NOT EXISTS idx_credit_tx_transactionId ON credit_transactions("transactionId");
-
 CREATE TABLE IF NOT EXISTS legal_consents (
     id TEXT PRIMARY KEY,
     "userId" TEXT NOT NULL,

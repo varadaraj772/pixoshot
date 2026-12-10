@@ -41,7 +41,6 @@ mock_data = {
     'users': {},
     'images': {},
     'generations': {},
-    'credit_transactions': {},
     'legal_consents': {},
     'user_templates': {},
     'sessions': {},
@@ -53,17 +52,14 @@ def _new_id(prefix: str) -> str:
 
 
 class DatabaseService:
-    """Backward-compatible service name; now backed by Postgres."""
+    """Backward-compatible service name; optional Postgres persistence."""
 
     USERS_TABLE = os.getenv('POSTGRES_USERS_TABLE', 'users')
     IMAGES_TABLE = os.getenv('POSTGRES_IMAGES_TABLE', 'images')
     GENERATIONS_TABLE = os.getenv('POSTGRES_GENERATIONS_TABLE', 'generations')
-    CREDIT_TRANSACTIONS_TABLE = os.getenv('POSTGRES_CREDIT_TRANSACTIONS_TABLE', 'credit_transactions')
     LEGAL_CONSENTS_TABLE = os.getenv('POSTGRES_LEGAL_CONSENTS_TABLE', 'legal_consents')
     USER_TEMPLATES_TABLE = os.getenv('POSTGRES_USER_TEMPLATES_TABLE', 'user_templates')
 
-    DEMO_IMAGE_LIMIT = int(os.getenv('DEMO_IMAGE_LIMIT', '0'))
-    DEFAULT_DEMO_CREDITS = int(os.getenv('DEFAULT_DEMO_CREDITS', '3'))
     BETTER_AUTH_SECRET = os.getenv('BETTER_AUTH_SECRET', '')
 
     _config_warning_logged = False
@@ -112,10 +108,7 @@ class DatabaseService:
     def _connection():
         url = DatabaseService._database_url()
         if not url or psycopg2 is None or ThreadedConnectionPool is None:
-            if not DatabaseService._is_dev_or_test():
-                raise RuntimeError(
-                    'DATABASE_URL and psycopg2 are required outside development/test environments.'
-                )
+            # Stateless / local-first mode when DATABASE_URL is not configured.
             yield None
             return
 
@@ -242,10 +235,6 @@ class DatabaseService:
             'name': user_data.get('name', ''),
             'email': user_data.get('email', ''),
             'avatar': user_data.get('picture', ''),
-            'imagesGenerated': 0,
-            'demoLimit': DatabaseService.DEMO_IMAGE_LIMIT,
-            'creditsBalance': DatabaseService.DEFAULT_DEMO_CREDITS,
-            'lastResetDate': datetime.now().strftime('%Y-%m-%d'),
             'createdAt': DatabaseService._now_iso(),
             'updatedAt': DatabaseService._now_iso(),
         }
@@ -315,210 +304,6 @@ class DatabaseService:
                 print(f'Error updating user: {exc}')
                 DatabaseService._log_schema_hint(exc)
                 return None
-
-    @staticmethod
-    def update_user_generation_count(user_id: str) -> Optional[Dict[str, Any]]:
-        user = DatabaseService.get_user(user_id)
-        if not user:
-            return None
-        return DatabaseService._patch_user(
-            user_id,
-            {
-                'imagesGenerated': int(user.get('imagesGenerated', 0) or 0) + 1,
-                'lastResetDate': datetime.now().strftime('%Y-%m-%d'),
-                'demoLimit': DatabaseService.DEMO_IMAGE_LIMIT,
-            },
-        )
-
-    @staticmethod
-    def can_user_generate(user_id: str) -> bool:
-        user = DatabaseService.get_user(user_id)
-        return bool(user and int(user.get('creditsBalance', 0) or 0) > 0)
-
-    @staticmethod
-    def get_user_credit_balance(user_id: str) -> int:
-        user = DatabaseService.get_user(user_id)
-        return int(user.get('creditsBalance', 0) or 0) if user else 0
-
-    @staticmethod
-    def add_user_credits(
-        user_id: str,
-        credits: int,
-        source: str = 'manual',
-        transaction_id: Optional[str] = None,
-        metadata: Optional[Dict[str, Any]] = None,
-    ) -> Dict[str, Any]:
-        if credits <= 0:
-            raise ValueError('credits must be greater than zero')
-
-        with DatabaseService._connection() as conn:
-            if conn is None:
-                user = mock_data['users'].get(user_id)
-                if not user:
-                    raise ValueError('User not found')
-                current = int(user.get('creditsBalance', 0) or 0)
-                if transaction_id and transaction_id in mock_data['credit_transactions']:
-                    return {
-                        'success': True,
-                        'creditsBalance': current,
-                        'transaction': mock_data['credit_transactions'][transaction_id],
-                        'deduplicated': True,
-                    }
-                new_balance = current + credits
-                user['creditsBalance'] = new_balance
-                user['updatedAt'] = DatabaseService._now_iso()
-                tx_key = transaction_id or _new_id('tx')
-                tx_doc = {
-                    'id': tx_key,
-                    'userId': user_id,
-                    'credits': credits,
-                    'balanceAfter': new_balance,
-                    'source': source,
-                    'transactionId': transaction_id,
-                    'metadata': metadata or {},
-                    'createdAt': DatabaseService._now_iso(),
-                }
-                mock_data['credit_transactions'][tx_key] = tx_doc
-                return {'success': True, 'creditsBalance': new_balance, 'transaction': tx_doc}
-
-            try:
-                with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                    if transaction_id:
-                        cur.execute(
-                            f'''
-                            SELECT id, data FROM {DatabaseService.CREDIT_TRANSACTIONS_TABLE}
-                            WHERE "transactionId" = %s LIMIT 1
-                            ''',
-                            (transaction_id,),
-                        )
-                        existing = cur.fetchone()
-                        if existing:
-                            user_row = cur.execute(
-                                f'SELECT data FROM {DatabaseService.USERS_TABLE} WHERE id = %s',
-                                (user_id,),
-                            )
-                            balance = int((user_row.fetchone() or {}).get('data', {}).get('creditsBalance', 0) or 0)
-                            return {
-                                'success': True,
-                                'creditsBalance': balance,
-                                'transaction': DatabaseService._doc(existing),
-                                'deduplicated': True,
-                            }
-
-                    cur.execute(
-                        f'SELECT data FROM {DatabaseService.USERS_TABLE} WHERE id = %s FOR UPDATE',
-                        (user_id,),
-                    )
-                    row = cur.fetchone()
-                    if not row:
-                        raise ValueError('User not found')
-                    balance = int(row['data'].get('creditsBalance', 0) or 0)
-                    new_balance = balance + credits
-                    updated = {**row['data'], 'creditsBalance': new_balance, 'updatedAt': DatabaseService._now_iso()}
-                    cur.execute(
-                        f'UPDATE {DatabaseService.USERS_TABLE} SET data = %s::jsonb WHERE id = %s',
-                        (json.dumps(updated), user_id),
-                    )
-
-                    tx_id = _new_id('tx')
-                    tx_doc = {
-                        'userId': user_id,
-                        'credits': credits,
-                        'balanceAfter': new_balance,
-                        'source': source,
-                        'transactionId': transaction_id,
-                        'metadata': metadata or {},
-                        'createdAt': DatabaseService._now_iso(),
-                    }
-                    cur.execute(
-                        f'''
-                        INSERT INTO {DatabaseService.CREDIT_TRANSACTIONS_TABLE}
-                            (id, "transactionId", "userId", data, "createdAt")
-                        VALUES (%s, %s, %s, %s::jsonb, NOW())
-                        RETURNING id, data
-                        ''',
-                        (tx_id, transaction_id, user_id, json.dumps(tx_doc)),
-                    )
-                    inserted = cur.fetchone()
-                    return {
-                        'success': True,
-                        'creditsBalance': new_balance,
-                        'transaction': DatabaseService._doc(inserted) if inserted else {**tx_doc, 'id': tx_id},
-                    }
-            except Exception as exc:
-                print(f'Error adding credits: {exc}')
-                DatabaseService._log_schema_hint(exc)
-                raise
-
-    @staticmethod
-    def consume_user_credits(user_id: str, credits: int, source: str = 'generation') -> Dict[str, Any]:
-        if credits <= 0:
-            raise ValueError('credits must be greater than zero')
-
-        with DatabaseService._connection() as conn:
-            if conn is None:
-                user = mock_data['users'].get(user_id)
-                if not user:
-                    raise ValueError('User not found')
-                balance = int(user.get('creditsBalance', 0) or 0)
-                if balance < credits:
-                    return {'success': False, 'creditsBalance': balance}
-                new_balance = balance - credits
-                user['creditsBalance'] = new_balance
-                user['updatedAt'] = DatabaseService._now_iso()
-                tx_id = _new_id('tx')
-                mock_data['credit_transactions'][tx_id] = {
-                    'id': tx_id,
-                    'userId': user_id,
-                    'credits': -credits,
-                    'balanceAfter': new_balance,
-                    'source': source,
-                    'transactionId': None,
-                    'metadata': {},
-                    'createdAt': DatabaseService._now_iso(),
-                }
-                return {'success': True, 'creditsBalance': new_balance}
-
-            try:
-                with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                    cur.execute(
-                        f'SELECT data FROM {DatabaseService.USERS_TABLE} WHERE id = %s FOR UPDATE',
-                        (user_id,),
-                    )
-                    row = cur.fetchone()
-                    if not row:
-                        raise ValueError('User not found')
-                    balance = int(row['data'].get('creditsBalance', 0) or 0)
-                    if balance < credits:
-                        return {'success': False, 'creditsBalance': balance}
-                    new_balance = balance - credits
-                    updated = {**row['data'], 'creditsBalance': new_balance, 'updatedAt': DatabaseService._now_iso()}
-                    cur.execute(
-                        f'UPDATE {DatabaseService.USERS_TABLE} SET data = %s::jsonb WHERE id = %s',
-                        (json.dumps(updated), user_id),
-                    )
-                    tx_doc = {
-                        'userId': user_id,
-                        'credits': -credits,
-                        'balanceAfter': new_balance,
-                        'source': source,
-                        'transactionId': None,
-                        'metadata': {},
-                        'createdAt': DatabaseService._now_iso(),
-                    }
-                    cur.execute(
-                        f'''
-                        INSERT INTO {DatabaseService.CREDIT_TRANSACTIONS_TABLE}
-                            (id, "userId", data, "createdAt")
-                        VALUES (%s, %s, %s::jsonb, NOW())
-                        ''',
-                        (_new_id('tx'), user_id, json.dumps(tx_doc)),
-                    )
-                    return {'success': True, 'creditsBalance': new_balance}
-            except Exception as exc:
-                print(f'Error consuming credits: {exc}')
-                DatabaseService._log_schema_hint(exc)
-                raise
 
     @staticmethod
     def update_user_name(user_id: str, name: str) -> bool:
