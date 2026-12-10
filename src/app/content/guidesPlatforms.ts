@@ -107,7 +107,7 @@ export const PLATFORM_GUIDES: Guide[] = [
       'Etsy listing photo size: at least 2000 px, 4:3 landscape or square, thumbnail crop and file rules. Create warm, natural Etsy photos from a phone shot.',
     heading: 'Etsy listing photo size and best practices',
     answer:
-      'Etsy recommends listing photos at least 2000 pixels wide and tall, with the first photo at least 635 pixels so it ranks well in search. Etsy gives no fixed ratio, so 4:3 landscape (Pixoshot's suggestion) or 1:1 square both work. Use JPG or PNG; transparent PNGs and animated GIFs are not allowed.',
+      'Etsy recommends listing photos at least 2000 pixels wide and tall, with the first photo at least 635 pixels so it ranks well in search. Etsy gives no fixed ratio, so 4:3 landscape (Pixoshot’s suggestion) or 1:1 square both work. Use JPG or PNG; transparent PNGs and animated GIFs are not allowed.',
     sections: [
       {
         heading: 'Etsy photo specifications',
@@ -135,7 +135,7 @@ export const PLATFORM_GUIDES: Guide[] = [
       },
     ],
     faqs: [
-      { q: 'What size are Etsy listing photos?', a: 'At least 2000 pixels wide and tall is recommended, with no fixed ratio from Etsy (4:3 landscape is Pixoshot's suggestion). The first photo should be at least 635 pixels on each side.' },
+      { q: 'What size are Etsy listing photos?', a: 'At least 2000 pixels wide and tall is recommended, with no fixed ratio from Etsy (4:3 landscape is Pixoshot’s suggestion). The first photo should be at least 635 pixels on each side.' },
       { q: 'Does Etsy allow white backgrounds?', a: 'Yes, but many shops use natural lifestyle scenes to stand out. Pixoshot’s Etsy preset creates a warm, natural scene.' },
     ],
     cta: { label: 'Create an Etsy listing photo', href: '/generate?preset=etsy_listing' },

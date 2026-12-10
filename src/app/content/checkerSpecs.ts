@@ -71,7 +71,7 @@ export const CHECKER_SPECS: Record<ExtraPlatform, CheckerSpec> = {
     guide: { slug: 'walmart-main-image-requirements', label: 'Walmart main image requirements guide' },
     covers: 'a 2000x2000 square, at least 1500 pixels for zoom, a pure white background and a file near 2 MB or less',
     faqs: [
-      { q: 'What size is a Walmart main image?', a: 'Walmart asks for a square image, at least 1500 pixels for zoom and under 5 MB. Walmart's Canada docs recommend 2200x2200, and 2000x2000 or more is a safe target.' },
+      { q: 'What size is a Walmart main image?', a: 'Walmart asks for a square image, at least 1500 pixels for zoom and under 5 MB. Walmart’s Canada docs recommend 2200x2200, and 2000x2000 or more is a safe target.' },
       { q: 'Does Walmart require a white background?', a: 'Yes. Main images should show the product on a pure white background with no text, badges or watermarks.' },
       { q: 'Is my image uploaded anywhere?', a: 'No. The checks run in your browser and the image never leaves your device.' },
     ],
@@ -91,7 +91,7 @@ export const CHECKER_SPECS: Record<ExtraPlatform, CheckerSpec> = {
     maxBytesLabel: '10MB',
     white: false,
     guide: { slug: 'etsy-listing-photo-size', label: 'Etsy listing photo size guide' },
-    covers: 'at least 2000 pixels, a landscape or square frame (4:3 is Pixoshot's suggested ratio) and a modest file size',
+    covers: 'at least 2000 pixels, a landscape or square frame (4:3 is Pixoshot’s suggested ratio) and a modest file size',
     faqs: [
       { q: 'What size should Etsy listing photos be?', a: 'Etsy recommends at least 2000 pixels in width and height, and says images over 1 MB may not finish uploading. Etsy gives no fixed ratio; Pixoshot suggests 4:3 landscape such as 2800x2100 because it crops cleanly.' },
       { q: 'Does Etsy need a white background?', a: 'No. Natural, styled scenes usually perform well on Etsy. Use a clean background that shows the product clearly.' },
@@ -113,7 +113,7 @@ export const CHECKER_SPECS: Record<ExtraPlatform, CheckerSpec> = {
     maxBytesLabel: '8MB',
     white: false,
     guide: { slug: 'social-product-photo-sizes', label: 'social product photo sizes guide' },
-    covers: 'a 1080x1350 (4:5) feed portrait and at least 1080 pixels wide, with a sensible file size (the 8 MB cap is Pixoshot's own guard)',
+    covers: 'a 1080x1350 (4:5) feed portrait and at least 1080 pixels wide, with a sensible file size (the 8 MB cap is Pixoshot’s own guard)',
     faqs: [
       { q: 'What size is an Instagram feed post?', a: 'A 4:5 portrait at 1080x1350 pixels uses the most feed space. Square 1080x1080 and landscape 1080x566 also work.' },
       { q: 'What about Stories and Reels?', a: 'Stories and Reel covers use 9:16 at 1080x1920 pixels. Open the studio and pick Story / Reel to generate that size.' },
