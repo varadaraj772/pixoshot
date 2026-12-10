@@ -12,6 +12,8 @@ export interface ProviderDoc {
   docsUrl: string;
   docsLabel: string;
   keyShape: string;
+  /** Full guide on this site. */
+  guideSlug: string;
   tip?: string;
 }
 
@@ -33,6 +35,7 @@ export const PROVIDER_DOCS: Record<ProviderId, ProviderDoc> = {
     docsUrl: 'https://ai.google.dev/gemini-api/docs/api-key',
     docsLabel: 'Gemini API key docs',
     keyShape: 'Starts with AIza',
+    guideSlug: 'get-nano-banana-3-api-key',
     tip: 'Nano Banana 3 is new, so access may be limited to some accounts at first. If a request says the model is not found, try Nano Banana Pro.',
   },
   bfl: {
@@ -51,6 +54,7 @@ export const PROVIDER_DOCS: Record<ProviderId, ProviderDoc> = {
     docsUrl: 'https://docs.bfl.ai',
     docsLabel: 'BFL API docs',
     keyShape: 'A long random string',
+    guideSlug: 'get-flux-2-pro-api-key-bfl',
   },
   openai: {
     id: 'openai',
@@ -69,6 +73,7 @@ export const PROVIDER_DOCS: Record<ProviderId, ProviderDoc> = {
     docsUrl: 'https://platform.openai.com/docs/quickstart',
     docsLabel: 'OpenAI quickstart',
     keyShape: 'Starts with sk-',
+    guideSlug: 'get-openai-api-key-gpt-image-1',
     tip: 'ChatGPT Plus does not include API access. You need API billing.',
   },
 };

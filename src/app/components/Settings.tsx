@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
   Key,
   Settings as SettingsIcon,
@@ -205,6 +206,12 @@ const Settings = () => {
                   >
                     {doc.docsLabel}
                   </a>
+                  <Link
+                    href={`/guides/${doc.guideSlug}`}
+                    className="inline-flex min-h-10 items-center rounded-lg border border-zinc-300 bg-white px-4 text-sm font-semibold text-zinc-800 hover:bg-zinc-50"
+                  >
+                    Full guide
+                  </Link>
                 </div>
                 <p className="mt-3 text-xs text-zinc-500">
                   Provider consoles change. If a step looks different, follow the provider docs above.
