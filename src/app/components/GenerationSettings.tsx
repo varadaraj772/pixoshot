@@ -24,6 +24,41 @@ import type {
   ThinkingLevel,
 } from '../../types/providers';
 import { formatUsd } from '../lib/pricing';
+import { OUTPUT_PRESETS, getOutputPreset } from '../lib/presets';
+
+export type PackId = 'listing' | 'social';
+
+export interface PackEstimate {
+  cost: number | null;
+  images: number;
+}
+
+const PACK_INFO: Record<PackId, { name: string; title: string; items: readonly string[]; note: string; button: string }> = {
+  listing: {
+    name: 'Marketplace listing',
+    title: 'Each photo becomes 4 listing images',
+    items: [
+      'Amazon Main: pure white, 2000x2000',
+      'Lifestyle: product in a real scene',
+      'Infographic: headline and callouts',
+      'Shopify Hero: 2048x2048 studio shot',
+    ],
+    note: 'Amazon Main and Shopify Hero are checked against the marketplace spec after generation.',
+    button: 'Create listing pack',
+  },
+  social: {
+    name: 'Social and ads',
+    title: 'Each photo becomes 4 social images',
+    items: [
+      'Instagram Feed: 1080x1350 (4:5)',
+      'Story or Reel: 1080x1920 (9:16)',
+      'Pinterest Pin: 1000x1500 (2:3)',
+      'Web Banner: 2520x1080 (21:9)',
+    ],
+    note: 'Needs Nano Banana 3, which supports all of these aspect ratios. Sizes are checked after generation.',
+    button: 'Create social pack',
+  },
+};
 
 interface MainPresetItem {
   id: GenerationPreset;
@@ -42,6 +77,9 @@ const MAIN_PRESETS: readonly MainPresetItem[] = [
   { id: 'amazon_main', name: 'Amazon Main', logo: '/brands/amazon.svg', alt: 'Amazon' },
   { id: 'shopify_hero', name: 'Shopify Hero', logo: '/brands/shopify.svg', alt: 'Shopify' },
 ];
+
+const MARKETPLACE_EXTRA = OUTPUT_PRESETS.filter((p) => p.group === 'marketplace');
+const SOCIAL_PRESET_ITEMS = OUTPUT_PRESETS.filter((p) => p.group === 'social');
 
 const OTHER_PRESETS: readonly OtherPresetItem[] = [
   { id: 'amazon_lifestyle', name: 'Lifestyle', icon: ImageIcon },
@@ -89,9 +127,8 @@ interface GenerationSettingsProps {
   /** Estimated list-price cost of the current single-preset run, if known. */
   estimatedCostUsd?: number | null;
   /** Estimated cost of the full listing pack, and how many images it creates. */
-  packCostUsd?: number | null;
-  packImageCount?: number;
-  onGeneratePack?: () => void | Promise<void>;
+  packEstimates?: Partial<Record<PackId, PackEstimate>>;
+  onGeneratePack?: (pack: PackId) => void | Promise<void>;
 }
 
 const GenerationSettings = ({
@@ -108,8 +145,7 @@ const GenerationSettings = ({
   modelsLoading = false,
   modelsError = null,
   estimatedCostUsd = null,
-  packCostUsd = null,
-  packImageCount = 0,
+  packEstimates = {},
   onGeneratePack,
 }: GenerationSettingsProps) => {
   const [isImprovingPrompt, setIsImprovingPrompt] = useState(false);
@@ -117,8 +153,9 @@ const GenerationSettings = ({
   const [showModelControls, setShowModelControls] = useState(false);
 
   const preset = advancedOptions.preset || 'studio';
+  const outputPreset = getOutputPreset(preset);
   const isDeterministic =
-    preset === 'amazon_main' || preset === 'infographic' || preset === 'shopify_hero';
+    preset === 'amazon_main' || preset === 'infographic' || preset === 'shopify_hero' || Boolean(outputPreset);
 
   const selectableModels = useMemo(
     () => models.filter((m) => m.status !== 'unavailable'),
@@ -211,6 +248,9 @@ const GenerationSettings = ({
   const activeCount = Number.parseInt(String(advancedOptions.outputCount), 10) || 1;
   const [mode, setMode] = React.useState<'pack' | 'single'>(onGeneratePack ? 'pack' : 'single');
   const isPackMode = Boolean(onGeneratePack) && mode === 'pack';
+  const [pack, setPack] = React.useState<PackId>('listing');
+  const packInfo = PACK_INFO[pack];
+  const packEstimate = packEstimates[pack];
 
   return (
     <div className="flex h-full flex-col">
@@ -239,18 +279,34 @@ const GenerationSettings = ({
 
         {isPackMode && (
           <div className="space-y-4">
-            <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-4">
-              <p className="text-sm font-semibold text-zinc-950">Each photo becomes 4 listing images</p>
-              <ul className="mt-2 space-y-1.5 text-sm text-zinc-600">
-                <li>1. Amazon Main: pure white, 2000x2000</li>
-                <li>2. Lifestyle: product in a real scene</li>
-                <li>3. Infographic: headline and callouts</li>
-                <li>4. Shopify Hero: 2048x2048 studio shot</li>
-              </ul>
-              <p className="mt-3 text-xs text-zinc-500">
-                Amazon Main and Shopify Hero are checked against the marketplace spec after generation.
-              </p>
+            <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="Pack type">
+              {(Object.keys(PACK_INFO) as PackId[]).map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={pack === id}
+                  onClick={() => setPack(id)}
+                  className={`min-h-10 rounded-lg border px-3 text-sm font-medium transition ${
+                    pack === id
+                      ? 'border-zinc-900 bg-zinc-900 text-white'
+                      : 'border-zinc-200 bg-white text-zinc-800 hover:bg-zinc-50'
+                  }`}
+                >
+                  {PACK_INFO[id].name}
+                </button>
+              ))}
             </div>
+            <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-4">
+              <p className="text-sm font-semibold text-zinc-950">{packInfo.title}</p>
+              <ul className="mt-2 space-y-1.5 text-sm text-zinc-600">
+                {packInfo.items.map((item, index) => (
+                  <li key={item}>{index + 1}. {item}</li>
+                ))}
+              </ul>
+              <p className="mt-3 text-xs text-zinc-500">{packInfo.note}</p>
+            </div>
+            {pack === 'listing' && (
             <div>
               <label htmlFor="pack-product-name" className="mb-1.5 block text-sm font-semibold text-zinc-950">
                 Product name <span className="font-normal text-zinc-500">(optional, used on the infographic)</span>
@@ -263,6 +319,7 @@ const GenerationSettings = ({
                 className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 outline-none focus:border-zinc-400"
               />
             </div>
+            )}
           </div>
         )}
 
@@ -270,7 +327,7 @@ const GenerationSettings = ({
         <div className="space-y-3">
           <div>
             <label className="mb-2 block text-sm font-semibold text-zinc-950">
-              Main presets
+              Marketplaces
             </label>
             <div className="grid grid-cols-2 gap-2">
               {MAIN_PRESETS.map((item) => {
@@ -293,12 +350,54 @@ const GenerationSettings = ({
                   </button>
                 );
               })}
+              {MARKETPLACE_EXTRA.map((item) => {
+                const active = preset === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handlePresetChange(item.id as GenerationPreset)}
+                    className={`flex min-h-10 items-center justify-center rounded-lg border px-2 py-2 text-center text-sm font-medium transition ${
+                      active
+                        ? 'border-zinc-900 bg-zinc-900 text-white'
+                        : 'border-zinc-200 bg-white text-zinc-800 hover:bg-zinc-50'
+                    }`}
+                  >
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-semibold text-zinc-950">
+              Social and ads
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {SOCIAL_PRESET_ITEMS.map((item) => {
+                const active = preset === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handlePresetChange(item.id as GenerationPreset)}
+                    className={`flex min-h-10 items-center justify-center rounded-lg border px-2 py-2 text-center text-sm font-medium transition ${
+                      active
+                        ? 'border-zinc-900 bg-zinc-900 text-white'
+                        : 'border-zinc-200 bg-white text-zinc-800 hover:bg-zinc-50'
+                    }`}
+                  >
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           <div>
             <label className="mb-2 block text-xs font-semibold text-zinc-500">
-              Other formats
+              Creative
             </label>
             <div className="grid grid-cols-3 gap-2">
               {OTHER_PRESETS.map((item) => {
@@ -323,6 +422,15 @@ const GenerationSettings = ({
             </div>
           </div>
         </div>
+
+        {outputPreset && (
+          <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-sm text-zinc-600">
+            {outputPreset.label}: {outputPreset.summary}.
+            {outputPreset.group === 'social' || outputPreset.id === 'etsy_listing'
+              ? ' Needs a model that supports this aspect ratio, such as Nano Banana 3.'
+              : ''}
+          </div>
+        )}
 
         {preset === 'amazon_main' && (
           <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-sm text-zinc-600">
@@ -663,7 +771,9 @@ const GenerationSettings = ({
                     ? 'Create Shopify Hero'
                     : preset === 'infographic'
                       ? 'Create Infographic'
-                      : 'Create image set'}
+                      : outputPreset
+                        ? `Create ${outputPreset.label}`
+                        : 'Create image set'}
               </span>
             </>
           )}
@@ -672,15 +782,15 @@ const GenerationSettings = ({
         {isPackMode && (
           <button
             type="button"
-            onClick={onGeneratePack}
+            onClick={() => void onGeneratePack?.(pack)}
             disabled={!hasSelectedImages || isGenerating}
             className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Package className="h-4 w-4" />
             <span>
-              Create listing pack
-              {packImageCount > 0 ? ` (${packImageCount} images` : ''}
-              {packImageCount > 0 && packCostUsd !== null ? `, ~${formatUsd(packCostUsd)})` : packImageCount > 0 ? ')' : ''}
+              {packInfo.button}
+              {packEstimate && packEstimate.images > 0 ? ` (${packEstimate.images} images` : ''}
+              {packEstimate && packEstimate.images > 0 && packEstimate.cost !== null ? `, ~${formatUsd(packEstimate.cost)})` : packEstimate && packEstimate.images > 0 ? ')' : ''}
             </span>
           </button>
         )}

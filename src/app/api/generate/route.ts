@@ -1,3 +1,4 @@
+import { getOutputPreset } from '@/app/lib/presets';
 import { NextResponse } from 'next/server';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
@@ -20,6 +21,8 @@ import {
   decodeDataUrl,
   ensureDataUrlExactResolution,
   makeAmazonMain,
+  makeFormatImage,
+  makeWhiteMain,
   makeInfographic,
   auditMarketplaceImage,
   makeShopifyHero,
@@ -86,9 +89,21 @@ export async function POST(request: Request): Promise<NextResponse> {
     const quality = formString(form, 'image_quality') || 'high';
     let aspectRatio: string;
     let resolution: string;
+    const outputPreset = getOutputPreset(preset);
     if (isMarketplace) {
-      aspectRatio = '1:1';
-      resolution = definition.supported_resolutions.includes('2K') ? '2K' : '1K';
+      aspectRatio = outputPreset?.ratio ?? '1:1';
+      if (!definition.supported_aspect_ratios.includes(aspectRatio)) {
+        throw new HttpError(
+          400,
+          `The ${outputPreset?.label ?? preset} preset needs the ${aspectRatio} aspect ratio, which model '${definition.id}' does not support. Choose Nano Banana 3.`
+        );
+      }
+      const wanted = outputPreset?.resolution ?? '2K';
+      resolution = definition.supported_resolutions.includes(wanted)
+        ? wanted
+        : definition.supported_resolutions.includes('2K')
+          ? '2K'
+          : '1K';
     } else {
       aspectRatio = normalizeAspectRatio(formString(form, 'aspect_ratio') || '1:1');
       if (!definition.supported_aspect_ratios.includes(aspectRatio)) {
@@ -200,6 +215,19 @@ export async function POST(request: Request): Promise<NextResponse> {
           processed = await makeShopifyHero(raw);
           image.template = 'Shopify Hero';
           image.export_name = `${stem}_shopify_hero.jpg`;
+        } else if (outputPreset && outputPreset.background === 'white') {
+          processed = await makeWhiteMain(raw, { size: outputPreset.width, maxBytes: outputPreset.maxBytes, mode: preset });
+          image.template = outputPreset.label;
+          image.export_name = `${stem}_${preset}.jpg`;
+        } else if (outputPreset) {
+          processed = await makeFormatImage(raw, {
+            width: outputPreset.width,
+            height: outputPreset.height,
+            maxBytes: outputPreset.maxBytes,
+            mode: preset,
+          });
+          image.template = outputPreset.label;
+          image.export_name = `${stem}_${preset}.jpg`;
         } else {
           processed = await makeInfographic(raw, {
             headline: formString(form, 'infographic_headline'),
@@ -214,7 +242,7 @@ export async function POST(request: Request): Promise<NextResponse> {
         image.url = processed.data_url;
         image.width = processed.width;
         image.height = processed.height;
-        image.aspect_ratio = '1:1';
+        image.aspect_ratio = outputPreset?.ratio ?? '1:1';
         image.resolution = `${processed.width}x${processed.height}`;
         image.quality = 'marketplace';
         const qa = await auditMarketplaceImage(decodeDataUrl(processed.data_url), preset);

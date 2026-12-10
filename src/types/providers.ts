@@ -54,7 +54,14 @@ export type GenerationPreset =
   | 'amazon_main'
   | 'amazon_lifestyle'
   | 'infographic'
-  | 'shopify_hero';
+  | 'shopify_hero'
+  | 'ebay_main'
+  | 'walmart_main'
+  | 'etsy_listing'
+  | 'social_feed'
+  | 'social_story'
+  | 'pinterest_pin'
+  | 'web_banner';
 
 export type ConfiguredProvidersMap = Record<ProviderId, boolean>;
 

@@ -4,6 +4,7 @@ import {
   AMAZON_TARGET_FILL,
   SHOPIFY_CANVAS_SIZE,
   SHOPIFY_JPEG_MAX_BYTES,
+  JPEG_MAX_BYTES,
   WHITE,
   Raster,
   bytesToDataUrl,
@@ -25,7 +26,7 @@ export interface MarketplaceResult {
   height: number;
   mime_type: 'image/jpeg';
   bytes: number;
-  mode: 'amazon_main' | 'shopify_hero' | 'infographic';
+  mode: string;
 }
 
 /**
@@ -137,9 +138,18 @@ export async function fitToBox(image: Raster, maxWidth: number, maxHeight: numbe
 
 /** Port of normalize_amazon_main: returns a 2000x2000 RGB raster. */
 export async function normalizeAmazonMain(imageBytes: Buffer | Uint8Array): Promise<Raster> {
+  return normalizeWhiteMain(imageBytes, AMAZON_CANVAS_SIZE, AMAZON_TARGET_FILL);
+}
+
+/** Product centred on a pure-white square canvas of `size`, filling about `targetFill` of it. */
+export async function normalizeWhiteMain(
+  imageBytes: Buffer | Uint8Array,
+  size: number,
+  targetFill: number,
+): Promise<Raster> {
   const loaded = await loadImage(imageBytes);
-  const canvas = newRaster(AMAZON_CANVAS_SIZE, AMAZON_CANVAS_SIZE, 3, WHITE);
-  const maxDim = Math.trunc(AMAZON_CANVAS_SIZE * AMAZON_TARGET_FILL);
+  const canvas = newRaster(size, size, 3, WHITE);
+  const maxDim = Math.trunc(size * targetFill);
 
   if (hasTransparency(loaded)) {
     const bb = alphaBbox(loaded);
@@ -148,8 +158,8 @@ export async function normalizeAmazonMain(imageBytes: Buffer | Uint8Array): Prom
     pasteOnto(
       canvas,
       subject,
-      Math.floor((AMAZON_CANVAS_SIZE - subject.width) / 2),
-      Math.floor((AMAZON_CANVAS_SIZE - subject.height) / 2),
+      Math.floor((size - subject.width) / 2),
+      Math.floor((size - subject.height) / 2),
       true,
     );
     return canvas;
@@ -162,8 +172,8 @@ export async function normalizeAmazonMain(imageBytes: Buffer | Uint8Array): Prom
   pasteOnto(
     canvas,
     image,
-    Math.floor((AMAZON_CANVAS_SIZE - image.width) / 2),
-    Math.floor((AMAZON_CANVAS_SIZE - image.height) / 2),
+    Math.floor((size - image.width) / 2),
+    Math.floor((size - image.height) / 2),
     false,
   );
   return canvas;
@@ -347,4 +357,26 @@ export async function makeInfographic(
 ): Promise<MarketplaceResult> {
   const image = await composeInfographic(imageBytes, opts);
   return finish(image, await imageToJpegBytes(image), 'infographic');
+}
+
+/** Square white-background main image for marketplaces other than Amazon (eBay, Walmart). */
+export async function makeWhiteMain(
+  imageBytes: Buffer | Uint8Array,
+  opts: { size: number; maxBytes: number; mode: string; fill?: number },
+): Promise<MarketplaceResult> {
+  const image = await normalizeWhiteMain(imageBytes, opts.size, opts.fill ?? AMAZON_TARGET_FILL);
+  const data = await imageToJpegBytes(image, 92, Math.min(opts.maxBytes, JPEG_MAX_BYTES));
+  return finish(image, data, opts.mode);
+}
+
+/** Scene image cropped and resized to an exact width x height (social, banners, Etsy). */
+export async function makeFormatImage(
+  imageBytes: Buffer | Uint8Array,
+  opts: { width: number; height: number; maxBytes: number; mode: string },
+): Promise<MarketplaceResult> {
+  const loaded = await loadImage(imageBytes);
+  const source = hasTransparency(loaded) ? compositeOnBackground(loaded, WHITE) : toRgb(loaded);
+  const image = await fitCover(source, opts.width, opts.height);
+  const data = await imageToJpegBytes(image, 90, Math.min(opts.maxBytes, JPEG_MAX_BYTES));
+  return finish(image, data, opts.mode);
 }

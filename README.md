@@ -4,10 +4,12 @@ Open-source, bring-your-own-key AI studio that turns raw product photos into mar
 
 ## Features
 
-- **Marketplace presets:** Amazon Main (2000x2000, pure white, ~85% product fill), Shopify Hero, Lifestyle, Infographic, Studio.
+- **Marketplace presets:** Amazon Main (2000x2000, pure white, ~85% product fill), Shopify Hero, eBay Main, Walmart Main, Etsy Listing, plus Lifestyle, Infographic and Studio.
+- **Social and ad presets:** Instagram Feed (1080x1350), Story/Reel (1080x1920), Pinterest Pin (1000x1500) and a 21:9 web banner, each cropped to its exact size.
+- **One-click packs:** a marketplace listing pack and a social pack, one click per photo, exported as a ZIP. Marketplace rules change, so confirm current requirements in your seller dashboard.
 - **Editing:** multi-turn editing sessions, product reference profiles, before/after slider, mask-based edits.
 - **Layers:** layer decomposition and editable SVG layering.
-- **Nano Banana 3 harness:** 1K to 8K output, 14 aspect ratios, thinking levels, Google Search grounding, native upscaling, per-request cost estimates, and automatic output verification (exact size, file weight, product fill, pure-white border) for Amazon and Shopify presets.
+- **Nano Banana 3 harness:** 1K to 8K output, 14 aspect ratios, thinking levels, Google Search grounding, native upscaling, per-request cost estimates, and automatic output verification (exact size, file weight, product fill, pure-white border) for every white-background and fixed-size preset.
 - **Free checkers:** in-browser Amazon and Shopify image compliance checkers.
 - **Export:** platform-ready ZIP with per-image filenames.
 - **Multi-provider:** Gemini, OpenAI (`gpt-image-1`) and Black Forest Labs (`flux-2-pro`) through a common adapter layer.

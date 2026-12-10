@@ -1,5 +1,6 @@
 'use client';
 
+import { OUTPUT_PRESETS } from '../../lib/presets';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Download, Grid, List, Search } from 'lucide-react';
 import JSZip from 'jszip';
@@ -12,6 +13,8 @@ import type { GeneratedImageRecord } from '../../../types/images';
 
 const PRESET_OPTIONS = [
   { value: 'amazon_main', label: 'Amazon Main' },
+  { value: 'shopify_hero', label: 'Shopify Hero' },
+  ...OUTPUT_PRESETS.map((preset) => ({ value: preset.id, label: preset.label })),
   { value: 'amazon_lifestyle', label: 'Lifestyle' },
   { value: 'infographic', label: 'Infographic' },
   { value: 'studio', label: 'Studio' },

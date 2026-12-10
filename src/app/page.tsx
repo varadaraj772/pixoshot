@@ -76,6 +76,10 @@ const faqs = [
     a: 'Nano Banana 3 (Gemini) is the default and the only model with thinking, grounding and native upscale. Gemini 3.1 Flash Image, Gemini 3 Pro Image, Black Forest Labs FLUX.2 Pro and OpenAI GPT Image 1 are also supported.',
   },
   {
+    q: 'Which platforms and sizes does Pixoshot support?',
+    a: 'Marketplace presets for Amazon, Shopify, eBay, Walmart and Etsy, plus social and ad sizes: Instagram feed (1080x1350), Stories and Reels (1080x1920), Pinterest pins (1000x1500) and a 21:9 web banner. Each is cropped to its exact pixel size. Marketplace rules change, so confirm the current requirements in your seller dashboard.',
+  },
+  {
     q: 'What is the one-click listing pack?',
     a: 'It generates four images for each uploaded product photo: Amazon Main, Lifestyle, Infographic and Shopify Hero. Marketplace images are checked against the spec after generation, and you can download everything as a ZIP grouped by SKU.',
   },

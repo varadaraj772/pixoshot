@@ -26,6 +26,8 @@ import { useApi } from '../../hooks/useApi';
 import { useStudio } from '../../contexts/StudioContext';
 import { fetchConfiguredProviders } from '../../lib/providerKeys';
 import { estimateImageCostUsd } from '../../lib/pricing';
+import { LISTING_PACK, OUTPUT_PRESETS, SOCIAL_PACK, getOutputPreset } from '../../lib/presets';
+import type { PackId } from '../../components/GenerationSettings';
 import { track } from '../../lib/telemetry';
 import { upscaleImage, type UpscaleTarget } from '../../services/upscaleService';
 import type { SortOrder, ToastMessage, ToastVariant, ViewMode } from '../../../types/common';
@@ -36,7 +38,13 @@ import type {
   TemplateItem,
 } from '../../../types/generation';
 import type { GeneratedImageRecord, UploadedImageItem } from '../../../types/images';
-import type { ConfiguredProvidersMap, GenerationPreset, ModelDefinition } from '../../../types/providers';
+import type {
+  AspectRatio,
+  ConfiguredProvidersMap,
+  GenerationPreset,
+  ModelDefinition,
+  ResolutionTier,
+} from '../../../types/providers';
 
 const PRESET_LABELS: Record<GenerationPreset, string> = {
   amazon_main: 'Amazon main image',
@@ -44,6 +52,13 @@ const PRESET_LABELS: Record<GenerationPreset, string> = {
   amazon_lifestyle: 'lifestyle image',
   shopify_hero: 'Shopify hero image',
   studio: 'studio image',
+  ebay_main: 'eBay main image',
+  walmart_main: 'Walmart main image',
+  etsy_listing: 'Etsy listing image',
+  social_feed: 'Instagram feed image',
+  social_story: 'story image',
+  pinterest_pin: 'Pinterest pin',
+  web_banner: 'web banner',
 };
 
 const VALID_PRESETS = new Set<string>([
@@ -52,17 +67,28 @@ const VALID_PRESETS = new Set<string>([
   'amazon_lifestyle',
   'infographic',
   'shopify_hero',
+  ...OUTPUT_PRESETS.map((preset) => preset.id),
 ]);
 
 /** One-click listing pack: the standard image set for a marketplace listing. */
-const PACK_PRESETS: readonly GenerationPreset[] = [
+const PACKS: Record<PackId, readonly GenerationPreset[]> = {
+  listing: LISTING_PACK,
+  social: SOCIAL_PACK,
+};
+
+/** Presets the server post-processes to an exact size, so the UI does not send ratio or resolution. */
+const MARKETPLACE_PRESETS = new Set<string>([
   'amazon_main',
-  'amazon_lifestyle',
   'infographic',
   'shopify_hero',
-];
+  ...OUTPUT_PRESETS.map((preset) => preset.id),
+]);
 
-const MARKETPLACE_PRESETS = new Set<string>(['amazon_main', 'infographic', 'shopify_hero']);
+/** Model resolution a preset is generated at. */
+const presetResolution = (preset: string, supported: readonly string[]): string => {
+  const wanted = getOutputPreset(preset)?.resolution ?? '2K';
+  return supported.includes(wanted) ? wanted : supported.includes('2K') ? '2K' : '1K';
+};
 
 const classifyGenerationError = (raw: unknown): ClassifiedGenerationError => {
   const message = String(raw || '').trim();
@@ -291,8 +317,8 @@ const GeneratePageClient = () => {
               use_custom_prompt: isPack ? false : advancedOptions.useCustomPrompt,
               custom_prompt: advancedOptions.customPrompt,
               image_count: outputCount,
-              aspect_ratio: isMarketplace || isPack ? '1:1' : advancedOptions.aspectRatio,
-              resolution: isMarketplace || isPack ? '2K' : advancedOptions.resolution || '1K',
+              aspect_ratio: isMarketplace || isPack ? ((getOutputPreset(preset)?.ratio ?? '1:1') as AspectRatio) : advancedOptions.aspectRatio,
+              resolution: isMarketplace || isPack ? (presetResolution(preset, activeModel?.supported_resolutions ?? ['1K']) as ResolutionTier) : advancedOptions.resolution || '1K',
               image_quality: advancedOptions.imageQuality,
               model: advancedOptions.model,
               background_color: advancedOptions.backgroundColor || 'white',
@@ -330,7 +356,9 @@ const GeneratePageClient = () => {
                 ).replace(/\.[^/.]+$/, '');
                 const imagePreset = img.preset || preset;
                 const suffix =
-                  imagePreset === 'amazon_main'
+                  getOutputPreset(String(imagePreset))
+                    ? String(imagePreset)
+                    : imagePreset === 'amazon_main'
                     ? 'amazon_main'
                     : imagePreset === 'infographic'
                       ? 'infographic'
@@ -415,7 +443,7 @@ const GeneratePageClient = () => {
     [advancedOptions.preset, runPresets]
   );
 
-  const handleGeneratePack = useCallback(() => runPresets(PACK_PRESETS), [runPresets]);
+  const handleGeneratePack = useCallback((pack: PackId) => runPresets(PACKS[pack]), [runPresets]);
 
   const [upscalingId, setUpscalingId] = useState<string | null>(null);
   const handleUpscale = useCallback(
@@ -466,17 +494,25 @@ const GeneratePageClient = () => {
   const costEstimates = useMemo(() => {
     const inputs = selectedInputImages.length;
     const modelId = activeModelDef?.id || advancedOptions.model;
-    const marketplaceRes = activeModelDef?.supported_resolutions.includes('2K') ? '2K' : '1K';
+    const supported = activeModelDef?.supported_resolutions ?? ['1K'];
     const preset = advancedOptions.preset || 'studio';
     const single = MARKETPLACE_PRESETS.has(preset)
-      ? estimateImageCostUsd(modelId, marketplaceRes, inputs)
+      ? estimateImageCostUsd(modelId, presetResolution(preset, supported), inputs)
       : estimateImageCostUsd(
           modelId,
           advancedOptions.resolution || '1K',
           inputs * Math.max(1, Math.min(Number(advancedOptions.outputCount) || 1, 3))
         );
-    const pack = estimateImageCostUsd(modelId, marketplaceRes, inputs * PACK_PRESETS.length);
-    return { single, pack, packImages: inputs * PACK_PRESETS.length };
+    const packs = {} as Record<PackId, { cost: number | null; images: number }>;
+    for (const id of Object.keys(PACKS) as PackId[]) {
+      let total: number | null = 0;
+      for (const item of PACKS[id]) {
+        const part = estimateImageCostUsd(modelId, presetResolution(item, supported), inputs);
+        total = total === null || part === null ? null : total + part;
+      }
+      packs[id] = { cost: total, images: inputs * PACKS[id].length };
+    }
+    return { single, packs };
   }, [activeModelDef, advancedOptions.model, advancedOptions.outputCount, advancedOptions.preset, advancedOptions.resolution, selectedInputImages.length]);
 
   const handleToggleFavorite = useCallback(
@@ -647,8 +683,7 @@ const GeneratePageClient = () => {
                 modelsLoading={modelsLoading}
                 modelsError={modelsError}
                 estimatedCostUsd={costEstimates.single}
-                packCostUsd={costEstimates.pack}
-                packImageCount={costEstimates.packImages}
+                packEstimates={costEstimates.packs}
                 onGeneratePack={handleGeneratePack}
               />
             </div>

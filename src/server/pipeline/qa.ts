@@ -1,4 +1,5 @@
 import sharp from 'sharp';
+import { OUTPUT_PRESETS } from '../../app/lib/presets';
 
 export interface QaCheck {
   id: string;
@@ -19,13 +20,23 @@ interface QaSpec {
   /** Require a pure-white border (Amazon main). */
   requirePureWhiteBorder: boolean;
   /** Acceptable product-fill range as a fraction of the frame's longest side. */
-  fill: [number, number];
+  fill?: [number, number];
 }
 
 const SPECS: Record<string, QaSpec> = {
   amazon_main: { width: 2000, height: 2000, maxBytes: 10 * 1024 * 1024, requirePureWhiteBorder: true, fill: [0.8, 0.92] },
   shopify_hero: { width: 2048, height: 2048, maxBytes: 1.5 * 1024 * 1024, requirePureWhiteBorder: false, fill: [0.6, 0.95] },
 };
+
+for (const preset of OUTPUT_PRESETS) {
+  SPECS[preset.id] = {
+    width: preset.width,
+    height: preset.height,
+    maxBytes: preset.maxBytes,
+    requirePureWhiteBorder: preset.background === 'white',
+    ...(preset.fill ? { fill: preset.fill } : {}),
+  };
+}
 
 const WHITE_FLOOR = 250; // a pixel counts as background above this value in every channel
 
@@ -85,13 +96,16 @@ export async function auditMarketplaceImage(bytes: Uint8Array, preset: string): 
       passed: bytes.byteLength <= spec.maxBytes,
       detail: `${(bytes.byteLength / (1024 * 1024)).toFixed(2)} MB (limit ${(spec.maxBytes / (1024 * 1024)).toFixed(1)} MB)`,
     },
-    {
+  ];
+  if (spec.fill) {
+    const [lo, hi] = spec.fill;
+    checks.push({
       id: 'product_fill',
       label: 'Product fill',
-      passed: fill >= spec.fill[0] && fill <= spec.fill[1],
-      detail: `${Math.round(fill * 100)}% (target ${Math.round(spec.fill[0] * 100)}-${Math.round(spec.fill[1] * 100)}%)`,
-    },
-  ];
+      passed: fill >= lo && fill <= hi,
+      detail: `${Math.round(fill * 100)}% (target ${Math.round(lo * 100)}-${Math.round(hi * 100)}%)`,
+    });
+  }
   if (spec.requirePureWhiteBorder) {
     const ratio = borderTotal ? borderPure / borderTotal : 0;
     checks.push({

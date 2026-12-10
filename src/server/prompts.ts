@@ -1,12 +1,20 @@
+import { OUTPUT_PRESETS, getOutputPreset } from '../app/lib/presets';
 import { TEMPLATES, getColorName } from './templates';
 
-export const MARKETPLACE_PRESETS = new Set(['amazon_main', 'infographic', 'shopify_hero']);
+/** Presets whose output is post-processed to an exact size by the pipeline. */
+export const MARKETPLACE_PRESETS = new Set([
+  'amazon_main',
+  'infographic',
+  'shopify_hero',
+  ...OUTPUT_PRESETS.map((preset) => preset.id),
+]);
 export const ALLOWED_PRESETS = new Set([
   'studio',
   'amazon_main',
   'amazon_lifestyle',
   'infographic',
   'shopify_hero',
+  ...OUTPUT_PRESETS.map((preset) => preset.id),
 ]);
 
 export interface PromptInput {
@@ -31,7 +39,22 @@ export function buildGenerationPrompt(input: PromptInput): BuiltPrompt {
   let basePrompt = '';
   let templateName = 'Professional Product Photography';
 
-  if (preset === 'amazon_main' || preset === 'infographic') {
+  const outputPreset = getOutputPreset(preset);
+  if (outputPreset?.background === 'white') {
+    templateName = outputPreset.label;
+    basePrompt =
+      'Use the provided product image. Create a marketplace listing image on a pure white ' +
+      'background (RGB 255, 255, 255). Preserve the product exactly: shape, proportions, ' +
+      'label text, logo, colors, materials, reflections, and packaging. Do not add props, ' +
+      'text, watermarks, borders, or extra objects. Show the entire product, centered, with ' +
+      'clean white space around it.';
+  } else if (outputPreset?.scenePrompt) {
+    templateName = outputPreset.label;
+    basePrompt =
+      'Use the provided product image. ' +
+      outputPreset.scenePrompt +
+      " Preserve the product's exact shape, label text, logo, colors, and materials. Do not add text or watermarks.";
+  } else if (preset === 'amazon_main' || preset === 'infographic') {
     templateName = preset === 'amazon_main' ? 'Amazon Main' : 'Infographic Base';
     basePrompt =
       'Use the provided product image. Create a marketplace listing image on a pure white ' +
