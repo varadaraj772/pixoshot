@@ -72,7 +72,7 @@ export async function POST(
       throw new HttpError(400, `Model '${definition.id}' does not support visual-annotation editing.`);
     }
 
-    const apiKey = resolveApiKey(request, definition.provider, formString(form, 'api_key'), definition.id);
+    const apiKey = resolveApiKey(request, definition.provider, definition.id);
 
     const [imageFile] = formFiles(form, 'image');
     const [maskFile] = formFiles(form, 'mask');

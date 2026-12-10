@@ -27,7 +27,7 @@ export interface UseApiReturn {
     imageFiles: File | File[],
     options: GenerateImagesOptions
   ) => Promise<GeneratedImageRecord[]>;
-  improvePrompt: (prompt: string, apiKey?: string) => Promise<string>;
+  improvePrompt: (prompt: string) => Promise<string>;
 }
 
 const isValidModelDefinition = (item: unknown): item is ModelDefinition => {
@@ -156,9 +156,6 @@ export const useApi = (): UseApiReturn => {
         if (options.grounding) {
           formData.append('grounding', 'true');
         }
-        if (options.api_key) {
-          formData.append('api_key', options.api_key);
-        }
 
         const response = await fetch(`${getApiBaseUrl()}/api/generate`, {
           method: 'POST',
@@ -194,17 +191,13 @@ export const useApi = (): UseApiReturn => {
     []
   );
 
-  const improvePrompt = useCallback(async (prompt: string, apiKey?: string): Promise<string> => {
+  const improvePrompt = useCallback(async (prompt: string): Promise<string> => {
     try {
       setIsLoading(true);
       setError(null);
 
       const formData = new FormData();
       formData.append('prompt', prompt);
-
-      if (apiKey) {
-        formData.append('api_key', apiKey);
-      }
 
       const response = await fetch(`${getApiBaseUrl()}/api/improve-prompt`, {
         method: 'POST',

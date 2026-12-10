@@ -49,7 +49,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       imageBytes = (await readImageUpload(file, 'Image')).bytes;
     }
 
-    const apiKey = resolveApiKey(request, definition.provider, formString(form, 'api_key'), definition.id);
+    const apiKey = resolveApiKey(request, definition.provider, definition.id);
 
     let result;
     try {

@@ -434,7 +434,7 @@ export async function saveEditedSvgText(
     updatedAt: Date.now(),
   });
   if (updated === 0) {
-    throw new Error('SVG project record not found in local storage.');
+    throw new Error('SVG project record not found in this browser.');
   }
 }
 

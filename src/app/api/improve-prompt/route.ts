@@ -13,9 +13,8 @@ export async function POST(request: Request): Promise<NextResponse> {
     const prompt = formString(form, 'prompt');
     if (!prompt) throw new HttpError(422, 'prompt is required');
 
-    const bodyKey = (formString(form, 'api_key') || '').trim();
-    const apiKey = resolveApiKey(request, 'gemini', bodyKey);
-    if (!bodyKey) enforceRateLimit(`improve_prompt:${clientIp(request)}`, 20, 3600);
+    const apiKey = resolveApiKey(request, 'gemini');
+    enforceRateLimit(`improve_prompt:${clientIp(request)}`, 60, 3600);
 
     const instruction = `
 You are a professional product photography expert. Please improve and enhance the following product photography prompt to make it more detailed, professional, and effective for AI image generation.

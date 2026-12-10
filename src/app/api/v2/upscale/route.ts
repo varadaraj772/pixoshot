@@ -30,7 +30,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       images.push({ data: item.bytes, mimeType: item.mimeType, name: item.filename });
     }
 
-    const apiKey = resolveApiKey(request, definition.provider, formString(form, 'api_key'), definition.id);
+    const apiKey = resolveApiKey(request, definition.provider, definition.id);
 
     let result;
     try {

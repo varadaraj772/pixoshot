@@ -76,7 +76,7 @@ const Settings = () => {
         </div>
         <div>
           <h2 className="text-xl font-bold tracking-tight text-zinc-950">
-            BYOK & Local Storage Settings
+            Settings
           </h2>
           <p className="mt-0.5 text-xs text-zinc-500">
             Configure your own provider API keys and manage browser-local assets.
@@ -96,7 +96,7 @@ const Settings = () => {
             <Key className="h-5 w-5 text-zinc-700" />
           </div>
           <div>
-            <h3 className="text-base font-semibold text-zinc-950">Provider API keys (BYOK)</h3>
+            <h3 className="text-base font-semibold text-zinc-950">Your API keys</h3>
             <p className="text-sm text-zinc-600">
               Use your own Gemini, Black Forest Labs, or OpenAI key. You pay providers directly for usage.
             </p>
@@ -182,9 +182,9 @@ const Settings = () => {
             <ShieldCheck className="h-5 w-5 text-zinc-700" />
           </div>
           <div>
-            <h3 className="text-base font-semibold text-zinc-950">Local-first privacy & storage</h3>
+            <h3 className="text-base font-semibold text-zinc-950">Privacy and storage</h3>
             <p className="text-sm text-zinc-600">
-              Generated images and history are stored locally in your browser&apos;s IndexedDB.
+              Your generated images stay in this browser. They are never uploaded to a Pixoshot server.
             </p>
           </div>
         </div>

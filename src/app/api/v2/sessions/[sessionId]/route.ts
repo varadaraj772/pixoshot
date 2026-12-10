@@ -11,6 +11,6 @@ export async function GET(
     success: true,
     session_id: sessionId,
     storage: 'local-first',
-    message: 'Editing sessions and turn history are persisted locally in the browser (IndexedDB).',
+    message: 'Editing sessions and turn history are saved in this browser, not on the server.',
   });
 }

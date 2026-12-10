@@ -47,7 +47,7 @@ export async function POST(
       }
     }
 
-    const apiKey = resolveApiKey(request, definition.provider, formString(form, 'api_key'), definition.id);
+    const apiKey = resolveApiKey(request, definition.provider, definition.id);
 
     const [file] = formFiles(form, 'image');
     if (!file) throw new HttpError(422, 'image is required');

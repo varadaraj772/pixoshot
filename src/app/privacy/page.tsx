@@ -46,8 +46,8 @@ export default function PrivacyPage() {
           </p>
           <ul className="list-disc space-y-1 pl-5">
             <li>
-              <strong>Local gallery:</strong> Generated images are kept in your browser's
-              local storage on this device. Use the download or ZIP export button to keep
+              <strong>Local gallery:</strong> Generated images are saved in this browser
+              on this device. Use the download or ZIP export button to keep
               a permanent copy. Clearing browser data removes the local gallery.
             </li>
             <li>

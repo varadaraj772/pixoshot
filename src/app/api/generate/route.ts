@@ -81,7 +81,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     }
 
     const { definition, adapter } = lookupModel(formString(form, 'model') || DEFAULT_MODEL_ID);
-    const apiKey = resolveApiKey(request, definition.provider, formString(form, 'api_key'), definition.id);
+    const apiKey = resolveApiKey(request, definition.provider, definition.id);
 
     const quality = formString(form, 'image_quality') || 'high';
     let aspectRatio: string;

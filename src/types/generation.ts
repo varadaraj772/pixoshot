@@ -52,7 +52,6 @@ export interface GenerateImagesOptions {
   infographic_accent?: string;
   thinking_level?: ThinkingLevel;
   grounding?: boolean;
-  api_key?: string;
 }
 
 export interface BatchProgressState {

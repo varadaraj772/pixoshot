@@ -78,8 +78,7 @@ interface GenerationSettingsProps {
   onOptionsChange: (partial: Partial<AdvancedStudioOptions>) => void;
   onGenerate: () => void | Promise<void>;
   isGenerating: boolean;
-  improvePrompt: (prompt: string, apiKey?: string) => Promise<string>;
-  customApiKey?: string;
+  improvePrompt: (prompt: string) => Promise<string>;
   hasSelectedImages: boolean;
   selectedTemplate: string;
   templates?: TemplateItem[];
@@ -101,7 +100,6 @@ const GenerationSettings = ({
   onGenerate,
   isGenerating,
   improvePrompt,
-  customApiKey,
   hasSelectedImages,
   selectedTemplate,
   templates = [],
@@ -199,7 +197,7 @@ const GenerationSettings = ({
     if (!advancedOptions.customPrompt?.trim()) return;
     try {
       setIsImprovingPrompt(true);
-      const improved = await improvePrompt(advancedOptions.customPrompt, customApiKey);
+      const improved = await improvePrompt(advancedOptions.customPrompt);
       onOptionsChange({ customPrompt: improved, useCustomPrompt: true });
     } catch (error) {
       console.error('Failed to improve prompt:', error);

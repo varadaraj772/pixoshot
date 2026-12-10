@@ -55,16 +55,10 @@ function cookieValue(request: Request, name: string): string {
   return '';
 }
 
-/** Key from the request body, else the encrypted BYOK cookie, else an optional server key. */
-export function resolveApiKey(
-  request: Request,
-  provider: ProviderId,
-  bodyKey?: string | null,
-  modelId?: string
-): string {
-  const fromBody = (bodyKey || '').trim();
+/** Key from the encrypted httpOnly BYOK cookie, else an optional server-side key. Never from the request body. */
+export function resolveApiKey(request: Request, provider: ProviderId, modelId?: string): string {
   const fromCookie = decryptByokPayload(cookieValue(request, BYOK_COOKIE_NAME))[provider];
-  const key = fromBody || fromCookie || serverApiKey(provider);
+  const key = fromCookie || serverApiKey(provider);
   if (!key) {
     throw new HttpError(
       401,
