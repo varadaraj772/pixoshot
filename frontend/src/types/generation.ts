@@ -4,6 +4,7 @@ import type {
   ImageModelId,
   ImageQuality,
   ResolutionTier,
+  ThinkingLevel,
 } from './providers';
 
 export interface TemplateItem {
@@ -29,6 +30,9 @@ export interface AdvancedStudioOptions {
   infographicSubheadline: string;
   infographicBullets: string;
   infographicAccent: string;
+  /** Empty string = model default. */
+  thinkingLevel: ThinkingLevel | '';
+  grounding: boolean;
 }
 
 export interface GenerateImagesOptions {
@@ -46,6 +50,8 @@ export interface GenerateImagesOptions {
   infographic_subheadline?: string;
   infographic_bullets?: string;
   infographic_accent?: string;
+  thinking_level?: ThinkingLevel;
+  grounding?: boolean;
   api_key?: string;
 }
 

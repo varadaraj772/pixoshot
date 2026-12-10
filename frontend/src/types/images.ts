@@ -7,6 +7,18 @@ export interface UploadedImageItem {
   size: number;
 }
 
+export interface QaCheck {
+  id: string;
+  label: string;
+  passed: boolean;
+  detail: string;
+}
+
+export interface QaReport {
+  passed: boolean;
+  checks: QaCheck[];
+}
+
 export interface GeneratedImageRecord {
   id: string;
   url: string;
@@ -32,6 +44,8 @@ export interface GeneratedImageRecord {
   source_input_index?: number;
   source_input_name?: string;
   export_name?: string;
+  /** Server-side verification of marketplace presets (size, weight, fill, white border). */
+  qa?: QaReport;
 }
 
 export interface AddImagesResult {

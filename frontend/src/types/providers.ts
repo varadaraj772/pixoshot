@@ -21,6 +21,7 @@ export interface ModelDefinition {
   supports_soft_mask?: boolean;
   supports_layer_decomposition?: boolean;
   supports_svg_layering?: boolean;
+  supports_upscale?: boolean;
   max_mask_resolution?: string | null;
   max_mask_pixels?: number | null;
   status: ModelStatus;
@@ -34,9 +35,17 @@ export type AspectRatio =
   | '2:3'
   | '16:9'
   | '3:2'
-  | '4:3';
+  | '4:3'
+  | '5:4'
+  | '21:9'
+  | '1:4'
+  | '4:1'
+  | '1:8'
+  | '8:1';
 
-export type ResolutionTier = '512' | '1K' | '2K' | '4K';
+export type ResolutionTier = '512' | '1K' | '2K' | '4K' | '8K';
+
+export type ThinkingLevel = 'minimal' | 'medium' | 'high';
 
 export type ImageQuality = 'low' | 'medium' | 'high';
 

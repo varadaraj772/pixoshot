@@ -1,14 +1,19 @@
 import React from 'react';
-import { ZoomIn, ZoomOut, Download, X } from 'lucide-react';
+import { ZoomIn, ZoomOut, Download, X, CheckCircle2, AlertTriangle, Sparkles } from 'lucide-react';
+import type { UpscaleTarget } from '../services/upscaleService';
 import type { GeneratedImageRecord } from '../../types/images';
 
 interface PreviewModalProps {
   image: GeneratedImageRecord | null;
   onClose: () => void;
+  canUpscale?: boolean;
+  isUpscaling?: boolean;
+  onUpscale?: (image: GeneratedImageRecord, target: UpscaleTarget) => void | Promise<void>;
 }
 
-const PreviewModal = ({ image, onClose }: PreviewModalProps) => {
+const PreviewModal = ({ image, onClose, canUpscale, isUpscaling, onUpscale }: PreviewModalProps) => {
   const [zoomLevel, setZoomLevel] = React.useState(1);
+  const [upscaleTarget, setUpscaleTarget] = React.useState<UpscaleTarget>('4K');
 
   if (!image) return null;
 
@@ -61,6 +66,32 @@ const PreviewModal = ({ image, onClose }: PreviewModalProps) => {
 
             <div className="w-px h-6 bg-white/10 mx-1" />
 
+            {canUpscale && onUpscale && (
+              <>
+                <select
+                  value={upscaleTarget}
+                  onChange={(e) => setUpscaleTarget(e.target.value as UpscaleTarget)}
+                  disabled={isUpscaling}
+                  aria-label="Upscale target"
+                  className="bg-white/10 text-white text-xs font-bold rounded-xl px-2 py-2 border border-white/10"
+                >
+                  <option value="2K" className="text-slate-900">2K</option>
+                  <option value="4K" className="text-slate-900">4K</option>
+                  <option value="8K" className="text-slate-900">8K</option>
+                </select>
+                <button
+                  type="button"
+                  disabled={isUpscaling}
+                  onClick={() => void onUpscale(image, upscaleTarget)}
+                  className="px-3 py-2 bg-white/10 text-white rounded-2xl hover:bg-white/20 transition-all border border-white/10 text-xs font-bold flex items-center gap-1.5 disabled:opacity-50"
+                  title="Upscale with Nano Banana 3"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  {isUpscaling ? 'Upscaling…' : 'Upscale'}
+                </button>
+              </>
+            )}
+
             <button
               type="button"
               onClick={() => {
@@ -104,6 +135,23 @@ const PreviewModal = ({ image, onClose }: PreviewModalProps) => {
             />
           </div>
         </div>
+
+        {image.qa && (
+          <div className="mt-4 rounded-2xl bg-white/5 border border-white/10 p-3">
+            <p className={`flex items-center gap-2 text-xs font-black uppercase tracking-widest ${image.qa.passed ? 'text-emerald-300' : 'text-amber-300'}`}>
+              {image.qa.passed ? <CheckCircle2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
+              {image.qa.passed ? 'Marketplace checks passed' : 'Needs review'}
+            </p>
+            <ul className="mt-2 grid gap-1 sm:grid-cols-2 text-[11px] text-white/70">
+              {image.qa.checks.map((check) => (
+                <li key={check.id} className="flex gap-1.5">
+                  <span className={check.passed ? 'text-emerald-300' : 'text-amber-300'}>{check.passed ? '✓' : '✗'}</span>
+                  <span>{check.label}{check.detail ? ` — ${check.detail}` : ''}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4">
           <p className="text-white/40 text-[10px] font-bold uppercase tracking-widest">

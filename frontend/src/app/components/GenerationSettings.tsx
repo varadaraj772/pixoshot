@@ -5,6 +5,7 @@ import {
   Layers,
   Loader2,
   Megaphone,
+  Package,
   Plus,
   Wand2,
   type LucideIcon,
@@ -20,7 +21,9 @@ import type {
   ImageModelId,
   ModelDefinition,
   ResolutionTier,
+  ThinkingLevel,
 } from '../../types/providers';
+import { formatUsd } from '../lib/pricing';
 
 interface MainPresetItem {
   id: GenerationPreset;
@@ -55,6 +58,19 @@ const ASPECT_RATIOS: readonly AspectRatioOption[] = [
   { id: '16:9', name: '16:9 Landscape' },
   { id: '3:2', name: '3:2 Landscape' },
   { id: '4:3', name: '4:3 Standard' },
+  { id: '5:4', name: '5:4 Landscape' },
+  { id: '21:9', name: '21:9 Ultrawide' },
+  { id: '1:4', name: '1:4 Tall banner' },
+  { id: '4:1', name: '4:1 Wide banner' },
+  { id: '1:8', name: '1:8 Extra tall' },
+  { id: '8:1', name: '8:1 Extra wide' },
+];
+
+const THINKING_LEVELS: readonly { id: ThinkingLevel | ''; name: string }[] = [
+  { id: '', name: 'Model default' },
+  { id: 'minimal', name: 'Minimal (fastest)' },
+  { id: 'medium', name: 'Medium' },
+  { id: 'high', name: 'High (best for dense scenes)' },
 ];
 
 interface GenerationSettingsProps {
@@ -71,6 +87,12 @@ interface GenerationSettingsProps {
   models?: ModelDefinition[];
   modelsLoading?: boolean;
   modelsError?: string | null;
+  /** Estimated list-price cost of the current single-preset run, if known. */
+  estimatedCostUsd?: number | null;
+  /** Estimated cost of the full listing pack, and how many images it creates. */
+  packCostUsd?: number | null;
+  packImageCount?: number;
+  onGeneratePack?: () => void | Promise<void>;
 }
 
 const GenerationSettings = ({
@@ -87,9 +109,14 @@ const GenerationSettings = ({
   models = [],
   modelsLoading = false,
   modelsError = null,
+  estimatedCostUsd = null,
+  packCostUsd = null,
+  packImageCount = 0,
+  onGeneratePack,
 }: GenerationSettingsProps) => {
   const [isImprovingPrompt, setIsImprovingPrompt] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [showModelControls, setShowModelControls] = useState(false);
 
   const preset = advancedOptions.preset || 'studio';
   const isDeterministic =
@@ -181,6 +208,7 @@ const GenerationSettings = ({
     }
   };
 
+  const supportsModelControls = Boolean(activeModel?.provider === 'gemini' && activeModel?.supports_multi_turn);
   const activeModelLabel = activeModel?.name || model;
   const activeCount = Number.parseInt(String(advancedOptions.outputCount), 10) || 1;
 
@@ -350,6 +378,66 @@ const GenerationSettings = ({
           </div>
         )}
 
+        {supportsModelControls && (
+          <div className="rounded-lg border border-zinc-200 bg-white">
+            <button
+              type="button"
+              onClick={() => setShowModelControls((prev) => !prev)}
+              className="flex min-h-10 w-full items-center justify-between px-3 py-2 text-left text-sm font-medium text-zinc-800 hover:bg-zinc-50"
+            >
+              <span>
+                Model controls
+                <span className="ml-2 font-mono text-xs text-zinc-500">
+                  {advancedOptions.thinkingLevel || 'default'} thinking{advancedOptions.grounding ? ', search' : ''}
+                </span>
+              </span>
+              <ChevronDown
+                className={`h-4 w-4 shrink-0 text-zinc-500 transition-transform ${
+                  showModelControls ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+            {showModelControls && (
+              <div className="space-y-3 border-t border-zinc-200 p-3">
+                <div>
+                  <label htmlFor="thinking-level" className="mb-1 block text-xs font-semibold text-zinc-600">
+                    Thinking level
+                  </label>
+                  <select
+                    id="thinking-level"
+                    value={advancedOptions.thinkingLevel || ''}
+                    onChange={(event) =>
+                      onOptionsChange({ thinkingLevel: event.target.value as ThinkingLevel | '' })
+                    }
+                    className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900"
+                  >
+                    {THINKING_LEVELS.map((level) => (
+                      <option key={level.id} value={level.id}>{level.name}</option>
+                    ))}
+                  </select>
+                  <p className="mt-1 text-xs text-zinc-500">
+                    Higher thinking plans layout and text better but takes longer.
+                  </p>
+                </div>
+                <label className="flex min-h-10 cursor-pointer items-start gap-3 rounded-lg border border-zinc-200 p-3">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(advancedOptions.grounding)}
+                    onChange={(event) => onOptionsChange({ grounding: event.target.checked })}
+                    className="mt-0.5 h-4 w-4 rounded border-zinc-300"
+                  />
+                  <span>
+                    <span className="block text-sm font-medium text-zinc-900">Google Search grounding</span>
+                    <span className="block text-xs text-zinc-500">
+                      Lets the model look up real-world references for the product or scene.
+                    </span>
+                  </span>
+                </label>
+              </div>
+            )}
+          </div>
+        )}
+
         {!isDeterministic && (
           <div className="rounded-lg border border-zinc-200 bg-white">
             <button
@@ -492,6 +580,11 @@ const GenerationSettings = ({
             {activeModelLabel} • {isDeterministic ? 'Marketplace' : `${advancedOptions.resolution || '1K'} × ${activeCount}`}
           </span>
         </div>
+        {estimatedCostUsd !== null && hasSelectedImages && (
+          <p className="mb-3 text-xs text-zinc-500" title="List price estimate from Google AI Studio; check your provider for exact billing.">
+            Estimated cost <span className="font-mono font-medium text-zinc-700">{formatUsd(estimatedCostUsd)}</span> at list price
+          </p>
+        )}
         <button
           type="button"
           onClick={onGenerate}
@@ -518,6 +611,26 @@ const GenerationSettings = ({
             </>
           )}
         </button>
+        {onGeneratePack && (
+          <button
+            type="button"
+            onClick={onGeneratePack}
+            disabled={!hasSelectedImages || isGenerating}
+            className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-zinc-900 bg-white text-sm font-semibold text-zinc-900 transition hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Package className="h-4 w-4" />
+            <span>
+              Create full listing pack
+              {packImageCount > 0 ? ` (${packImageCount} images` : ''}
+              {packImageCount > 0 && packCostUsd !== null ? `, ~${formatUsd(packCostUsd)})` : packImageCount > 0 ? ')' : ''}
+            </span>
+          </button>
+        )}
+        {onGeneratePack && (
+          <p className="mt-1.5 text-xs text-zinc-500">
+            Amazon Main, Lifestyle, Infographic and Shopify Hero from each photo, ready to export as a ZIP.
+          </p>
+        )}
       </div>
     </div>
   );

@@ -150,6 +150,12 @@ export const useApi = (): UseApiReturn => {
         if (options.infographic_accent) {
           formData.append('infographic_accent', options.infographic_accent);
         }
+        if (options.thinking_level) {
+          formData.append('thinking_level', options.thinking_level);
+        }
+        if (options.grounding) {
+          formData.append('grounding', 'true');
+        }
         if (options.api_key) {
           formData.append('api_key', options.api_key);
         }

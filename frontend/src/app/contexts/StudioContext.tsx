@@ -30,6 +30,8 @@ const defaultAdvancedOptions: AdvancedStudioOptions = {
   infographicSubheadline: '',
   infographicBullets: 'Premium quality, Fast shipping, 100% authentic',
   infographicAccent: '#0f172a',
+  thinkingLevel: '',
+  grounding: false,
 };
 
 export interface StudioContextValue {
