@@ -9,6 +9,7 @@ from .base import (
     ModelDefinition,
     ModelStatus,
     ProviderId,
+    ReferenceImageInput,
 )
 from .registry import (
     DEFAULT_MODEL_ID,
@@ -33,6 +34,7 @@ __all__ = [
     "ModelStatus",
     "ProviderAdapterError",
     "ProviderId",
+    "ReferenceImageInput",
     "get_adapter_for_model",
     "get_adapter_for_provider",
     "get_target_dimensions",

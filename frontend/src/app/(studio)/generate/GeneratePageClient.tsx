@@ -20,6 +20,7 @@ import ImageUploadPanel from '../../components/ImageUploadPanel';
 import GenerationSettings from '../../components/GenerationSettings';
 import ImageGallery from '../../components/ImageGallery';
 import PreviewModal from '../../components/PreviewModal';
+import EditingSessionPanel from '../../components/editor/EditingSessionPanel';
 
 import { useApi } from '../../hooks/useApi';
 import { useAuth } from '../../contexts/AuthContext';
@@ -83,6 +84,7 @@ const GeneratePageClient = () => {
   const [models, setModels] = useState<ModelDefinition[]>([]);
   const [modelsLoading, setModelsLoading] = useState(true);
   const [modelsError, setModelsError] = useState<string | null>(null);
+  const [studioMode, setStudioMode] = useState<'batch' | 'session'>('batch');
   const [selectedInputImages, setSelectedInputImages] = useState<UploadedImageItem[]>([]);
   const [showPreview, setShowPreview] = useState(false);
   const [previewImage, setPreviewImage] = useState<GeneratedImageRecord | null>(null);
@@ -556,6 +558,26 @@ const GeneratePageClient = () => {
                 <span className="font-mono text-xs font-medium text-zinc-500">
                   ({filteredImages.length})
                 </span>
+                <div className="ml-2 inline-flex rounded-lg border border-zinc-200 bg-zinc-50 p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setStudioMode('batch')}
+                    className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                      studioMode === 'batch' ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:text-zinc-950'
+                    }`}
+                  >
+                    Batch
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStudioMode('session')}
+                    className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                      studioMode === 'session' ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:text-zinc-950'
+                    }`}
+                  >
+                    Multi-turn
+                  </button>
+                </div>
               </div>
               {filteredImages.length > 0 && (
                 <button
@@ -637,8 +659,24 @@ const GeneratePageClient = () => {
             </div>
           </div>
 
-          <div className="relative flex-1 overflow-hidden bg-zinc-50">
-            {filteredImages.length === 0 && !isLoading && !batchProgress.isProcessing && !generationError && selectedInputImages.length > 0 ? (
+          <div className="relative flex-1 overflow-y-auto bg-zinc-50">
+            {studioMode === 'session' ? (
+              <div className="mx-auto max-w-4xl p-4 md:p-6">
+                <EditingSessionPanel
+                  activeModel={
+                    models.find(
+                      (m) => m.id === advancedOptions.model || m.api_model_id === advancedOptions.model
+                    ) ?? models[0]
+                  }
+                  settings={{
+                    aspectRatio: advancedOptions.aspectRatio,
+                    resolution: advancedOptions.resolution,
+                    outputMimeType: 'image/png',
+                  }}
+                  initialFile={selectedInputImages[0]?.file ?? null}
+                />
+              </div>
+            ) : filteredImages.length === 0 && !isLoading && !batchProgress.isProcessing && !generationError && selectedInputImages.length > 0 ? (
               <div className="flex h-full flex-col items-center justify-center p-6 text-center">
                 <div className="w-full max-w-lg rounded-xl border border-zinc-200 bg-white p-6">
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">

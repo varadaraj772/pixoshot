@@ -1,5 +1,6 @@
 from fastapi import FastAPI, HTTPException, UploadFile, File, Form, Depends, Header, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from typing import Optional, List, Dict, Union, Any
 from google import genai
@@ -15,6 +16,7 @@ import hmac
 import hashlib
 import re
 import time
+import uuid
 from collections import defaultdict, deque
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
@@ -27,6 +29,7 @@ from adapters import (
     DEFAULT_MODEL_ID,
     GenerationRequest,
     ProviderAdapterError,
+    ReferenceImageInput,
     get_adapter_for_model,
     get_target_dimensions,
     list_public_models,
@@ -318,6 +321,223 @@ async def get_models(include_deprecated: bool = True):
         "success": True,
         "default_model": DEFAULT_MODEL_ID,
         "models": list_public_models(include_deprecated=include_deprecated),
+    }
+
+
+class CreateSessionRequest(BaseModel):
+    model: str = DEFAULT_MODEL_ID
+    title: Optional[str] = None
+
+
+@app.post("/api/v2/sessions")
+async def create_editing_session(payload: CreateSessionRequest):
+    """Validate multi-turn capability and issue a new local-first editing session descriptor."""
+    try:
+        model_def = resolve_model(payload.model)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    if not model_def.supports_multi_turn:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Model '{model_def.id}' ({model_def.provider}) does not support multi-turn editing sessions. "
+                "Select a multi-turn capable model such as 'nano-banana-3'."
+            ),
+        )
+
+    session_id = f"sess_{uuid.uuid4().hex[:16]}"
+    return {
+        "success": True,
+        "session": {
+            "id": session_id,
+            "title": (payload.title or "Untitled Editing Session").strip() or "Untitled Editing Session",
+            "model_id": model_def.id,
+            "provider": model_def.provider,
+            "supports_multi_turn": model_def.supports_multi_turn,
+            "max_reference_images": model_def.max_reference_images,
+            "status": "active",
+            "created_at": datetime.now().isoformat(),
+        },
+    }
+
+
+@app.get("/api/v2/sessions/{session_id}")
+async def get_editing_session(session_id: str):
+    """Report local-first session persistence status."""
+    return {
+        "success": True,
+        "session_id": session_id,
+        "storage": "local-first",
+        "message": "Editing sessions and turn history are persisted locally in the browser (IndexedDB).",
+    }
+
+
+@app.post("/api/v2/sessions/{session_id}/turns")
+async def execute_session_turn(
+    session_id: str,
+    request: Request,
+    prompt: str = Form(...),
+    model: str = Form(DEFAULT_MODEL_ID),
+    previous_interaction_id: Optional[str] = Form(None),
+    aspect_ratio: str = Form("1:1"),
+    resolution: str = Form("1K"),
+    output_mime_type: str = Form("image/png"),
+    image: Optional[UploadFile] = File(None),
+    references: Optional[Union[List[UploadFile], UploadFile]] = File(None),
+    api_key: Optional[str] = Form(None),
+):
+    """Execute a single multi-turn editing turn using the configured provider adapter."""
+    clean_prompt = (prompt or "").strip()
+    if not clean_prompt:
+        raise HTTPException(status_code=400, detail="Instruction prompt is required.")
+
+    try:
+        model_def, adapter = get_adapter_for_model(model)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    if not model_def.supports_multi_turn:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Model '{model_def.id}' ({model_def.provider}) does not support multi-turn editing sessions."
+            ),
+        )
+
+    normalized_ratio = normalize_aspect_ratio(aspect_ratio)
+    if normalized_ratio not in set(model_def.supported_aspect_ratios):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Aspect ratio '{aspect_ratio}' is not supported for model '{model_def.id}'.",
+        )
+
+    normalized_res = str(resolution or "1K").strip().upper()
+    if normalized_res not in set(model_def.supported_resolutions):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Resolution '{resolution}' is not supported for model '{model_def.id}'.",
+        )
+
+    user_api_key = (api_key or "").strip() or _byok_key_from_cookie(request, model_def.provider)
+    server_api_key = get_server_api_key(model_def.provider) if ALLOW_SERVER_FALLBACK_KEYS else None
+    final_api_key = user_api_key or server_api_key
+    if not final_api_key:
+        raise HTTPException(
+            status_code=401,
+            detail=f"API key is required for provider '{model_def.provider}' (model '{model_def.id}'). Add your API key in Settings.",
+        )
+
+    async def _read_upload(upload: UploadFile) -> ReferenceImageInput:
+        if not (upload.content_type or "").startswith("image/"):
+            raise HTTPException(status_code=400, detail="All uploaded reference files must be images.")
+        data = await upload.read()
+        if len(data) > MAX_UPLOAD_BYTES:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Each image must be smaller than {MAX_UPLOAD_BYTES // (1024 * 1024)}MB.",
+            )
+        return ReferenceImageInput(
+            data=data,
+            mime_type=upload.content_type or "image/jpeg",
+            name=upload.filename,
+        )
+
+    primary_bytes: Optional[bytes] = None
+    primary_mime = "image/jpeg"
+    if image is not None:
+        primary_item = await _read_upload(image)
+        primary_bytes = primary_item.data
+        primary_mime = primary_item.mime_type
+
+    ref_uploads: List[UploadFile] = []
+    if isinstance(references, list):
+        ref_uploads = [item for item in references if item is not None]
+    elif references is not None:
+        ref_uploads = [references]
+
+    ref_inputs: List[ReferenceImageInput] = []
+    for ref_file in ref_uploads:
+        ref_inputs.append(await _read_upload(ref_file))
+
+    total_refs = (1 if primary_bytes else 0) + len(ref_inputs)
+    if model_def.max_reference_images is not None and total_refs > model_def.max_reference_images:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Model '{model_def.id}' allows at most {model_def.max_reference_images} reference images, "
+                f"received {total_refs}."
+            ),
+        )
+
+    if not previous_interaction_id and total_refs == 0:
+        raise HTTPException(
+            status_code=400,
+            detail="Provide at least one image or a previous_interaction_id to continue a session.",
+        )
+
+    try:
+        result = await adapter.generate(
+            GenerationRequest(
+                model=model_def,
+                api_key=final_api_key,
+                prompt=clean_prompt,
+                image_bytes=primary_bytes,
+                mime_type=primary_mime,
+                reference_images=ref_inputs,
+                previous_interaction_id=(previous_interaction_id or "").strip() or None,
+                multi_turn=True,
+                aspect_ratio=normalized_ratio,
+                resolution=normalized_res,
+                output_mime_type=output_mime_type,
+            )
+        )
+    except ProviderAdapterError as exc:
+        if exc.interaction_expired:
+            return JSONResponse(
+                status_code=410,
+                content={
+                    "success": False,
+                    "code": "INTERACTION_EXPIRED",
+                    "detail": str(exc),
+                },
+            )
+        raise HTTPException(status_code=exc.status_code, detail=str(exc))
+
+    serialized_assets = []
+    for idx, asset in enumerate(result.assets):
+        width: Optional[int] = None
+        height: Optional[int] = None
+        try:
+            with Image.open(io.BytesIO(asset.data)) as parsed_img:
+                width, height = parsed_img.size
+        except Exception:
+            pass
+        serialized_assets.append(
+            {
+                "id": f"asset_{uuid.uuid4().hex[:12]}_{idx}",
+                "url": f"data:{asset.mime_type};base64,{base64.b64encode(asset.data).decode('utf-8')}",
+                "mime_type": asset.mime_type,
+                "width": width,
+                "height": height,
+            }
+        )
+
+    return {
+        "success": True,
+        "session_id": session_id,
+        "interaction_id": result.interaction_id,
+        "model_id": result.model_id,
+        "provider": result.provider,
+        "output_text": result.output_text,
+        "assets": serialized_assets,
+        "turn": {
+            "prompt": clean_prompt,
+            "aspect_ratio": normalized_ratio,
+            "resolution": normalized_res,
+            "reference_count": total_refs,
+            "timestamp": datetime.now().isoformat(),
+        },
     }
 
 @app.get("/templates")

@@ -21,11 +21,13 @@ class ProviderAdapterError(RuntimeError):
         provider: str,
         status_code: int = 502,
         retryable: bool = False,
+        interaction_expired: bool = False,
     ) -> None:
         super().__init__(message)
         self.provider = provider
         self.status_code = status_code
         self.retryable = retryable
+        self.interaction_expired = interaction_expired
 
 
 class ModelDefinition(BaseModel):
@@ -47,14 +49,25 @@ class ModelDefinition(BaseModel):
     dimensions_by_resolution: Dict[str, Dict[str, List[int]]] = Field(default_factory=dict)
 
 
+class ReferenceImageInput(BaseModel):
+    """Additional reference image input for multi-reference generation."""
+
+    data: bytes
+    mime_type: str = "image/jpeg"
+    name: Optional[str] = None
+
+
 class GenerationRequest(BaseModel):
     """Provider-independent image generation/editing request."""
 
     model: ModelDefinition
     api_key: str
     prompt: str
-    image_bytes: bytes
+    image_bytes: Optional[bytes] = None
     mime_type: str = "image/jpeg"
+    reference_images: List[ReferenceImageInput] = Field(default_factory=list)
+    previous_interaction_id: Optional[str] = None
+    multi_turn: bool = False
     aspect_ratio: str = "1:1"
     resolution: str = "1K"
     quality: str = "high"
@@ -75,6 +88,8 @@ class GenerationResult(BaseModel):
     provider: ProviderId
     model_id: str
     api_model_id: str
+    interaction_id: Optional[str] = None
+    output_text: Optional[str] = None
 
 
 class ModelAdapter(ABC):

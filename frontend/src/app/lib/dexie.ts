@@ -1,13 +1,28 @@
 import Dexie, { type Table } from 'dexie';
 import type { AddImagesResult, GeneratedImageRecord } from '../../types/images';
+import type { ProductIdentityProfile, ProfileImageRecord } from '../../types/productProfiles';
+import type { EditingSession, EditingTurn, SessionImage } from '../../types/sessions';
 
 export class PixoshotDatabase extends Dexie {
   images!: Table<GeneratedImageRecord, string>;
+  editingSessions!: Table<EditingSession, string>;
+  editingTurns!: Table<EditingTurn, string>;
+  sessionImages!: Table<SessionImage, string>;
+  productProfiles!: Table<ProductIdentityProfile, string>;
+  profileImages!: Table<ProfileImageRecord, string>;
 
   constructor() {
     super('PixoshotDB');
     this.version(1).stores({
       images: 'id, createdAt',
+    });
+    this.version(2).stores({
+      images: 'id, createdAt',
+      editingSessions: 'id, updatedAt, status',
+      editingTurns: 'id, sessionId, sequenceNumber',
+      sessionImages: 'id, sessionId, turnId, createdAt',
+      productProfiles: 'id, updatedAt',
+      profileImages: 'id, profileId, order',
     });
   }
 }
@@ -83,4 +98,9 @@ export const clearAllImages = async (): Promise<void> => {
   } catch (error) {
     console.error('Error clearing images:', error);
   }
+};
+
+export const dataUrlToBlob = async (dataUrl: string): Promise<Blob> => {
+  const response = await fetch(dataUrl);
+  return response.blob();
 };
