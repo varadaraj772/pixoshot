@@ -13,7 +13,7 @@ import {
   Loader2,
   Pencil,
   Redo2,
-  Sparkles,
+  PenTool,
   Type,
   Undo2,
 } from 'lucide-react';
@@ -348,7 +348,7 @@ const SvgLayerEditor = ({
               </>
             ) : (
               <>
-                <Sparkles className="h-3.5 w-3.5" /> Generate Editable SVG
+                <PenTool className="h-3.5 w-3.5" /> Generate Editable SVG
               </>
             )}
           </button>

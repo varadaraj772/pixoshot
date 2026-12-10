@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Download, Layers, Loader2, Sparkles } from 'lucide-react';
+import { Download, Layers, Loader2, Scissors } from 'lucide-react';
 import LayerCanvas from './LayerCanvas';
 import LayerPanel from './LayerPanel';
 import LayerPropertiesPanel from './LayerPropertiesPanel';
@@ -247,7 +247,7 @@ const LayerDecompositionPanel = ({
               </>
             ) : (
               <>
-                <Sparkles className="h-3.5 w-3.5" /> Decompose Layers
+                <Scissors className="h-3.5 w-3.5" /> Decompose Layers
               </>
             )}
           </button>
