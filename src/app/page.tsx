@@ -4,10 +4,7 @@ import {
   ArrowRight,
   CheckCircle2,
   Download,
-  Image as ImageIcon,
   Key,
-  Layers,
-  PackageCheck,
   Search,
   ShieldCheck,
   Sparkles,
@@ -29,70 +26,39 @@ export const metadata: Metadata = {
   alternates: { canonical: '/' },
 };
 
-const marketplaceSpecs = [
-  {
-    preset: 'Amazon Main',
-    logo: '/brands/amazon.svg',
-    dimensions: '2000 x 2000 px',
-    ratio: '1:1 Square',
-    background: 'Pure white RGB(255,255,255)',
-    framing: '~85% product fill, zoom ready',
-  },
-  {
-    preset: 'Shopify Hero',
-    logo: '/brands/shopify.svg',
-    dimensions: '2048 x 2048 px',
-    ratio: '1:1 Square',
-    background: 'Soft neutral studio backdrop',
-    framing: '~75-80% fill, fast JPEG (<1.5 MB)',
-  },
+const steps = [
+  { n: '1', title: 'Upload a product photo', desc: 'A plain phone photo is enough. Add several to process a whole catalog.' },
+  { n: '2', title: 'Click “Create listing pack”', desc: 'Pixoshot generates four images per photo with your own AI key.' },
+  { n: '3', title: 'Download the ZIP', desc: 'Files are named per platform and grouped per product, ready to upload.' },
+];
+
+const outputs = [
+  { title: 'Amazon Main', spec: '2000×2000, pure white', logo: '/brands/amazon.svg' },
+  { title: 'Lifestyle', spec: 'Product in a real scene', logo: null },
+  { title: 'Infographic', spec: 'Headline and callouts', logo: null },
+  { title: 'Shopify Hero', spec: '2048×2048 studio shot', logo: '/brands/shopify.svg' },
 ];
 
 const features = [
   {
-    icon: PackageCheck,
-    title: 'One-click listing pack',
-    desc: 'Amazon Main, Lifestyle, Infographic and Shopify Hero for every product photo, with a cost estimate before you run it and one ZIP folder per SKU.',
-  },
-  {
     icon: ShieldCheck,
-    title: 'Verified against marketplace specs',
-    desc: 'Every Amazon Main and Shopify Hero is audited after generation: exact dimensions, file size, product fill and pure-white borders, with pass or fail per check.',
+    title: 'Checked against marketplace specs',
+    desc: 'Amazon Main and Shopify Hero are audited after generation: dimensions, file size, product fill and pure-white borders.',
   },
   {
     icon: Sparkles,
     title: 'Nano Banana 3 controls',
-    desc: 'Thinking level, Google Search grounding, up to 14 reference images, 14 aspect ratios, and native 2K, 4K or 8K upscaling.',
-  },
-  {
-    icon: ImageIcon,
-    title: 'Amazon white-background main image',
-    desc: 'Outputs 2000x2000 JPEG on pure white RGB(255,255,255) with centered framing for Amazon Seller Central zoom.',
-  },
-  {
-    icon: Layers,
-    title: 'Shopify 2048x2048 product shots',
-    desc: 'Consistent 1:1 square studio photography compressed for fast storefront Core Web Vitals and collection grids.',
-  },
-  {
-    icon: ImageIcon,
-    title: 'Lifestyle scenes and infographics',
-    desc: 'Generate in-context lifestyle scenes or structured product infographics with headline and feature bullets.',
-  },
-  {
-    icon: Download,
-    title: 'Batch ZIP export for SKUs',
-    desc: 'Download platform-named files (_amazon_main.jpg, _shopify_hero.jpg) with a ready-to-upload checklist.',
+    desc: 'Thinking level, Google Search grounding, 14 aspect ratios and 2K, 4K or 8K upscaling for when you want more control.',
   },
   {
     icon: Key,
-    title: 'Multi-model AI studio and BYOK',
-    desc: 'Run Nano Banana 3, Gemini image models, FLUX.2 Pro, or GPT Image 1 with your own API key.',
+    title: 'Free, open source, bring your own key',
+    desc: 'You pay only your AI provider. Works with Nano Banana 3, Gemini, FLUX.2 Pro and GPT Image 1.',
   },
   {
-    icon: ShieldCheck,
-    title: 'Browser-local privacy',
-    desc: 'Your generated product images stay in your browser until exported. Zero third-party cloud drive sync.',
+    icon: Download,
+    title: 'Private by default',
+    desc: 'No account. Images stay in your browser until you export them.',
   },
 ];
 
@@ -145,7 +111,7 @@ export default function Home() {
               One photo in. A verified Amazon and Shopify listing pack out.
             </h1>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-zinc-600">
-              A free, open-source Nano Banana 3 studio. Upload a phone photo and create the Amazon main image, lifestyle shot, infographic and Shopify hero in one click, each audited against marketplace specs and exportable as a ZIP.
+              Upload a phone photo, click once, and get your Amazon main image, lifestyle shot, infographic and Shopify hero.
             </p>
 
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -184,44 +150,31 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Marketplace Spec Table */}
+      {/* How it works */}
       <section className="border-y border-zinc-200 bg-white">
         <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-          <h2 className="text-2xl font-bold tracking-tight text-zinc-950 sm:text-3xl">
-            Built to marketplace image specifications
-          </h2>
-          <p className="mt-2 text-sm text-zinc-600">
-            Deterministic post-processing enforces exact output dimensions, aspect ratios, and file weights.
-          </p>
+          <h2 className="text-2xl font-bold tracking-tight text-zinc-950 sm:text-3xl">How it works</h2>
+          <ol className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+            {steps.map((step) => (
+              <li key={step.n} className="rounded-xl border border-zinc-200 bg-zinc-50 p-6">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-900 text-sm font-bold text-white">{step.n}</span>
+                <h3 className="mt-4 text-base font-semibold text-zinc-950">{step.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-zinc-600">{step.desc}</p>
+              </li>
+            ))}
+          </ol>
 
-          <div className="mt-6 overflow-x-auto rounded-xl border border-zinc-200">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead className="border-b border-zinc-200 bg-zinc-50 text-zinc-700">
-                <tr>
-                  <th className="p-4 font-semibold">Preset</th>
-                  <th className="p-4 font-semibold">Resolution</th>
-                  <th className="p-4 font-semibold">Aspect Ratio</th>
-                  <th className="p-4 font-semibold">Background</th>
-                  <th className="p-4 font-semibold">Optimization</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-200 bg-white">
-                {marketplaceSpecs.map((row) => (
-                  <tr key={row.preset}>
-                    <td className="p-4 font-semibold text-zinc-950">
-                      <span className="inline-flex items-center gap-2">
-                        <img src={row.logo} alt={row.preset} className="h-4 w-4 object-contain" />
-                        {row.preset}
-                      </span>
-                    </td>
-                    <td className="p-4 font-mono text-zinc-800">{row.dimensions}</td>
-                    <td className="p-4 font-mono text-zinc-800">{row.ratio}</td>
-                    <td className="p-4 text-zinc-700">{row.background}</td>
-                    <td className="p-4 text-zinc-700">{row.framing}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <h3 className="mt-10 text-lg font-bold text-zinc-950">Every photo becomes four listing images</h3>
+          <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {outputs.map((item) => (
+              <div key={item.title} className="rounded-xl border border-zinc-200 bg-white p-5">
+                <p className="flex items-center gap-2 text-sm font-semibold text-zinc-950">
+                  {item.logo && <img src={item.logo} alt="" className="h-4 w-4 object-contain" />}
+                  {item.title}
+                </p>
+                <p className="mt-1 text-sm text-zinc-600">{item.spec}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -229,9 +182,9 @@ export default function Home() {
       {/* Features Grid */}
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <h2 className="text-2xl font-bold tracking-tight text-zinc-950 sm:text-3xl">
-          Everything required for catalog photography
+          Why sellers use it
         </h2>
-        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {features.map(({ icon: Icon, title, desc }) => (
             <div key={title} className="flex h-full flex-col rounded-xl border border-zinc-200 bg-white p-6">
               <Icon className="h-5 w-5 text-zinc-700" />

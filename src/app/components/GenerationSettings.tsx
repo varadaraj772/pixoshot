@@ -211,10 +211,64 @@ const GenerationSettings = ({
   const supportsModelControls = Boolean(activeModel?.provider === 'gemini' && activeModel?.supports_multi_turn);
   const activeModelLabel = activeModel?.name || model;
   const activeCount = Number.parseInt(String(advancedOptions.outputCount), 10) || 1;
+  const [mode, setMode] = React.useState<'pack' | 'single'>(onGeneratePack ? 'pack' : 'single');
+  const isPackMode = Boolean(onGeneratePack) && mode === 'pack';
 
   return (
     <div className="flex h-full flex-col">
       <div className="flex-1 space-y-4 overflow-y-auto p-4">
+        {onGeneratePack && (
+          <div className="grid grid-cols-2 gap-1 rounded-lg bg-zinc-100 p-1" role="tablist" aria-label="Generation mode">
+            {([
+              ['pack', 'Listing pack'],
+              ['single', 'Single image'],
+            ] as const).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={mode === id}
+                onClick={() => setMode(id)}
+                className={`min-h-9 rounded-md text-sm font-semibold transition ${
+                  mode === id ? 'bg-white text-zinc-950 shadow-sm' : 'text-zinc-600 hover:text-zinc-900'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {isPackMode && (
+          <div className="space-y-4">
+            <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-4">
+              <p className="text-sm font-semibold text-zinc-950">Each photo becomes 4 listing images</p>
+              <ul className="mt-2 space-y-1.5 text-sm text-zinc-600">
+                <li>1. Amazon Main — pure white, 2000×2000</li>
+                <li>2. Lifestyle — product in a real scene</li>
+                <li>3. Infographic — headline and callouts</li>
+                <li>4. Shopify Hero — 2048×2048 studio shot</li>
+              </ul>
+              <p className="mt-3 text-xs text-zinc-500">
+                Amazon Main and Shopify Hero are checked against the marketplace spec after generation.
+              </p>
+            </div>
+            <div>
+              <label htmlFor="pack-product-name" className="mb-1.5 block text-sm font-semibold text-zinc-950">
+                Product name <span className="font-normal text-zinc-500">(optional, used on the infographic)</span>
+              </label>
+              <input
+                id="pack-product-name"
+                value={advancedOptions.infographicHeadline || ''}
+                onChange={(event) => onOptionsChange({ infographicHeadline: event.target.value })}
+                placeholder="e.g. Hydrating Face Serum"
+                className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 outline-none focus:border-zinc-400"
+              />
+            </div>
+          </div>
+        )}
+
+        {!isPackMode && (<>
         <div className="space-y-3">
           <div>
             <label className="mb-2 block text-sm font-semibold text-zinc-950">
@@ -571,20 +625,25 @@ const GenerationSettings = ({
             )}
           </div>
         )}
+        </>)}
       </div>
 
       <div className="border-t border-zinc-200 bg-white p-4">
+        {isPackMode && !hasSelectedImages && (
+          <p className="mb-3 text-xs text-zinc-500">Upload a product photo to start.</p>
+        )}
         <div className="mb-3 flex items-center justify-between text-xs text-zinc-500">
-          <span>BYOK Mode</span>
+          <span>Model</span>
           <span className="font-mono font-medium text-zinc-700">
-            {activeModelLabel} • {isDeterministic ? 'Marketplace' : `${advancedOptions.resolution || '1K'} × ${activeCount}`}
+            {activeModelLabel}{isPackMode || isDeterministic ? '' : ` • ${advancedOptions.resolution || '1K'} × ${activeCount}`}
           </span>
         </div>
-        {estimatedCostUsd !== null && hasSelectedImages && (
+        {!isPackMode && estimatedCostUsd !== null && hasSelectedImages && (
           <p className="mb-3 text-xs text-zinc-500" title="List price estimate from Google AI Studio; check your provider for exact billing.">
             Estimated cost <span className="font-mono font-medium text-zinc-700">{formatUsd(estimatedCostUsd)}</span> at list price
           </p>
         )}
+        {!isPackMode && (
         <button
           type="button"
           onClick={onGenerate}
@@ -611,25 +670,21 @@ const GenerationSettings = ({
             </>
           )}
         </button>
-        {onGeneratePack && (
+        )}
+        {isPackMode && (
           <button
             type="button"
             onClick={onGeneratePack}
             disabled={!hasSelectedImages || isGenerating}
-            className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-zinc-900 bg-white text-sm font-semibold text-zinc-900 transition hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Package className="h-4 w-4" />
             <span>
-              Create full listing pack
+              Create listing pack
               {packImageCount > 0 ? ` (${packImageCount} images` : ''}
               {packImageCount > 0 && packCostUsd !== null ? `, ~${formatUsd(packCostUsd)})` : packImageCount > 0 ? ')' : ''}
             </span>
           </button>
-        )}
-        {onGeneratePack && (
-          <p className="mt-1.5 text-xs text-zinc-500">
-            Amazon Main, Lifestyle, Infographic and Shopify Hero from each photo, ready to export as a ZIP.
-          </p>
         )}
       </div>
     </div>

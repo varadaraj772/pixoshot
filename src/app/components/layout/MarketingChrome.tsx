@@ -9,23 +9,15 @@ export function MarketingHeader() {
         </Link>
         <nav className="hidden items-center gap-6 text-sm font-medium text-zinc-600 md:flex" aria-label="Primary">
           <Link href="/generate" className="hover:text-zinc-950">Studio</Link>
-          <Link href="/tools/amazon-image-checker" className="hover:text-zinc-950">Amazon Checker</Link>
-          <Link href="/tools/shopify-image-checker" className="hover:text-zinc-950">Shopify Checker</Link>
+          <Link href="/tools/amazon-image-checker" className="hover:text-zinc-950">Free image checker</Link>
           <Link href="/guides" className="hover:text-zinc-950">Guides</Link>
-          <Link href="/settings" className="hover:text-zinc-950">API Keys</Link>
         </nav>
         <div className="flex items-center gap-2">
-          <Link
-            href="/tools/amazon-image-checker"
-            className="hidden min-h-10 items-center rounded-lg border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-700 hover:bg-zinc-50 sm:inline-flex"
-          >
-            Check image
-          </Link>
           <Link
             href="/generate"
             className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700"
           >
-            Open Studio
+            Open studio
           </Link>
         </div>
       </div>

@@ -120,8 +120,8 @@ const ImageGallery = ({
           </div>
           <h3 className="text-lg font-bold text-slate-900">No images yet</h3>
           <p className="mt-2 text-sm leading-relaxed text-slate-500">
-            Upload a product photo, choose a marketplace preset, and generate your
-            first listing-ready set.
+            Upload a product photo on the left, then click “Create listing pack”.
+            Your images will appear here.
           </p>
         </div>
       </div>
