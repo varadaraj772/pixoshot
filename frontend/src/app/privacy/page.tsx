@@ -35,8 +35,7 @@ export default function PrivacyPage() {
           <p>We may collect the following:</p>
           <ul className="list-disc space-y-1 pl-5">
             <li>Account details such as name, email, and profile image from sign-in providers.</li>
-            <li>Generation metadata (template, model, resolution, credits used, timestamps).</li>
-            <li>Billing records needed to process credit purchases and comply with tax law.</li>
+            <li>Generation metadata (template, model, resolution, timestamps).</li>
           </ul>
 
           <h2 className="text-lg font-semibold">Image Handling</h2>
@@ -67,14 +66,14 @@ export default function PrivacyPage() {
           <h2 className="text-lg font-semibold">Data Sharing</h2>
           <p>
             We do not sell personal data. We use trusted infrastructure providers to run
-            the service, process payments, and deliver requests on our behalf. AI image
+            the service and deliver requests on our behalf. AI image
             generation is performed by the model provider you select or by the service
             provider configured for your request.
           </p>
 
           <h2 className="text-lg font-semibold">Data Retention and Deletion</h2>
           <p>
-            We retain account and billing records for as long as required to provide the
+            We retain account records for as long as required to provide the
             service or comply with legal obligations. You can clear your local gallery from
             Settings and remove your API key at any time. To request deletion of your
             account, contact us using the address below.

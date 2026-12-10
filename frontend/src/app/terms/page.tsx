@@ -49,18 +49,6 @@ export default function TermsPage() {
             other platform. Do not use generated images to misrepresent a product.
           </p>
 
-          <h2 className="text-lg font-semibold">Pricing and Credits</h2>
-          <p>
-            Credit purchases are non-refundable to the maximum extent permitted by law, except
-            where a refund is required by applicable law or the payment provider's mandatory
-            dispute process.
-          </p>
-          <ul className="list-disc space-y-1 pl-5">
-            <li>Credit packs are sold as digital usage credits and are consumed when generation runs.</li>
-            <li>Fees, taxes, and payment processor charges may be deducted from receipts.</li>
-            <li>Bonus credits, promotions, and discounts may change or end at any time.</li>
-          </ul>
-
           <h2 className="text-lg font-semibold">Image Output and Resolution</h2>
           <p>
             Output image dimensions are based on model presets, aspect ratio, and resolution

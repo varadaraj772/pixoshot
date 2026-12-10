@@ -1,12 +1,6 @@
 import { getApiBaseUrl } from '../lib/config';
-import type {
-  GenerateApiResponse,
-  LegalConsentApiResponse,
-  SimpleSuccessResponse,
-  UserProfileApiResponse,
-} from '../../types/api';
-import type { UserCreatePayload } from '../../types/auth';
-import type { GenerateImagesOptions, TemplateItem, UserTemplateInput } from '../../types/generation';
+import type { GenerateApiResponse } from '../../types/api';
+import type { GenerateImagesOptions, TemplateItem } from '../../types/generation';
 import type { GeneratedImageRecord } from '../../types/images';
 
 class ApiService {
@@ -20,108 +14,8 @@ class ApiService {
     return { 'Content-Type': 'application/json' };
   }
 
-  async createUser(userData: UserCreatePayload): Promise<UserProfileApiResponse> {
-    const response = await fetch(`${this.baseURL}/api/user/create`, {
-      method: 'POST',
-      headers: this.getAuthHeaders(),
-      body: JSON.stringify(userData),
-    });
-    return (await response.json()) as UserProfileApiResponse;
-  }
-
-  async getUserProfile(): Promise<UserProfileApiResponse> {
-    const response = await fetch(`${this.baseURL}/api/user/profile`, {
-      headers: this.getAuthHeaders(),
-    });
-    return (await response.json()) as UserProfileApiResponse;
-  }
-
-  async recordLegalConsent(
-    version: string,
-    documents: string[] = []
-  ): Promise<LegalConsentApiResponse> {
-    const response = await fetch(`${this.baseURL}/api/legal/consent`, {
-      method: 'POST',
-      headers: this.getAuthHeaders(),
-      body: JSON.stringify({ version, documents }),
-    });
-    return (await response.json()) as LegalConsentApiResponse;
-  }
-
-  async getLegalConsent(): Promise<LegalConsentApiResponse> {
-    const response = await fetch(`${this.baseURL}/api/legal/consent`, {
-      headers: this.getAuthHeaders(),
-    });
-    return (await response.json()) as LegalConsentApiResponse;
-  }
-
-  async saveImage(imageData: {
-    url: string;
-    template: string;
-    aspectRatio: string;
-    quality: string;
-    model?: string;
-    isFavorite?: boolean;
-    originalImageName: string;
-  }): Promise<SimpleSuccessResponse> {
-    const response = await fetch(`${this.baseURL}/api/images/save`, {
-      method: 'POST',
-      headers: this.getAuthHeaders(),
-      body: JSON.stringify(imageData),
-    });
-    return (await response.json()) as SimpleSuccessResponse;
-  }
-
-  async getUserImages(): Promise<{ success: boolean; images?: GeneratedImageRecord[] }> {
-    const response = await fetch(`${this.baseURL}/api/images`, {
-      headers: this.getAuthHeaders(),
-    });
-    return (await response.json()) as { success: boolean; images?: GeneratedImageRecord[] };
-  }
-
-  async updateImageFavorite(imageId: string, isFavorite: boolean): Promise<SimpleSuccessResponse> {
-    const response = await fetch(
-      `${this.baseURL}/api/images/${imageId}/favorite?is_favorite=${String(isFavorite)}`,
-      {
-        method: 'PUT',
-        headers: this.getAuthHeaders(),
-      }
-    );
-    return (await response.json()) as SimpleSuccessResponse;
-  }
-
-  async deleteImage(imageId: string): Promise<SimpleSuccessResponse> {
-    const response = await fetch(`${this.baseURL}/api/images/${imageId}`, {
-      method: 'DELETE',
-      headers: this.getAuthHeaders(),
-    });
-    return (await response.json()) as SimpleSuccessResponse;
-  }
-
-  async saveGeneration(generationData: {
-    template: string;
-    imageCount: number;
-    originalImage: string;
-    model?: string;
-    imageIds: string[];
-  }): Promise<SimpleSuccessResponse> {
-    const response = await fetch(`${this.baseURL}/api/generations/save`, {
-      method: 'POST',
-      headers: this.getAuthHeaders(),
-      body: JSON.stringify(generationData),
-    });
-    return (await response.json()) as SimpleSuccessResponse;
-  }
-
-  async getUserGenerations(): Promise<SimpleSuccessResponse> {
-    const response = await fetch(`${this.baseURL}/api/generations`, {
-      headers: this.getAuthHeaders(),
-    });
-    return (await response.json()) as SimpleSuccessResponse;
-  }
-
   async fetchTemplates(): Promise<TemplateItem[]> {
-    const response = await fetch(`${this.baseURL}/templates`);
+    const response = await fetch(`${this.baseURL}/api/templates`);
     return (await response.json()) as TemplateItem[];
   }
 
@@ -173,7 +67,7 @@ class ApiService {
       formData.append('api_key', options.api_key);
     }
 
-    const response = await fetch(`${this.baseURL}/generate`, {
+    const response = await fetch(`${this.baseURL}/api/generate`, {
       method: 'POST',
       body: formData,
     });
@@ -195,42 +89,6 @@ class ApiService {
     }
 
     return data.images || [];
-  }
-
-  async updateUserName(name: string): Promise<SimpleSuccessResponse> {
-    const response = await fetch(`${this.baseURL}/api/user/update-name`, {
-      method: 'PUT',
-      headers: this.getAuthHeaders(),
-      body: JSON.stringify({ name }),
-    });
-    return (await response.json()) as SimpleSuccessResponse;
-  }
-
-  async getUserTemplates(): Promise<TemplateItem[]> {
-    const response = await fetch(`${this.baseURL}/user-templates`, {
-      headers: this.getAuthHeaders(),
-    });
-    if (!response.ok) throw new Error('Failed to fetch user templates');
-    return (await response.json()) as TemplateItem[];
-  }
-
-  async saveUserTemplate(data: UserTemplateInput): Promise<TemplateItem> {
-    const response = await fetch(`${this.baseURL}/user-templates`, {
-      method: 'POST',
-      headers: this.getAuthHeaders(),
-      body: JSON.stringify(data),
-    });
-    if (!response.ok) throw new Error('Failed to save user template');
-    return (await response.json()) as TemplateItem;
-  }
-
-  async deleteUserTemplate(templateId: string): Promise<SimpleSuccessResponse> {
-    const response = await fetch(`${this.baseURL}/user-templates/${templateId}`, {
-      method: 'DELETE',
-      headers: this.getAuthHeaders(),
-    });
-    if (!response.ok) throw new Error('Failed to delete user template');
-    return (await response.json()) as SimpleSuccessResponse;
   }
 }
 

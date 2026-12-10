@@ -10,16 +10,12 @@ Thumbs.db
 *.key
 *secret*.json
 *service_key*.json
-oauth_state.json
-
-# Python / Backend
-backend/venv/
-backend/.venv/
-backend/__pycache__/
-*.py[cod]
 
 # Node / Next.js / Frontend
 frontend/node_modules/
 frontend/.next/
 frontend/out/
 npm-debug.log*
+
+# Leftover local files from the removed Python backend
+backend/

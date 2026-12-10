@@ -1,0 +1,240 @@
+/** Authoritative model registry and adapter resolver. */
+import { BFLAdapter } from './bfl';
+import { GeminiAdapter } from './gemini';
+import { OpenAIAdapter } from './openai';
+import type {
+  ModelAdapter,
+  ModelDefinition,
+  ProviderId,
+  PublicModelDefinition,
+} from './types';
+
+type Dims = Record<string, Record<string, number[]>>;
+
+const GEMINI_STANDARD_RATIOS = ['1:1', '4:5', '9:16', '3:4', '2:3', '16:9', '3:2', '4:3'];
+
+const GEMINI_FLASH_DIMENSIONS: Dims = {
+  '512': {
+    '1:1': [512, 512],
+    '2:3': [424, 632],
+    '3:2': [632, 424],
+    '3:4': [448, 600],
+    '4:3': [600, 448],
+    '4:5': [464, 576],
+    '9:16': [384, 688],
+    '16:9': [688, 384],
+  },
+  '1K': {
+    '1:1': [1024, 1024],
+    '2:3': [848, 1264],
+    '3:2': [1264, 848],
+    '3:4': [896, 1200],
+    '4:3': [1200, 896],
+    '4:5': [928, 1152],
+    '9:16': [768, 1376],
+    '16:9': [1376, 768],
+  },
+  '2K': {
+    '1:1': [2048, 2048],
+    '2:3': [1696, 2528],
+    '3:2': [2528, 1696],
+    '3:4': [1792, 2400],
+    '4:3': [2400, 1792],
+    '4:5': [1856, 2304],
+    '9:16': [1536, 2752],
+    '16:9': [2752, 1536],
+  },
+  '4K': {
+    '1:1': [4096, 4096],
+    '2:3': [3392, 5056],
+    '3:2': [5056, 3392],
+    '3:4': [3584, 4800],
+    '4:3': [4800, 3584],
+    '4:5': [3712, 4608],
+    '9:16': [3072, 5504],
+    '16:9': [5504, 3072],
+  },
+};
+
+const GEMINI_PRO_DIMENSIONS: Dims = {
+  '1K': GEMINI_FLASH_DIMENSIONS['1K']!,
+  '2K': GEMINI_FLASH_DIMENSIONS['2K']!,
+  '4K': GEMINI_FLASH_DIMENSIONS['4K']!,
+};
+
+function defineModel(
+  partial: Pick<
+    ModelDefinition,
+    'id' | 'provider' | 'api_model_id' | 'name' | 'description' | 'supported_resolutions' | 'supported_aspect_ratios'
+  > &
+    Partial<ModelDefinition>,
+): ModelDefinition {
+  return {
+    capabilities: [],
+    max_reference_images: null,
+    supports_transparency: false,
+    supports_image_editing: true,
+    supports_multi_turn: false,
+    supports_binary_mask: false,
+    supports_soft_mask: false,
+    supports_layer_decomposition: false,
+    supports_svg_layering: false,
+    max_mask_resolution: null,
+    max_mask_pixels: null,
+    status: 'available',
+    dimensions_by_resolution: {},
+    ...partial,
+  };
+}
+
+export const MODEL_REGISTRY: Record<string, ModelDefinition> = {
+  'nano-banana-3': defineModel({
+    id: 'nano-banana-3',
+    provider: 'gemini',
+    api_model_id: 'gemini-nano-banana-3',
+    name: 'Nano Banana 3',
+    description: 'Flagship Gemini 3 image model, up to 4K',
+    capabilities: [
+      'image_generation',
+      'image_editing',
+      'transparency',
+      'binary_mask',
+      'soft_mask',
+      'layer_decomposition',
+      'svg_layering',
+    ],
+    supported_resolutions: ['1K', '2K', '4K'],
+    supported_aspect_ratios: GEMINI_STANDARD_RATIOS,
+    max_reference_images: 14,
+    supports_transparency: true,
+    supports_image_editing: true,
+    supports_multi_turn: true,
+    supports_binary_mask: true,
+    supports_soft_mask: true,
+    supports_layer_decomposition: true,
+    supports_svg_layering: true,
+    max_mask_resolution: '2K',
+    max_mask_pixels: 4_200_000,
+    status: 'available',
+    dimensions_by_resolution: GEMINI_PRO_DIMENSIONS,
+  }),
+  'gemini-3.1-flash-image-preview': defineModel({
+    id: 'gemini-3.1-flash-image-preview',
+    provider: 'gemini',
+    api_model_id: 'gemini-3.1-flash-image-preview',
+    name: 'Nano Banana 2 (Legacy)',
+    description: 'Fast Gemini Flash image preview, up to 4K',
+    capabilities: ['image_generation', 'image_editing'],
+    supported_resolutions: ['512', '1K', '2K', '4K'],
+    supported_aspect_ratios: GEMINI_STANDARD_RATIOS,
+    status: 'deprecated',
+    dimensions_by_resolution: GEMINI_FLASH_DIMENSIONS,
+  }),
+  'gemini-3-pro-image-preview': defineModel({
+    id: 'gemini-3-pro-image-preview',
+    provider: 'gemini',
+    api_model_id: 'gemini-3-pro-image-preview',
+    name: 'Nano Banana Pro',
+    description: 'High detail Gemini Pro image model, up to 4K',
+    capabilities: ['image_generation', 'image_editing'],
+    supported_resolutions: ['1K', '2K', '4K'],
+    supported_aspect_ratios: GEMINI_STANDARD_RATIOS,
+    status: 'available',
+    dimensions_by_resolution: GEMINI_PRO_DIMENSIONS,
+  }),
+  'flux-2-pro': defineModel({
+    id: 'flux-2-pro',
+    provider: 'bfl',
+    api_model_id: 'flux-2-pro',
+    name: 'FLUX.2 Pro',
+    description: 'Photorealism, 1K/2K',
+    capabilities: ['image_generation', 'image_editing'],
+    supported_resolutions: ['1K', '2K'],
+    supported_aspect_ratios: GEMINI_STANDARD_RATIOS,
+    max_reference_images: 1,
+  }),
+  'gpt-image-1': defineModel({
+    id: 'gpt-image-1',
+    provider: 'openai',
+    api_model_id: 'gpt-image-1',
+    name: 'GPT Image 1',
+    description: 'OpenAI, 1K',
+    capabilities: ['image_generation', 'image_editing'],
+    supported_resolutions: ['1K'],
+    supported_aspect_ratios: ['1:1', '3:2', '2:3'],
+    max_reference_images: 1,
+  }),
+};
+
+export const MODEL_ALIASES: Record<string, string> = {
+  'gemini-nano-banana-3': 'nano-banana-3',
+};
+
+export const DEFAULT_MODEL_ID = 'nano-banana-3';
+
+const ADAPTERS: Record<ProviderId, ModelAdapter> = {
+  gemini: new GeminiAdapter(),
+  openai: new OpenAIAdapter(),
+  bfl: new BFLAdapter(),
+};
+
+/** Resolve an internal model ID or alias to its authoritative ModelDefinition. Throws Error on failure. */
+export function resolveModel(modelId: string): ModelDefinition {
+  const key = String(modelId ?? '').trim();
+  const canonicalId = Object.hasOwn(MODEL_ALIASES, key) ? MODEL_ALIASES[key]! : key;
+  const definition = Object.hasOwn(MODEL_REGISTRY, canonicalId)
+    ? MODEL_REGISTRY[canonicalId]
+    : undefined;
+  if (!definition) {
+    throw new Error(
+      `Unsupported model '${modelId}'. Allowed values: ${Object.keys(MODEL_REGISTRY).sort().join(', ')}`,
+    );
+  }
+  if (definition.status === 'unavailable') {
+    throw new Error(`Model '${definition.id}' is currently unavailable.`);
+  }
+  return definition;
+}
+
+export function getAdapterForProvider(provider: ProviderId): ModelAdapter {
+  const adapter = ADAPTERS[provider];
+  if (!adapter) {
+    throw new Error(`Unsupported provider '${provider}'`);
+  }
+  return adapter;
+}
+
+export function getAdapterForModel(modelId: string): { definition: ModelDefinition; adapter: ModelAdapter } {
+  const definition = resolveModel(modelId);
+  return { definition, adapter: getAdapterForProvider(definition.provider) };
+}
+
+/** Serialize registry entries for GET /api/v2/models without internal dimension tables. */
+export function listPublicModels(includeDeprecated = true): PublicModelDefinition[] {
+  const items: PublicModelDefinition[] = [];
+  for (const model of Object.values(MODEL_REGISTRY)) {
+    if (!includeDeprecated && model.status === 'deprecated') continue;
+    const { dimensions_by_resolution: _omit, ...rest } = model;
+    void _omit;
+    items.push(structuredClone(rest));
+  }
+  return items;
+}
+
+export function getTargetDimensions(
+  modelId: string,
+  resolution: string,
+  aspectRatio: string,
+): [number, number] | null {
+  let definition: ModelDefinition;
+  try {
+    definition = resolveModel(modelId);
+  } catch {
+    return null;
+  }
+  const dims = definition.dimensions_by_resolution[resolution.trim().toUpperCase()]?.[aspectRatio.trim()];
+  if (dims && dims.length === 2) {
+    return [Math.trunc(dims[0]!), Math.trunc(dims[1]!)];
+  }
+  return null;
+}

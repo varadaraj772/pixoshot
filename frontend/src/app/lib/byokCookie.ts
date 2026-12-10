@@ -9,10 +9,10 @@ export function isProviderId(value: string): value is ProviderId {
 }
 
 function getSecret(): string {
-  const secret = (process.env.BYOK_COOKIE_SECRET || process.env.BETTER_AUTH_SECRET || '').trim();
+  const secret = (process.env.BYOK_COOKIE_SECRET || '').trim();
   if (!secret) {
     if (process.env.NODE_ENV === 'production' && process.env.NEXT_PHASE !== 'phase-production-build') {
-      throw new Error('BETTER_AUTH_SECRET is required to encrypt BYOK cookies.');
+      throw new Error('BYOK_COOKIE_SECRET is required to encrypt BYOK cookies.');
     }
     return 'dev-only-insecure-secret-change-me';
   }

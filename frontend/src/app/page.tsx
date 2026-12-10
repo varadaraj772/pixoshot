@@ -96,7 +96,7 @@ const features = [
   {
     icon: Key,
     title: 'Multi-model AI studio and BYOK',
-    desc: 'Run Gemini 3.1 Flash, Gemini 3 Pro, FLUX.2 Pro, or GPT Image 1 with prepaid credits or your own API key.',
+    desc: 'Run Gemini 3.1 Flash, Gemini 3 Pro, FLUX.2 Pro, or GPT Image 1 with your own API key.',
   },
   {
     icon: ShieldCheck,
@@ -119,8 +119,8 @@ const faqs = [
     a: 'You can generate with Gemini 3.1 Flash Image, Gemini 3 Pro Image, Black Forest Labs FLUX.2 Pro, and OpenAI GPT Image 1.',
   },
   {
-    q: 'Do credits expire or require a monthly subscription?',
-    a: 'No. Credits are prepaid one-time packs and never expire. Your first Amazon Main image is free after sign-up.',
+    q: 'Does Pixoshot cost anything?',
+    a: 'No. Pixoshot is open source. You pay only your AI provider for the images you generate with your own API key.',
   },
 ];
 
@@ -234,10 +234,10 @@ export default function Home() {
 
             <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-zinc-600">
               <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" /> First Amazon Main free
+                <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Free and open source
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" /> No subscription
+                <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Bring your own API key
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Browser-local storage

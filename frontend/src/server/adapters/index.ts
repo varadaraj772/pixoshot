@@ -1,0 +1,16 @@
+/** Centralized model registry and provider adapter package. */
+export * from './types';
+export {
+  DEFAULT_MODEL_ID,
+  MODEL_ALIASES,
+  MODEL_REGISTRY,
+  getAdapterForModel,
+  getAdapterForProvider,
+  getTargetDimensions,
+  listPublicModels,
+  resolveModel,
+} from './registry';
+export { GeminiAdapter, setSvgSanitizer } from './gemini';
+export { OpenAIAdapter } from './openai';
+export { BFLAdapter } from './bfl';
+export { generateImageWithProvider, getProviderForModel, getServerApiKey } from './providers';

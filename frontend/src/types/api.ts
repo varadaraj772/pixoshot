@@ -1,4 +1,3 @@
-import type { LegalConsentRecord, UserProfile } from './auth';
 import type { GeneratedImageRecord } from './images';
 import type { ConfiguredProvidersMap, ModelDefinition } from './providers';
 
@@ -25,19 +24,6 @@ export interface ImprovePromptApiResponse {
   success: boolean;
   original_prompt?: string;
   improved_prompt?: string;
-  detail?: string;
-}
-
-export interface UserProfileApiResponse {
-  success: boolean;
-  user?: UserProfile;
-  detail?: string;
-}
-
-export interface LegalConsentApiResponse {
-  success: boolean;
-  consent?: LegalConsentRecord | null;
-  deduplicated?: boolean;
   detail?: string;
 }
 

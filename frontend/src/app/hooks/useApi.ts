@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react';
-import { useAuth } from '../contexts/AuthContext';
 import { getApiBaseUrl } from '../lib/config';
 import type {
   GenerateApiResponse,
@@ -47,7 +46,6 @@ const isValidModelDefinition = (item: unknown): item is ModelDefinition => {
 export const useApi = (): UseApiReturn => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { refreshUserData } = useAuth();
 
   const fetchModels = useCallback(async (): Promise<ModelsRegistryResponse> => {
     const response = await fetch(`${getApiBaseUrl()}/api/v2/models`, { cache: 'no-store' });
@@ -76,7 +74,7 @@ export const useApi = (): UseApiReturn => {
     try {
       setIsLoading(true);
       setError(null);
-      const response = await fetch(`${getApiBaseUrl()}/templates`);
+      const response = await fetch(`${getApiBaseUrl()}/api/templates`);
       if (!response.ok) throw new Error('Failed to fetch templates');
       const data: unknown = await response.json();
 
@@ -156,7 +154,7 @@ export const useApi = (): UseApiReturn => {
           formData.append('api_key', options.api_key);
         }
 
-        const response = await fetch(`${getApiBaseUrl()}/generate`, {
+        const response = await fetch(`${getApiBaseUrl()}/api/generate`, {
           method: 'POST',
           body: formData,
         });
@@ -177,12 +175,6 @@ export const useApi = (): UseApiReturn => {
           throw new Error(data.error || 'Generation failed');
         }
 
-        try {
-          await refreshUserData();
-        } catch {
-          // Optional user profile refresh
-        }
-
         return data.images || [];
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Generation failed';
@@ -193,7 +185,7 @@ export const useApi = (): UseApiReturn => {
         setIsLoading(false);
       }
     },
-    [refreshUserData]
+    []
   );
 
   const improvePrompt = useCallback(async (prompt: string, apiKey?: string): Promise<string> => {
@@ -208,7 +200,7 @@ export const useApi = (): UseApiReturn => {
         formData.append('api_key', apiKey);
       }
 
-      const response = await fetch(`${getApiBaseUrl()}/improve-prompt`, {
+      const response = await fetch(`${getApiBaseUrl()}/api/improve-prompt`, {
         method: 'POST',
         body: formData,
       });

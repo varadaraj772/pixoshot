@@ -23,9 +23,7 @@ import PreviewModal from '../../components/PreviewModal';
 import EditingSessionPanel from '../../components/editor/EditingSessionPanel';
 
 import { useApi } from '../../hooks/useApi';
-import { useAuth } from '../../contexts/AuthContext';
 import { useStudio } from '../../contexts/StudioContext';
-import apiService from '../../services/apiService';
 import { fetchConfiguredProviders } from '../../lib/providerKeys';
 import { track } from '../../lib/telemetry';
 import type { SortOrder, ToastMessage, ToastVariant, ViewMode } from '../../../types/common';
@@ -67,7 +65,6 @@ const classifyGenerationError = (raw: unknown): ClassifiedGenerationError => {
 };
 
 const GeneratePageClient = () => {
-  const { isAuthenticated } = useAuth();
   const {
     generatedImages,
     addGeneratedImages,
@@ -191,15 +188,7 @@ const GeneratePageClient = () => {
     const loadTemplates = async () => {
       try {
         const defaultTemplates = await fetchTemplates();
-        let combined = [...defaultTemplates];
-
-        if (isAuthenticated) {
-          const userTemps = await apiService.getUserTemplates();
-          const userTempsArr = Array.isArray(userTemps) ? userTemps : [];
-          combined = [...combined, ...userTempsArr];
-        }
-
-        if (active) setTemplates(combined);
+        if (active) setTemplates(defaultTemplates);
       } catch {
         showToast('Failed to load templates', 'error');
       }
@@ -208,7 +197,7 @@ const GeneratePageClient = () => {
     return () => {
       active = false;
     };
-  }, [fetchTemplates, showToast, isAuthenticated]);
+  }, [fetchTemplates, showToast]);
 
   const filteredImages = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();

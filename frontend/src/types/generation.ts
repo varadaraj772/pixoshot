@@ -15,15 +15,6 @@ export interface TemplateItem {
   color: string;
 }
 
-export interface UserTemplateInput {
-  id?: string;
-  name: string;
-  description?: string;
-  prompt: string;
-  icon?: string;
-  color?: string;
-}
-
 export interface AdvancedStudioOptions {
   preset: GenerationPreset;
   useCustomPrompt: boolean;

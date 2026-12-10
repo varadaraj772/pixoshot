@@ -1,10 +1,6 @@
 export const getApiBaseUrl = (): string => {
-  const fromEnv = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
-  if (fromEnv) return fromEnv;
-
-  // Same-origin proxy route (see next.config.ts). Keeping backend calls on the
-  // same origin means Better Auth's httpOnly session cookie is sent with them.
-  return '/api/backend';
+  // API routes live in this Next.js app, so calls are same-origin.
+  return '';
 };
 
 export const getClientId = (): string => {

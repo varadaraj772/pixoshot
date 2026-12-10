@@ -1,0 +1,392 @@
+// @vitest-environment node
+import sharp from 'sharp';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  BFLAdapter,
+  GeminiAdapter,
+  OpenAIAdapter,
+  ProviderAdapterError,
+  getAdapterForModel,
+  resolveModel,
+  setSvgSanitizer,
+} from '@/server/adapters';
+
+const fetchMock = vi.fn();
+
+beforeEach(() => {
+  fetchMock.mockReset();
+  vi.stubGlobal('fetch', fetchMock);
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  setSvgSanitizer(null);
+});
+
+const json = (body: unknown, status = 200): Response =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+const b64 = (s: string | Uint8Array): string => Buffer.from(s).toString('base64');
+const bodyOf = (call: unknown[]): Record<string, unknown> =>
+  JSON.parse((call[1] as { body: string }).body) as Record<string, unknown>;
+
+async function png(w: number, h: number, alpha = false): Promise<Uint8Array> {
+  const buf = await sharp({
+    create: {
+      width: w,
+      height: h,
+      channels: alpha ? 4 : 3,
+      background: alpha ? { r: 0, g: 0, b: 0, alpha: 0 } : { r: 200, g: 10, b: 10 },
+    },
+  })
+    .png()
+    .toBuffer();
+  return new Uint8Array(buf);
+}
+
+describe('adapter selection', () => {
+  it.each([
+    ['nano-banana-3', GeminiAdapter],
+    ['gemini-3-pro-image-preview', GeminiAdapter],
+    ['gpt-image-1', OpenAIAdapter],
+    ['flux-2-pro', BFLAdapter],
+  ])('%s -> adapter class', (id, cls) => {
+    expect(getAdapterForModel(id).adapter).toBeInstanceOf(cls);
+  });
+});
+
+describe('GeminiAdapter', () => {
+  it('normalizes single-turn request and response', async () => {
+    const fakePng = new TextEncoder().encode('\x89PNG\r\n\x1a\nfake');
+    fetchMock.mockResolvedValueOnce(
+      json({
+        candidates: [
+          { content: { parts: [{ inlineData: { data: b64(fakePng), mimeType: 'image/png' } }] } },
+        ],
+      }),
+    );
+    const result = await new GeminiAdapter().generate({
+      model: resolveModel('nano-banana-3'),
+      apiKey: 'test-gemini-key',
+      prompt: 'studio product shot',
+      imageBytes: new TextEncoder().encode('input-bytes'),
+      mimeType: 'image/jpeg',
+      aspectRatio: '1:1',
+      resolution: '2K',
+      outputMimeType: 'image/png',
+    });
+    expect(result.provider).toBe('gemini');
+    expect(result.modelId).toBe('nano-banana-3');
+    expect(result.apiModelId).toBe('gemini-nano-banana-3');
+    expect(result.assets).toHaveLength(1);
+    expect(Buffer.from(result.assets[0]!.data)).toEqual(Buffer.from(fakePng));
+    expect(result.assets[0]!.mimeType).toBe('image/png');
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, { headers: Record<string, string> }];
+    expect(url).toContain('models/gemini-nano-banana-3:generateContent');
+    expect(init.headers['x-goog-api-key']).toBe('test-gemini-key');
+    const body = bodyOf(fetchMock.mock.calls[0]!) as {
+      generationConfig: { imageConfig: unknown; responseMimeType: string };
+    };
+    expect(body.generationConfig.imageConfig).toEqual({ aspectRatio: '1:1', imageSize: '2K' });
+    expect(body.generationConfig.responseMimeType).toBe('image/png');
+  });
+
+  it('normalizes auth errors', async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response('{"error":{"status":"PERMISSION_DENIED","message":"API key invalid"}}', { status: 403 }),
+    );
+    const err = await new GeminiAdapter()
+      .generate({
+        model: resolveModel('nano-banana-3'),
+        apiKey: 'bad',
+        prompt: 'test',
+        imageBytes: new Uint8Array([1]),
+      })
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ProviderAdapterError);
+    expect((err as ProviderAdapterError).statusCode).toBe(401);
+    expect((err as ProviderAdapterError).provider).toBe('gemini');
+  });
+
+  it('normalizes rate limit as retryable', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('RESOURCE_EXHAUSTED', { status: 429 }));
+    const err = (await new GeminiAdapter()
+      .generate({ model: resolveModel('nano-banana-3'), apiKey: 'k', prompt: 'p' })
+      .catch((e: unknown) => e)) as ProviderAdapterError;
+    expect(err.statusCode).toBe(429);
+    expect(err.retryable).toBe(true);
+  });
+
+  it('rejects too many reference images', async () => {
+    await expect(
+      new GeminiAdapter().generate({
+        model: resolveModel('nano-banana-3'),
+        apiKey: 'k',
+        prompt: 'p',
+        imageBytes: new Uint8Array([1]),
+        referenceImages: Array.from({ length: 14 }, () => ({ data: new Uint8Array([1]) })),
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+  });
+
+  it('uses Interactions API for multi-turn and flags expired interactions', async () => {
+    fetchMock.mockResolvedValueOnce(
+      json({ id: 'int_2', outputs: [{ type: 'image', data: b64('img'), mime_type: 'image/png' }] }),
+    );
+    const adapter = new GeminiAdapter();
+    const result = await adapter.generate({
+      model: resolveModel('nano-banana-3'),
+      apiKey: 'k',
+      prompt: 'make it blue',
+      multiTurn: true,
+      previousInteractionId: 'int_1',
+      transparentBackground: true,
+      aspectRatio: '16:9',
+      resolution: '1K',
+    });
+    expect(result.interactionId).toBe('int_2');
+    const [url] = fetchMock.mock.calls[0] as [string];
+    expect(url.endsWith('/interactions')).toBe(true);
+    const body = bodyOf(fetchMock.mock.calls[0]!);
+    expect(body.previous_interaction_id).toBe('int_1');
+    expect(body.store).toBe(true);
+    expect(body.response_format).toMatchObject({
+      type: 'image',
+      mime_type: 'image/png',
+      aspect_ratio: '16:9',
+      image_size: '1K',
+      background: 'transparent',
+    });
+
+    fetchMock.mockResolvedValueOnce(new Response('Interaction int_1 not found', { status: 404 }));
+    const err = (await adapter
+      .generate({
+        model: resolveModel('nano-banana-3'),
+        apiKey: 'k',
+        prompt: 'x',
+        previousInteractionId: 'int_1',
+      })
+      .catch((e: unknown) => e)) as ProviderAdapterError;
+    expect(err.interactionExpired).toBe(true);
+    expect(err.statusCode).toBe(410);
+  });
+
+  it('rejects multi-turn on unsupported model', async () => {
+    await expect(
+      new GeminiAdapter().generate({
+        model: resolveModel('gemini-3-pro-image-preview'),
+        apiKey: 'k',
+        prompt: 'x',
+        multiTurn: true,
+      }),
+    ).rejects.toThrow(/does not support multi-turn/);
+  });
+
+  it('sends binary masks as base_image + mask annotations', async () => {
+    const base = await png(64, 64);
+    const maskRaw = await sharp({
+      create: { width: 64, height: 64, channels: 3, background: { r: 255, g: 255, b: 255 } },
+    })
+      .png()
+      .toBuffer();
+    fetchMock.mockResolvedValueOnce(
+      json({ id: 'i', outputs: [{ type: 'image', data: b64('o'), mime_type: 'image/png' }] }),
+    );
+    await new GeminiAdapter().generate({
+      model: resolveModel('nano-banana-3'),
+      apiKey: 'k',
+      prompt: 'edit',
+      multiTurn: true,
+      maskMode: 'binary',
+      imageBytes: base,
+      maskBytes: new Uint8Array(maskRaw),
+      resolution: '1K',
+    });
+    const input = (bodyOf(fetchMock.mock.calls[0]!).input as Array<Record<string, unknown>>);
+    expect(input[1]!.annotations).toEqual({ reference_type: 'base_image' });
+    expect(input[2]!.annotations).toEqual({ reference_type: 'mask' });
+  });
+
+  it('rejects binary masks at 4K and mismatched mask sizes', async () => {
+    const adapter = new GeminiAdapter();
+    const base = await png(64, 64);
+    const mask = await png(32, 32);
+    const common = {
+      model: resolveModel('nano-banana-3'),
+      apiKey: 'k',
+      prompt: 'p',
+      multiTurn: true,
+      maskMode: 'binary' as const,
+      imageBytes: base,
+      maskBytes: mask,
+    };
+    await expect(adapter.generate({ ...common, resolution: '4K' })).rejects.toThrow(/up to 2K/);
+    await expect(adapter.generate({ ...common, resolution: '1K' })).rejects.toThrow(/must match/);
+  });
+
+  it('decomposes layers with alignment metadata', async () => {
+    const l0 = await png(16, 16);
+    const l1 = await png(16, 16, true);
+    fetchMock.mockResolvedValueOnce(
+      json({
+        id: 'dec1',
+        outputs: [
+          { type: 'thought', text: 'hmm' },
+          { type: 'image', data: b64(l0), mime_type: 'image/png' },
+          { type: 'image', data: b64(l1), mime_type: 'image/png', name: 'Logo' },
+        ],
+      }),
+    );
+    const result = await new GeminiAdapter().decomposeLayers({
+      model: resolveModel('nano-banana-3'),
+      apiKey: 'k',
+      imageBytes: await png(16, 16),
+      thinkingLevel: 'high',
+    });
+    expect(result.layers).toHaveLength(2);
+    expect(result.layers[0]!.name).toBe('Background');
+    expect(result.layers[1]!.name).toBe('Logo');
+    expect(result.layers[0]!.metadata.hasAlpha).toBe(false);
+    expect(result.layers[1]!.metadata.hasAlpha).toBe(true);
+    expect(result.canvasWidth).toBe(16);
+    expect(result.alignmentGuaranteed).toBe(false);
+    expect(result.layers[0]!.metadata.offsetX).toBe(0);
+    expect(result.interactionId).toBe('dec1');
+    expect(bodyOf(fetchMock.mock.calls[0]!).generation_config).toEqual({ thinking_level: 'high' });
+  });
+
+  it('rejects decomposition on unsupported models', async () => {
+    await expect(
+      new GeminiAdapter().decomposeLayers({
+        model: resolveModel('gemini-3-pro-image-preview'),
+        apiKey: 'k',
+        imageBytes: new Uint8Array([1]),
+      }),
+    ).rejects.toThrow(/does not support native layer decomposition/);
+  });
+
+  it('generates SVG layers via injected sanitizer', async () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><g id="a"/></svg>';
+    fetchMock.mockResolvedValueOnce(
+      json({ outputs: [{ type: 'text', mime_type: 'image/svg+xml', text: svg }] }),
+    );
+    const sanitizer = vi.fn(async (raw: Uint8Array) => ({
+      svgText: new TextDecoder().decode(raw),
+      width: 10,
+      height: 10,
+      viewBox: null,
+      layers: [{ id: 'a', name: 'a', tag: 'g', order: 0, editableText: false, hasRaster: false }],
+      warnings: [],
+    }));
+    setSvgSanitizer(sanitizer);
+    const result = await new GeminiAdapter().generateSvgLayers({
+      model: resolveModel('nano-banana-3'),
+      apiKey: 'k',
+      prompt: 'a logo',
+      resolution: '1K',
+    });
+    expect(result.svgText).toBe(svg);
+    expect(result.layers[0]!.id).toBe('a');
+    expect(bodyOf(fetchMock.mock.calls[0]!).store).toBe(false);
+  });
+
+  it('validates SVG layering inputs and sanitizer failures', async () => {
+    const adapter = new GeminiAdapter();
+    const model = resolveModel('nano-banana-3');
+    await expect(adapter.generateSvgLayers({ model, apiKey: 'k', resolution: '4K', prompt: 'x' })).rejects.toThrow(
+      /1K' and '2K'/,
+    );
+    await expect(adapter.generateSvgLayers({ model, apiKey: 'k' })).rejects.toThrow(/source image or a text prompt/);
+
+    fetchMock.mockResolvedValueOnce(
+      json({ outputs: [{ mime_type: 'image/svg+xml', data: b64('<svg/>') }] }),
+    );
+    setSvgSanitizer(async () => {
+      throw new Error('bad');
+    });
+    await expect(adapter.generateSvgLayers({ model, apiKey: 'k', prompt: 'x' })).rejects.toThrow(
+      /failed security sanitization/,
+    );
+  });
+});
+
+describe('OpenAIAdapter', () => {
+  it('sends multipart edit request and decodes response', async () => {
+    const fakeImg = new TextEncoder().encode('fake-openai-png');
+    fetchMock.mockResolvedValueOnce(json({ data: [{ b64_json: b64(fakeImg) }] }));
+    const result = await new OpenAIAdapter().generate({
+      model: resolveModel('gpt-image-1'),
+      apiKey: 'test-openai-key',
+      prompt: 'clean white studio',
+      imageBytes: new TextEncoder().encode('input'),
+      aspectRatio: '3:2',
+      quality: 'high',
+    });
+    expect(result.provider).toBe('openai');
+    expect(Buffer.from(result.assets[0]!.data)).toEqual(Buffer.from(fakeImg));
+    expect(result.assets[0]!.mimeType).toBe('image/png');
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, { headers: Record<string, string>; body: FormData }];
+    expect(url).toBe('https://api.openai.com/v1/images/edits');
+    expect(init.headers.Authorization).toBe('Bearer test-openai-key');
+    expect(init.body.get('size')).toBe('1536x1024');
+    expect(init.body.get('model')).toBe('gpt-image-1');
+    expect(init.body.get('quality')).toBe('high');
+    expect(init.body.get('image[]')).toBeInstanceOf(Blob);
+  });
+
+  it('maps HTTP errors', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('nope', { status: 403 }));
+    const err = (await new OpenAIAdapter()
+      .generate({ model: resolveModel('gpt-image-1'), apiKey: 'k', prompt: 'p', imageBytes: new Uint8Array([1]) })
+      .catch((e: unknown) => e)) as ProviderAdapterError;
+    expect(err.statusCode).toBe(401);
+    expect(err.retryable).toBe(false);
+
+    fetchMock.mockResolvedValueOnce(new Response('busy', { status: 503 }));
+    const err2 = (await new OpenAIAdapter()
+      .generate({ model: resolveModel('gpt-image-1'), apiKey: 'k', prompt: 'p', imageBytes: new Uint8Array([1]) })
+      .catch((e: unknown) => e)) as ProviderAdapterError;
+    expect(err2.statusCode).toBe(502);
+    expect(err2.retryable).toBe(true);
+  });
+});
+
+describe('BFLAdapter', () => {
+  it('submits, polls and downloads', async () => {
+    const fakeJpeg = new TextEncoder().encode('fake-bfl-jpeg');
+    fetchMock
+      .mockResolvedValueOnce(json({ polling_url: 'https://api.bfl.ai/v1/get_result?id=123' }))
+      .mockResolvedValueOnce(json({ status: 'Ready', result: { sample: 'https://cdn.bfl.ai/output.jpg' } }))
+      .mockResolvedValueOnce(new Response(fakeJpeg, { headers: { 'content-type': 'image/jpeg' } }));
+    const result = await new BFLAdapter().generate({
+      model: resolveModel('flux-2-pro'),
+      apiKey: 'test-bfl-key',
+      prompt: 'studio shot',
+      imageBytes: new TextEncoder().encode('input'),
+      aspectRatio: '1:1',
+    });
+    expect(result.provider).toBe('bfl');
+    expect(Buffer.from(result.assets[0]!.data)).toEqual(Buffer.from(fakeJpeg));
+    expect(result.assets[0]!.mimeType).toBe('image/jpeg');
+
+    const submitBody = bodyOf(fetchMock.mock.calls[0]!);
+    expect(submitBody.aspect_ratio).toBe('1:1');
+    expect(submitBody.input_image).toBe(b64('input'));
+    const dlInit = fetchMock.mock.calls[2]![1] as { headers?: unknown } | undefined;
+    expect(dlInit?.headers).toBeUndefined(); // no x-key on delivery download
+  });
+
+  it('fails on moderated status', async () => {
+    fetchMock
+      .mockResolvedValueOnce(json({ polling_url: 'https://x/poll' }))
+      .mockResolvedValueOnce(json({ status: 'Request Moderated' }));
+    await expect(
+      new BFLAdapter().generate({
+        model: resolveModel('flux-2-pro'),
+        apiKey: 'k',
+        prompt: 'p',
+        imageBytes: new Uint8Array([1]),
+      }),
+    ).rejects.toThrow(/Request Moderated/);
+  });
+});

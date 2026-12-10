@@ -5,7 +5,6 @@ type TelemetryProperties = Record<string, string | number | boolean | null | und
 interface PostHogClient {
   init: (key: string, config: Record<string, string | boolean>) => void;
   capture: (event: string, properties?: TelemetryProperties) => void;
-  identify: (userId: string, traits?: TelemetryProperties) => void;
 }
 
 interface SentryClient {
@@ -92,15 +91,6 @@ export function track(event: string, properties: TelemetryProperties = {}): void
     window.posthog.capture(event, properties);
   } catch (error) {
     console.warn('Telemetry capture failed:', error);
-  }
-}
-
-export function identify(userId: string, traits: TelemetryProperties = {}): void {
-  if (typeof window === 'undefined' || !POSTHOG_KEY || !window.posthog?.identify) return;
-  try {
-    window.posthog.identify(userId, traits);
-  } catch (error) {
-    console.warn('Telemetry identify failed:', error);
   }
 }
 
