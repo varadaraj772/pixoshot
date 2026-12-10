@@ -78,10 +78,6 @@ export default function Home() {
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_40%_at_70%_0%,rgba(16,185,129,0.25),transparent_70%),radial-gradient(40%_35%_at_0%_30%,rgba(99,102,241,0.18),transparent_70%)]"
         />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(to_right,white_1px,transparent_1px),linear-gradient(to_bottom,white_1px,transparent_1px)] [background-size:48px_48px] [mask-image:radial-gradient(60%_50%_at_50%_0%,black,transparent)]"
-        />
         <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-16 text-center sm:px-6 sm:pt-24">
           <p className="text-sm font-medium text-emerald-300">Free, open source, powered by Nano Banana 3</p>
           <h1 className="mx-auto mt-5 max-w-4xl text-5xl font-bold leading-[1.05] tracking-tight sm:text-7xl">
