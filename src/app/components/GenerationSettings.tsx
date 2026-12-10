@@ -33,6 +33,30 @@ export interface PackEstimate {
   images: number;
 }
 
+interface PackCard {
+  label: string;
+  sub: string;
+  src?: string;
+  mock?: 'infographic';
+  w?: number;
+  h?: number;
+}
+
+const PACK_CARDS: Record<PackId, readonly PackCard[]> = {
+  listing: [
+    { label: 'Amazon Main', sub: '2000x2000, white', src: '/showcase/ex1.jpg' },
+    { label: 'Lifestyle', sub: 'Real scene', src: '/showcase/ex2.jpg' },
+    { label: 'Infographic', sub: 'Headline and callouts', mock: 'infographic' },
+    { label: 'Shopify Hero', sub: '2048x2048', src: '/showcase/ex4.png' },
+  ],
+  social: [
+    { label: 'Instagram Feed', sub: '1080x1350 (4:5)', w: 32, h: 40 },
+    { label: 'Story / Reel', sub: '1080x1920 (9:16)', w: 23, h: 41 },
+    { label: 'Pinterest Pin', sub: '1000x1500 (2:3)', w: 27, h: 40 },
+    { label: 'Web Banner', sub: '2520x1080 (21:9)', w: 72, h: 31 },
+  ],
+};
+
 const PACK_INFO: Record<PackId, { name: string; title: string; items: readonly string[]; note: string; button: string }> = {
   listing: {
     name: 'Marketplace listing',
@@ -299,11 +323,33 @@ const GenerationSettings = ({
             </div>
             <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-4">
               <p className="text-sm font-semibold text-zinc-950">{packInfo.title}</p>
-              <ul className="mt-2 space-y-1.5 text-sm text-zinc-600">
-                {packInfo.items.map((item, index) => (
-                  <li key={item}>{index + 1}. {item}</li>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                {PACK_CARDS[pack].map((card) => (
+                  <div key={card.label} className="overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50">
+                    <div className="flex h-20 items-center justify-center overflow-hidden bg-zinc-100">
+                      {card.src ? (
+                        <img src={card.src} alt="" className="h-full w-full object-cover" />
+                      ) : card.mock === 'infographic' ? (
+                        <div className="flex h-full w-full flex-col justify-center gap-1 bg-white px-3">
+                          <span className="h-1.5 w-2/3 rounded bg-zinc-800" />
+                          <span className="h-1 w-1/2 rounded bg-zinc-400" />
+                          <span className="h-1 w-3/5 rounded bg-zinc-400" />
+                          <span className="h-1 w-2/5 rounded bg-zinc-400" />
+                        </div>
+                      ) : (
+                        <div
+                          className="rounded border border-emerald-400/60 bg-emerald-400/10"
+                          style={{ width: card.w, height: card.h }}
+                        />
+                      )}
+                    </div>
+                    <div className="p-2">
+                      <p className="text-xs font-semibold text-zinc-950">{card.label}</p>
+                      <p className="text-[11px] text-zinc-500">{card.sub}</p>
+                    </div>
+                  </div>
                 ))}
-              </ul>
+              </div>
               <p className="mt-3 text-xs text-zinc-500">{packInfo.note}</p>
             </div>
             {pack === 'listing' && (
@@ -754,7 +800,7 @@ const GenerationSettings = ({
           type="button"
           onClick={onGenerate}
           disabled={!hasSelectedImages || isGenerating}
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-400 text-sm font-semibold text-zinc-950 shadow-lg shadow-emerald-500/20 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isGenerating ? (
             <>
@@ -784,7 +830,7 @@ const GenerationSettings = ({
             type="button"
             onClick={() => void onGeneratePack?.(pack)}
             disabled={!hasSelectedImages || isGenerating}
-            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-400 text-sm font-semibold text-zinc-950 shadow-lg shadow-emerald-500/20 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Package className="h-4 w-4" />
             <span>

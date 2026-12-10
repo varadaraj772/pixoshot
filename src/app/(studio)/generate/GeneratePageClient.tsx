@@ -19,6 +19,7 @@ import JSZip from 'jszip';
 import ImageUploadPanel from '../../components/ImageUploadPanel';
 import GenerationSettings from '../../components/GenerationSettings';
 import ImageGallery from '../../components/ImageGallery';
+import StudioWelcome from '../../components/StudioWelcome';
 import PreviewModal from '../../components/PreviewModal';
 import EditingSessionPanel from '../../components/editor/EditingSessionPanel';
 
@@ -854,6 +855,8 @@ const GeneratePageClient = () => {
                   </button>
                 </div>
               </div>
+            ) : generatedImages.length === 0 && !isLoading && !batchProgress.isProcessing && !generationError ? (
+              <StudioWelcome />
             ) : (
               <ImageGallery
                 images={filteredImages}
