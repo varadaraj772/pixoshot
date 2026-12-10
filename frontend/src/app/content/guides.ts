@@ -1,0 +1,308 @@
+export interface GuideSection {
+  heading: string;
+  paragraphs?: string[];
+  bullets?: string[];
+  table?: { headers: string[]; rows: string[][] };
+}
+
+export interface Guide {
+  slug: string;
+  title: string;
+  /** Meta description, ~150 characters. */
+  description: string;
+  /** H1 shown on the page. */
+  heading: string;
+  /** Direct answer, 40-60 words. Shown first so search and AI engines can quote it. */
+  answer: string;
+  sections: GuideSection[];
+  /** Optional ordered steps; emits HowTo structured data. */
+  steps?: { name: string; text: string }[];
+  faqs: { q: string; a: string }[];
+  cta: { label: string; href: string };
+  related: string[];
+  updated: string; // ISO date
+}
+
+export const GUIDES: Guide[] = [
+  {
+    slug: 'amazon-main-image-requirements',
+    title: 'Amazon Main Image Requirements (2026 Guide)',
+    description:
+      'Amazon main image requirements: pure white RGB(255,255,255) background, ~85% product fill, 1000px minimum for zoom, 2000x2000 recommended. Free checker included.',
+    heading: 'Amazon main image requirements',
+    answer:
+      'An Amazon main image must show only the product on a pure white background, RGB(255,255,255), with the product filling about 85% of the frame. The longest side must be at least 1000 pixels to enable zoom, and 2000x2000 pixels is the common target. Use JPEG or PNG, and no text, logos or props.',
+    sections: [
+      {
+        heading: 'Amazon main image specifications at a glance',
+        table: {
+          headers: ['Requirement', 'Value'],
+          rows: [
+            ['Background', 'Pure white, RGB(255,255,255)'],
+            ['Product fill', 'About 85% of the image frame'],
+            ['Minimum size for zoom', '1000 px on the longest side'],
+            ['Commonly recommended size', '2000 x 2000 px, 1:1 square'],
+            ['File formats', 'JPEG (preferred), PNG, TIFF, GIF'],
+            ['Content', 'Only the product: no text, logos, watermarks, borders or props'],
+          ],
+        },
+      },
+      {
+        heading: 'Why the white background and 85% fill matter',
+        paragraphs: [
+          'Amazon uses the main image in search results and on the product page, so a clean white background keeps listings consistent. A product that fills most of the frame stays readable in small search thumbnails and makes the zoom feature useful.',
+          'Near-white backgrounds such as RGB(250,250,250) can fail validation even though they look white on screen. Pixoshot post-processes Amazon Main outputs so the background is exactly RGB(255,255,255).',
+        ],
+      },
+      {
+        heading: 'Common reasons main images get suppressed',
+        bullets: [
+          'Off-white or gradient backgrounds',
+          'Text, badges, watermarks or promotional graphics on the main image',
+          'The product is too small in the frame, or cropped',
+          'Props or accessories that are not included with the product',
+          'Low resolution that blocks the zoom feature',
+        ],
+      },
+      {
+        heading: 'How to check and fix your image',
+        paragraphs: [
+          'Run your image through the free Pixoshot Amazon image checker to test dimensions, background purity and product fill in your browser. Nothing is uploaded. If an image fails, the Amazon Main preset generates a compliant 2000x2000 version from your original photo.',
+          'Requirements can differ by category and change over time, so confirm the rules for your category in Amazon Seller Central.',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: 'What size should an Amazon main image be?',
+        a: 'At least 1000 pixels on the longest side to enable zoom. 2000x2000 pixels in a 1:1 square is the commonly recommended size.',
+      },
+      {
+        q: 'Does an Amazon main image need a pure white background?',
+        a: 'Yes. The background should be pure white, RGB(255,255,255). Near-white or gradient backgrounds can be rejected.',
+      },
+      {
+        q: 'How much of the frame should the product fill?',
+        a: 'About 85% of the image frame, so the product stays clear in search thumbnails and supports zoom.',
+      },
+      {
+        q: 'Can I put text or a logo on the main image?',
+        a: 'No. The main image should show only the product. Put text, infographics and lifestyle scenes in the additional images.',
+      },
+    ],
+    cta: { label: 'Check your Amazon image free', href: '/tools/amazon-image-checker' },
+    related: ['shopify-product-image-size-guide', 'white-background-product-photo'],
+    updated: '2026-12-10',
+  },
+  {
+    slug: 'shopify-product-image-size-guide',
+    title: 'Shopify Product Image Size Guide: 2048x2048 and Best Practices',
+    description:
+      'Shopify product image size guide: use 2048x2048 square images, keep a consistent aspect ratio, exceed 800px for zoom, and compress for fast collection pages.',
+    heading: 'Shopify product image size guide',
+    answer:
+      'Use square 2048x2048 pixel product images on Shopify. Keep the same aspect ratio across a collection so grids line up, make images larger than 800 pixels to support zoom, and compress files to load quickly. Pixoshot targets 2048x2048 progressive JPEGs under about 1.5 MB.',
+    sections: [
+      {
+        heading: 'Recommended Shopify product image settings',
+        table: {
+          headers: ['Setting', 'Recommendation'],
+          rows: [
+            ['Size', '2048 x 2048 px'],
+            ['Aspect ratio', '1:1 square, consistent across the store'],
+            ['Zoom', 'Larger than 800 px so product zoom works'],
+            ['Format', 'JPEG for photos, PNG for transparency'],
+            ['File weight', 'Compress for speed; Pixoshot targets under about 1.5 MB'],
+          ],
+        },
+      },
+      {
+        heading: 'Why a consistent aspect ratio matters',
+        paragraphs: [
+          'Collection grids crop or letterbox images that do not share an aspect ratio. A square 1:1 set keeps your catalog aligned and avoids awkward cropping on mobile.',
+        ],
+      },
+      {
+        heading: 'Speed and Core Web Vitals',
+        paragraphs: [
+          'Large uncompressed images slow product pages, which hurts both conversion and search performance. Exporting progressive JPEGs at a sensible quality keeps pages fast without visible loss.',
+        ],
+      },
+      {
+        heading: 'Generate and check Shopify images',
+        paragraphs: [
+          'The Shopify Hero preset creates a clean studio-style 2048x2048 image with a soft neutral backdrop and natural shadow. The free Shopify image checker tests size, aspect ratio and file weight in your browser.',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: 'What is the best Shopify product image size?',
+        a: '2048x2048 pixels in a 1:1 square is a strong default. It supports zoom and works well in collection grids.',
+      },
+      {
+        q: 'Should all my Shopify product images be square?',
+        a: 'A consistent aspect ratio matters more than the specific ratio. Square images are the simplest way to keep grids aligned.',
+      },
+      {
+        q: 'How large should product images be for zoom?',
+        a: 'Images larger than 800 pixels enable zoom on most themes.',
+      },
+    ],
+    cta: { label: 'Check your Shopify image free', href: '/tools/shopify-image-checker' },
+    related: ['amazon-main-image-requirements'],
+    updated: '2026-12-10',
+  },
+  {
+    slug: 'white-background-product-photo',
+    title: 'How to Make a White Background Product Photo (Step by Step)',
+    description:
+      'Make a clean white background product photo from a phone picture: shoot in even light, get a pure white background, center the product, and export at 2000x2000.',
+    heading: 'How to make a white background product photo',
+    answer:
+      'To make a white background product photo, shoot the product in even, soft light against a plain surface, center it with space around it, then replace or clean the background to pure white RGB(255,255,255) and export a square image, ideally 2000x2000 pixels. AI tools can do the cleanup from a single phone photo.',
+    steps: [
+      { name: 'Shoot in even light', text: 'Use soft, diffused daylight or a lightbox. Avoid harsh shadows and mixed light colors.' },
+      { name: 'Use a plain surface', text: 'Place the product on a light, uniform surface and keep the camera level and steady.' },
+      { name: 'Frame the whole product', text: 'Center the product and leave clean space around it so nothing is cropped.' },
+      { name: 'Clean the background to pure white', text: 'Replace the background with RGB(255,255,255). Near-white is not enough for Amazon main images.' },
+      { name: 'Export square at 2000x2000', text: 'Save as a high-quality JPEG in a 1:1 square so it works for zoom and marketplace grids.' },
+    ],
+    sections: [
+      {
+        heading: 'Why pure white matters',
+        paragraphs: [
+          'Marketplaces such as Amazon expect a pure white main image background, RGB(255,255,255). A gray or cream cast that looks fine on a phone screen can still fail validation, so check the actual pixel values.',
+        ],
+      },
+      {
+        heading: 'Common mistakes',
+        bullets: [
+          'Shadows or a gray gradient that never reaches pure white',
+          'A product cropped at the edge of the frame',
+          'Reflections of the room on glossy packaging',
+          'Over-sharpening that creates halos around the product',
+        ],
+      },
+      {
+        heading: 'Do it with Pixoshot',
+        paragraphs: [
+          'Upload one phone photo to the Amazon Main preset. Pixoshot generates the product on white, cleans near-white borders to pure white, centers it at about 85% fill and exports a 2000x2000 JPEG. You can verify the result with the free Amazon image checker first.',
+        ],
+      },
+    ],
+    faqs: [
+      { q: 'Can I make a white background product photo with just a phone?', a: 'Yes. Shoot in soft, even light on a plain surface, then use an AI studio or editor to clean the background to pure white.' },
+      { q: 'What white value should the background be?', a: 'RGB(255,255,255), pure white. Near-white backgrounds can fail marketplace checks.' },
+      { q: 'What size should the finished image be?', a: 'A 1:1 square of 2000x2000 pixels works well for Amazon and Shopify.' },
+    ],
+    cta: { label: 'Make a white background photo', href: '/generate?preset=amazon_main' },
+    related: ['amazon-main-image-requirements', 'amazon-lifestyle-and-infographic-images'],
+    updated: '2026-12-10',
+  },
+  {
+    slug: 'amazon-lifestyle-and-infographic-images',
+    title: 'Amazon Lifestyle and Infographic Images: What to Add After the Main Image',
+    description:
+      'After the main image, use lifestyle and infographic images to show scale, features and use. Learn what each image type does and how to create them.',
+    heading: 'Amazon lifestyle and infographic images',
+    answer:
+      'The main image must be a clean product shot on white, but your additional images can use lifestyle scenes and infographics. Lifestyle images show the product in use and at scale; infographics call out features and benefits with short text. Together they answer buyer questions before they ask.',
+    sections: [
+      {
+        heading: 'What each image type is for',
+        table: {
+          headers: ['Image type', 'Purpose', 'Tips'],
+          rows: [
+            ['Main image', 'Win the click in search results', 'Pure white, product only, about 85% fill'],
+            ['Lifestyle', 'Show the product in context and at scale', 'Natural setting, clear product, room for text'],
+            ['Infographic', 'Explain features and benefits fast', 'Short headline, 3 to 5 bullets, readable at small size'],
+          ],
+        },
+      },
+      {
+        heading: 'Keep infographics readable',
+        bullets: [
+          'One headline and a few short bullets, not a paragraph',
+          'High contrast text that stays legible on a phone',
+          'Do not put promotional claims or prices on the main image',
+        ],
+      },
+      {
+        heading: 'Create them with Pixoshot',
+        paragraphs: [
+          'The Lifestyle preset places your product in a styled scene, and the Infographic preset composes your product with a headline, subheadline and feature bullets at 2000x2000. Both start from the same photo you used for the main image, which keeps the listing consistent.',
+        ],
+      },
+    ],
+    faqs: [
+      { q: 'Can I use text on Amazon additional images?', a: 'Additional images, unlike the main image, can include text such as feature callouts. Check Amazon policy for your category.' },
+      { q: 'How many images should a listing have?', a: 'Use as many slots as you can fill with useful images: a main image, lifestyle, infographic and detail shots.' },
+    ],
+    cta: { label: 'Create lifestyle and infographic images', href: '/generate?preset=amazon_lifestyle' },
+    related: ['amazon-main-image-requirements', 'white-background-product-photo'],
+    updated: '2026-12-10',
+  },
+  {
+    slug: 'nano-banana-3-harness',
+    title: 'Nano Banana 3 Harness: Open-Source Multi-Turn, Mask and Layer Editing',
+    description:
+      'Pixoshot is an open-source harness for Nano Banana 3: multi-turn editing, reference images, binary masks, layer decomposition and editable SVG layering.',
+    heading: 'A Nano Banana 3 harness you can read and run',
+    answer:
+      'A Nano Banana 3 harness wraps the model in the plumbing a real app needs: model registry, request validation, multi-turn sessions, reference images, mask editing, layer decomposition, SVG output, upscaling and output verification. Pixoshot is an open-source, bring-your-own-key harness that implements these in TypeScript on Next.js.',
+    sections: [
+      {
+        heading: 'What the harness covers',
+        table: {
+          headers: ['Capability', 'How Pixoshot handles it'],
+          rows: [
+            ['Model registry', 'One registry defines resolutions (1K to 8K), 14 aspect-ratio presets and capability flags per model'],
+            ['Multi-turn editing', 'Sessions keep an interaction ID so each edit continues from the previous result'],
+            ['Reference images', 'Up to 14 reference images per request'],
+            ['Thinking levels', 'Minimal, medium or high thinking passed through to the model'],
+            ['Search grounding', 'Optional Google Search grounding for product facts and context'],
+            ['Native upscaling', 'The documented upscale task to 2K, 4K or 8K, up to 14 images per request'],
+            ['Cost estimates', 'Every response includes an estimated per-image cost so bring-your-own-key spend is visible'],
+            ['Output verification', 'Amazon and Shopify outputs are audited for exact size, file weight, product fill and pure-white border'],
+            ['Mask editing', 'Binary masks (up to 2K) and visual-annotation edits, validated server-side'],
+            ['Layer decomposition', 'Splits an image into aligned RGBA layers'],
+            ['SVG layering', 'Requests editable SVG output and runs it through a strict sanitizer'],
+            ['Other providers', 'Adapters for OpenAI gpt-image-1 and Black Forest Labs FLUX.2 Pro'],
+          ],
+        },
+      },
+      {
+        heading: 'Bring your own key',
+        paragraphs: [
+          'There are no accounts or hosted credits. You add your own provider key in Settings. It is stored in an encrypted, httpOnly cookie and sent only with your generation requests.',
+        ],
+      },
+      {
+        heading: 'Why a harness and not just an API call',
+        bullets: [
+          'Validate resolution, aspect ratio and mask limits before spending an API call',
+          'Normalize provider errors, including expired multi-turn interactions',
+          'Sanitize model-generated SVG before it ever reaches the browser',
+          'Post-process marketplace outputs deterministically (exact dimensions, pure white)',
+        ],
+      },
+      {
+        heading: 'Read the source',
+        paragraphs: [
+          'The adapters, registry and image pipeline are in the repository under src/server. Pixoshot is MIT licensed, so you can fork it and adapt the harness for your own product.',
+        ],
+      },
+    ],
+    faqs: [
+      { q: 'What is a Nano Banana 3 harness?', a: 'It is the application layer around the model: validation, sessions, masks, references, post-processing and error handling that turn raw API calls into a usable editing tool.' },
+      { q: 'Is Pixoshot free?', a: 'Yes. It is open source under the MIT license. You pay only your model provider for the images you generate with your own API key.' },
+      { q: 'Does it support other models?', a: 'Yes. The adapter layer also supports OpenAI gpt-image-1 and Black Forest Labs FLUX.2 Pro.' },
+    ],
+    cta: { label: 'Open the studio', href: '/generate' },
+    related: ['amazon-main-image-requirements'],
+    updated: '2026-12-10',
+  },
+];
+
+export const getGuide = (slug: string): Guide | undefined => GUIDES.find((g) => g.slug === slug);

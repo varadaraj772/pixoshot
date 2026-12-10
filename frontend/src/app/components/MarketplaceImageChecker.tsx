@@ -247,9 +247,11 @@ const PLATFORM_CONFIG: Record<MarketplacePlatform, MarketplacePlatformConfig> = 
 
 interface MarketplaceImageCheckerProps {
   platform?: MarketplacePlatform;
+  /** Server-rendered content (guides, FAQ) shown below the tool. */
+  children?: React.ReactNode;
 }
 
-export default function MarketplaceImageChecker({ platform = 'amazon' }: MarketplaceImageCheckerProps) {
+export default function MarketplaceImageChecker({ platform = 'amazon', children }: MarketplaceImageCheckerProps) {
   const config = PLATFORM_CONFIG[platform] || PLATFORM_CONFIG.amazon;
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [fileName, setFileName] = useState('');
@@ -475,6 +477,7 @@ export default function MarketplaceImageChecker({ platform = 'amazon' }: Marketp
             <p className="mt-2 text-sm leading-relaxed text-zinc-600">{config.nextText}</p>
           </div>
         </section>
+        {children}
       </section>
     </AppShell>
   );

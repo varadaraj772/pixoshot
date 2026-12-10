@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 export const metadata = {
-  title: "Privacy Policy | Pixoshot",
+  title: "Privacy Policy",
   description: "How Pixoshot handles product images, account data, and personal API keys."
 };
 

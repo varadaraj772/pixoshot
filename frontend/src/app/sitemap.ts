@@ -1,23 +1,25 @@
 import type { MetadataRoute } from 'next';
+import { GUIDES } from './content/guides';
+import { absoluteUrl } from './lib/site';
 
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://pixoshot.varada.me';
-
+// Only public, indexable pages. The studio, gallery and settings are excluded.
 export default function sitemap(): MetadataRoute.Sitemap {
-  const routes = [
-    '',
-    '/generate',
-    '/gallery',
-    '/settings',
-    '/tools/amazon-image-checker',
-    '/tools/shopify-image-checker',
-    '/privacy',
-    '/terms',
+  const staticPages: MetadataRoute.Sitemap = [
+    { url: absoluteUrl('/'), changeFrequency: 'weekly', priority: 1 },
+    { url: absoluteUrl('/tools/amazon-image-checker'), changeFrequency: 'monthly', priority: 0.9 },
+    { url: absoluteUrl('/tools/shopify-image-checker'), changeFrequency: 'monthly', priority: 0.9 },
+    { url: absoluteUrl('/guides'), changeFrequency: 'weekly', priority: 0.8 },
+    { url: absoluteUrl('/about'), changeFrequency: 'yearly', priority: 0.4 },
+    { url: absoluteUrl('/privacy'), changeFrequency: 'yearly', priority: 0.2 },
+    { url: absoluteUrl('/terms'), changeFrequency: 'yearly', priority: 0.2 },
   ];
 
-  return routes.map((route) => ({
-    url: `${BASE_URL}${route}`,
-    lastModified: new Date(),
-    changeFrequency: route === '/tools/amazon-image-checker' ? 'weekly' : 'monthly',
-    priority: route === '' || route === '/tools/amazon-image-checker' ? 1 : 0.7,
+  const guides: MetadataRoute.Sitemap = GUIDES.map((guide) => ({
+    url: absoluteUrl(`/guides/${guide.slug}`),
+    lastModified: guide.updated,
+    changeFrequency: 'monthly',
+    priority: 0.8,
   }));
+
+  return [...staticPages, ...guides];
 }

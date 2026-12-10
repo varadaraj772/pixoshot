@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 export const metadata = {
-  title: "Terms of Service | Pixoshot",
+  title: "Terms of Service",
   description: "Pixoshot terms and conditions of use."
 };
 

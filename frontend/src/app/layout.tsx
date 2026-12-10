@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import AppProviders from './components/AppProviders';
 import ErrorBoundary from './components/ErrorBoundary';
+import { SITE_URL } from './lib/site';
 
 const geistSans = Geist({
   subsets: ['latin'],
@@ -17,14 +18,14 @@ const geistMono = Geist_Mono({
   display: 'swap',
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://pixoshot.varada.me';
+const siteUrl = SITE_URL;
 const faviconHref = '/logo.png?v=20260421';
 const appleIconHref = '/apple-icon.png?v=20260421';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: 'Pixoshot - AI Product Photography for Amazon and Shopify Sellers',
+    default: 'Pixoshot - Open-Source AI Product Photography for Amazon and Shopify',
     template: '%s | Pixoshot',
   },
   description:
@@ -53,21 +54,12 @@ export const metadata: Metadata = {
     title: 'Pixoshot - AI Product Photography for Amazon and Shopify Sellers',
     description:
       'Create Amazon-compliant 2000x2000 white-background main images, 2048x2048 Shopify hero shots, lifestyle scenes, and infographics from one phone photo.',
-    images: [
-      {
-        url: '/showcase/ex2.jpg',
-        width: 1200,
-        height: 900,
-        alt: 'Pixoshot AI product photography before and after showcase',
-      },
-    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Pixoshot - AI Product Photography for Amazon and Shopify',
     description:
       'Turn a phone photo into Amazon-ready 2000x2000 white-background images, Shopify 2048x2048 shots, and infographics.',
-    images: ['/showcase/ex2.jpg'],
   },
   icons: {
     icon: faviconHref,

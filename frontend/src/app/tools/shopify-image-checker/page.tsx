@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import MarketplaceImageChecker from '../../components/MarketplaceImageChecker';
+import ToolSeoContent from '../../components/seo/ToolSeoContent';
 
 export const metadata: Metadata = {
-  title: 'Free Shopify Product Image Checker | Pixoshot',
+  title: 'Free Shopify Product Image Checker',
+  alternates: { canonical: '/tools/shopify-image-checker' },
   description:
     'Check a Shopify product image for 2048x2048 size, >800px zoom eligibility, 1:1 grid aspect ratio, and <1.5MB storefront speed. Free browser-based checker.',
   keywords: [
@@ -15,5 +17,9 @@ export const metadata: Metadata = {
 };
 
 export default function ShopifyImageCheckerPage() {
-  return <MarketplaceImageChecker platform="shopify" />;
+  return (
+    <MarketplaceImageChecker platform="shopify">
+      <ToolSeoContent platform="shopify" />
+    </MarketplaceImageChecker>
+  );
 }

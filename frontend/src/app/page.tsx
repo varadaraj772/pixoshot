@@ -1,6 +1,4 @@
-'use client';
-
-import { useState } from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -9,49 +7,25 @@ import {
   Image as ImageIcon,
   Key,
   Layers,
-  MoveHorizontal,
   Search,
   ShieldCheck,
 } from 'lucide-react';
+import { MarketingFooter, MarketingHeader } from './components/layout/MarketingChrome';
+import BeforeAfterShowcase from './components/landing/BeforeAfterShowcase';
+import {
+  JsonLd,
+  faqSchema,
+  organizationSchema,
+  softwareSchema,
+  websiteSchema,
+} from './components/seo/JsonLd';
+import { SITE_DESCRIPTION } from './lib/site';
 
-interface ShowcasePreset {
-  id: string;
-  label: string;
-  src: string;
-  spec: string;
-  alt: string;
-}
-
-const showcasePresets: readonly [ShowcasePreset, ...ShowcasePreset[]] = [
-  {
-    id: 'lifestyle',
-    label: 'Lifestyle',
-    src: '/showcase/ex2.jpg',
-    spec: 'Styled scene',
-    alt: 'AI lifestyle product photography generated from a phone photo',
-  },
-  {
-    id: 'main',
-    label: 'Amazon Main',
-    src: '/showcase/ex1.jpg',
-    spec: '2000x2000 RGB(255,255,255)',
-    alt: 'Amazon Seller Central 2000x2000 pure white background product image',
-  },
-  {
-    id: 'editorial',
-    label: 'Editorial',
-    src: '/showcase/ex3.jpg',
-    spec: 'Studio lighting',
-    alt: 'Editorial studio lighting AI product shot',
-  },
-  {
-    id: 'packshot',
-    label: 'Shopify Hero',
-    src: '/showcase/ex4.png',
-    spec: '2048x2048 1:1',
-    alt: 'Shopify 2048x2048 square product photo',
-  },
-];
+export const metadata: Metadata = {
+  title: { absolute: 'Pixoshot - Open-Source AI Product Photography for Amazon and Shopify' },
+  description: SITE_DESCRIPTION,
+  alternates: { canonical: '/' },
+};
 
 const marketplaceSpecs = [
   {
@@ -124,74 +98,12 @@ const faqs = [
   },
 ];
 
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'SoftwareApplication',
-      name: 'Pixoshot',
-      applicationCategory: 'BusinessApplication',
-      operatingSystem: 'Web',
-      description:
-        'AI product photography studio for Amazon and Shopify sellers. Generate 2000x2000 Amazon main images, 2048x2048 Shopify product photos, lifestyle scenes, and infographics.',
-      offers: {
-        '@type': 'Offer',
-        price: '0',
-        priceCurrency: 'USD',
-      },
-    },
-    {
-      '@type': 'FAQPage',
-      mainEntity: faqs.map((item) => ({
-        '@type': 'Question',
-        name: item.q,
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: item.a,
-        },
-      })),
-    },
-  ],
-};
-
 export default function Home() {
-  const [activePreset, setActivePreset] = useState(showcasePresets[0]);
-  const [splitPercent, setSplitPercent] = useState(55);
-
   return (
     <main className="min-h-screen bg-zinc-50 text-zinc-900">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <JsonLd data={[organizationSchema(), websiteSchema(), softwareSchema(), faqSchema(faqs)]} />
 
-      <header className="sticky top-0 z-40 border-b border-zinc-200 bg-white">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Link href="/" className="text-base font-bold tracking-tight text-zinc-950">
-            Pixoshot
-          </Link>
-          <nav className="hidden items-center gap-6 text-sm font-medium text-zinc-600 md:flex" aria-label="Primary">
-            <Link href="/generate" className="hover:text-zinc-950">Studio</Link>
-            <Link href="/tools/amazon-image-checker" className="hover:text-zinc-950">Amazon Checker</Link>
-            <Link href="/tools/shopify-image-checker" className="hover:text-zinc-950">Shopify Checker</Link>
-            <Link href="/settings" className="hover:text-zinc-950">API Keys</Link>
-          </nav>
-          <div className="flex items-center gap-2">
-            <Link
-              href="/tools/amazon-image-checker"
-              className="hidden min-h-10 items-center rounded-lg border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-700 hover:bg-zinc-50 sm:inline-flex"
-            >
-              Check image
-            </Link>
-            <Link
-              href="/generate"
-              className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700"
-            >
-              Open Studio
-            </Link>
-          </div>
-        </div>
-      </header>
+      <MarketingHeader />
 
       {/* Hero with Interactive Before / After Comparison */}
       <section className="border-b border-zinc-200 bg-white">
@@ -220,7 +132,7 @@ export default function Home() {
                 href="/generate?preset=amazon_main"
                 className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-6 text-sm font-semibold text-white hover:bg-emerald-700"
               >
-                Create first image free
+                Open the free studio
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
@@ -246,81 +158,7 @@ export default function Home() {
           </div>
 
           <div className="lg:col-span-6">
-            <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
-              {/* Segmented Preset Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-50 p-2">
-                <div className="grid w-full grid-cols-2 gap-1 rounded-lg border border-zinc-200 bg-white p-1 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
-                  {showcasePresets.map((preset) => (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => setActivePreset(preset)}
-                      className={`min-h-10 rounded-md px-3 text-sm font-medium transition ${
-                        activePreset.id === preset.id
-                          ? 'bg-zinc-900 text-white'
-                          : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950'
-                      }`}
-                    >
-                      {preset.label}
-                    </button>
-                  ))}
-                </div>
-                <span className="px-2 font-mono text-xs text-zinc-500">{activePreset.spec}</span>
-              </div>
-
-              {/* Comparison Stage */}
-              <div className="relative aspect-[4/3] w-full overflow-hidden bg-zinc-100 select-none">
-                <img
-                  src={activePreset.src}
-                  alt={activePreset.alt}
-                  className="h-full w-full object-cover"
-                />
-                <div
-                  className="absolute inset-0 overflow-hidden"
-                  style={{ clipPath: `inset(0 ${100 - splitPercent}% 0 0)` }}
-                >
-                  <img
-                    src="/showcase/original.jpeg"
-                    alt="Original smartphone product photo before AI studio processing"
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-
-                <div
-                  className="pointer-events-none absolute inset-y-0 w-0.5 bg-zinc-950"
-                  style={{ left: `${splitPercent}%` }}
-                >
-                  <div className="absolute left-1/2 top-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-lg border border-zinc-950 bg-white text-zinc-950">
-                    <MoveHorizontal className="h-4 w-4" />
-                  </div>
-                </div>
-
-                <span className="pointer-events-none absolute left-3 top-3 rounded-md border border-zinc-200 bg-white/95 px-2.5 py-1 text-xs font-semibold text-zinc-950">
-                  Original
-                </span>
-                <span className="pointer-events-none absolute right-3 top-3 rounded-md border border-zinc-200 bg-white/95 px-2.5 py-1 text-xs font-semibold text-zinc-950">
-                  {activePreset.label}
-                </span>
-
-                <input
-                  type="range"
-                  min={10}
-                  max={90}
-                  value={splitPercent}
-                  onChange={(e) => setSplitPercent(Number(e.target.value))}
-                  aria-label="Compare original and generated product photo"
-                  className="absolute inset-0 h-full w-full cursor-ew-resize touch-pan-y opacity-0"
-                />
-              </div>
-
-              {/* Spec Footer */}
-              <div className="flex items-center justify-between border-t border-zinc-200 bg-zinc-50 px-4 py-3 text-xs text-zinc-600">
-                <span>Drag slider to compare</span>
-                <Link href="/generate" className="font-semibold text-zinc-950 hover:underline">
-                  Open in Studio
-                </Link>
-              </div>
-            </div>
+            <BeforeAfterShowcase />
           </div>
         </div>
       </section>
@@ -428,20 +266,7 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="border-t border-zinc-200 bg-zinc-50">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-zinc-600 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <span>Pixoshot (2026) - AI product photography for Amazon and Shopify</span>
-          <div className="flex flex-wrap gap-6">
-            <Link href="/generate" className="hover:text-zinc-950">Studio</Link>
-            <Link href="/gallery" className="hover:text-zinc-950">Gallery</Link>
-            <Link href="/settings" className="hover:text-zinc-950">API Keys</Link>
-            <Link href="/tools/amazon-image-checker" className="hover:text-zinc-950">Amazon Checker</Link>
-            <Link href="/tools/shopify-image-checker" className="hover:text-zinc-950">Shopify Checker</Link>
-            <Link href="/privacy" className="hover:text-zinc-950">Privacy</Link>
-            <Link href="/terms" className="hover:text-zinc-950">Terms</Link>
-          </div>
-        </div>
-      </footer>
+      <MarketingFooter />
     </main>
   );
 }
