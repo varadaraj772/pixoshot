@@ -153,22 +153,25 @@ export const PLATFORM_GUIDES: Guide[] = [
       'Instagram feed 1080x1350, Stories and Reels 1080x1920, Pinterest pins 1000x1500: the product photo sizes that work, and how to make all of them from one photo.',
     heading: 'Product photo sizes for Instagram, Stories and Pinterest',
     answer:
-      'Use 1080 x 1350 pixels (4:5) for Instagram feed posts, 1080 x 1920 (9:16) for Stories and Reels, and 1000 x 1500 (2:3) for Pinterest pins. Square 1080 x 1080 also works on Instagram. Pixoshot’s social pack creates all of these from a single product photo.',
+      'Use 1080 x 1350 pixels (4:5) for Instagram feed posts, 9:16 (usually 1080 x 1920) for Stories and Reels, and 1000 x 1500 (2:3) for Pinterest pins. Instagram accepts feed photos from 4:5 to 1.91:1 and now also supports 3:4. Pixoshot’s social pack creates these sizes from a single product photo.',
     sections: [
       {
         heading: 'Common social image sizes',
         table: {
           headers: ['Placement', 'Size', 'Ratio'],
           rows: [
-            ['Instagram feed (portrait)', '1080 x 1350 px', '4:5'],
+            ['Instagram feed (portrait)', '1080 x 1350 px', '4:5 (3:4 also supported in the app)'],
             ['Instagram feed (square)', '1080 x 1080 px', '1:1'],
-            ['Stories and Reels', '1080 x 1920 px', '9:16'],
+            ['Instagram feed (landscape)', '1080 x 566 px', '1.91:1 (widest allowed)'],
+            ['Instagram feed limits (publishing API)', 'JPEG, up to 8 MB, 320 to 1440 px wide', '4:5 to 1.91:1'],
+            ['Stories and Reels', '1080 x 1920 px', '9:16 (recommended by Instagram)'],
             ['Pinterest standard pin', '1000 x 1500 px', '2:3'],
             ['Website hero banner', '2520 x 1080 px', '21:9'],
           ],
         },
         paragraphs: [
-          'These sizes come from widely used platform guides. Platforms change their layouts, so check each platform’s current guidance before a big campaign.',
+          'Instagram’s publishing documentation sets the feed photo range (4:5 to 1.91:1, JPEG, 8 MB, 320 to 1440 px wide) and recommends 9:16 for Stories and Reels. Exact pixel sizes such as 1080 x 1350 and 1080 x 1920 are common conventions that fit those ratios. The app also supports 3:4 photos, and the profile grid shows 3:4 crops, so keep the product away from the top and bottom edges of a 4:5 image.',
+          'Pinterest’s figures come from its help pages. Platforms change their layouts, so check current guidance before a big campaign.',
         ],
       },
       {
@@ -182,12 +185,15 @@ export const PLATFORM_GUIDES: Guide[] = [
       },
     ],
     faqs: [
-      { q: 'What is the best Instagram image size for products?', a: '1080 x 1350 pixels (4:5) is the common default for feed posts because it uses more screen space than a square.' },
+      { q: 'What is the best Instagram image size for products?', a: '1080 x 1350 pixels (4:5) is the common default for feed posts because it uses more screen space than a square. Instagram accepts 4:5 to 1.91:1 through its publishing API, and the app now also supports 3:4.' },
+      { q: 'What size are Instagram Stories and Reels?', a: 'Instagram recommends a 9:16 ratio. 1080 x 1920 pixels is the usual size. Keep the product in the middle so interface elements do not cover it.' },
+      { q: 'Does the Instagram profile grid crop my photo?', a: 'The grid shows 3:4 crops, so a 4:5 image is trimmed slightly at the sides in the grid. The full image shows when opened.' },
       { q: 'What size is a Pinterest pin?', a: '1000 x 1500 pixels, a 2:3 ratio, is the standard recommendation.' },
     ],
     cta: { label: 'Create the social pack', href: '/generate' },
     related: ['etsy-listing-photo-size', 'nano-banana-3-prompts-product-photography'],
     sources: [
+      { label: 'Meta developers: Instagram media publishing limits', url: 'https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media' },
       { label: 'Pinterest Help: Pin specs', url: 'https://help.pinterest.com/en/article/review-pin-specs' },
       { label: 'Pinterest Help: Product specs for ads', url: 'https://help.pinterest.com/en/business/article/pinterest-product-specs' },
     ],

@@ -19,6 +19,8 @@ export interface CheckerSpec {
   /** Target width / height ratio. */
   ratio: number;
   ratioLabel: string;
+  /** Accepted width/height range when the platform allows more than one ratio. */
+  ratioRange?: { min: number; max: number; label: string };
   maxBytes: number;
   maxBytesLabel: string;
   /** White-background platforms also check border and product fill. */
@@ -109,14 +111,15 @@ export const CHECKER_SPECS: Record<ExtraPlatform, CheckerSpec> = {
     recH: 1350,
     ratio: 4 / 5,
     ratioLabel: '4:5',
+    ratioRange: { min: 0.75, max: 1.91, label: '3:4 to 1.91:1' },
     maxBytes: 8 * MB,
     maxBytesLabel: '8MB',
     white: false,
     guide: { slug: 'social-product-photo-sizes', label: 'social product photo sizes guide' },
-    covers: 'a 1080x1350 (4:5) feed portrait and at least 1080 pixels wide, with a sensible file size (the 8 MB cap is Pixoshot’s own guard)',
+    covers: 'a feed ratio between 4:5 and 1.91:1 (3:4 is now also supported in the app), 1080 pixels wide as a recommended size, and Instagram’s 8 MB limit for JPEG photos',
     faqs: [
-      { q: 'What size is an Instagram feed post?', a: 'A 4:5 portrait at 1080x1350 pixels uses the most feed space. Square 1080x1080 and landscape 1080x566 also work.' },
-      { q: 'What about Stories and Reels?', a: 'Stories and Reel covers use 9:16 at 1080x1920 pixels. Open the studio and pick Story / Reel to generate that size.' },
+      { q: 'What size is an Instagram feed post?', a: 'Instagram’s publishing docs accept feed photos from 4:5 to 1.91:1, in JPEG up to 8 MB, 320 to 1440 pixels wide. 1080x1350 (4:5) uses the most space, and 1080x1080 or 1080x566 also work. The app now also supports 3:4, and the profile grid shows 3:4 crops.' },
+      { q: 'What about Stories and Reels?', a: 'Instagram recommends 9:16 for Stories and Reels. 1080x1920 pixels is the usual size at that ratio. Open the studio and pick Story / Reel to generate it.' },
       { q: 'Is my image uploaded anywhere?', a: 'No. The checks run in your browser and the image never leaves your device.' },
     ],
   },

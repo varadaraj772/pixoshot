@@ -128,7 +128,7 @@ const buildExtraConfig = (spec: CheckerSpec): MarketplacePlatformConfig => {
     otherLabel: 'All image checkers',
     whatChecks: [
       `Size: ${recLabel} recommended, ${spec.minSide}px minimum on the longest side`,
-      `Aspect ratio close to ${spec.ratioLabel}`,
+      spec.ratioRange ? `Aspect ratio within ${spec.ratioRange.label}` : `Aspect ratio close to ${spec.ratioLabel}`,
       `File size under ${spec.maxBytesLabel}`,
       ...(spec.white ? ['Near-white border and approximate product fill'] : []),
     ],
@@ -141,6 +141,7 @@ const buildExtraConfig = (spec: CheckerSpec): MarketplacePlatformConfig => {
       const side = Math.max(result.width, result.height);
       const ratio = result.width / result.height;
       const ratioDiff = Math.abs(ratio / spec.ratio - 1);
+      const inRange = spec.ratioRange ? ratio >= spec.ratioRange.min * 0.99 && ratio <= spec.ratioRange.max * 1.01 : false;
       const items: MarketplaceCheckItem[] = [
         {
           label: `Recommended ${recLabel}`,
@@ -152,10 +153,12 @@ const buildExtraConfig = (spec: CheckerSpec): MarketplacePlatformConfig => {
           help: `${spec.name} images look best at ${recLabel} or larger. ${spec.minSide}px on the longest side is the minimum.`,
         },
         {
-          label: `${spec.ratioLabel} aspect ratio`,
+          label: spec.ratioRange ? `Ratio within ${spec.ratioRange.label}` : `${spec.ratioLabel} aspect ratio`,
           detail: `${ratio.toFixed(2)}:1`,
-          status: statusFor(ratioDiff <= 0.04, ratioDiff <= 0.2),
-          help: `${spec.ratioLabel} crops cleanly on ${spec.name}. Other ratios may be cropped.`,
+          status: spec.ratioRange ? statusFor(inRange) : statusFor(ratioDiff <= 0.04, ratioDiff <= 0.2),
+          help: spec.ratioRange
+            ? `${spec.name} accepts feed photos in this range. ${spec.ratioLabel} uses the most screen space.`
+            : `${spec.ratioLabel} crops cleanly on ${spec.name}. Other ratios may be cropped.`,
         },
         {
           label: 'File size',
