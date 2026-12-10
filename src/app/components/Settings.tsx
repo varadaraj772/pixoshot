@@ -7,6 +7,7 @@ import {
   ShieldCheck,
   Trash2,
 } from 'lucide-react';
+import { PROVIDER_DOCS } from '../content/providerDocs';
 import { useStudio } from '../contexts/StudioContext';
 import {
   PROVIDER_KEY_CONFIG,
@@ -170,6 +171,47 @@ const Settings = () => {
               Clear
             </button>
           </div>
+        </div>
+        <div className="mt-5 rounded-lg border border-zinc-200 bg-zinc-50 p-4">
+          {(() => {
+            const doc = PROVIDER_DOCS[selectedProvider];
+            return (
+              <>
+                <h4 className="text-sm font-semibold text-zinc-950">How to get a {doc.name} API key</h4>
+                <p className="mt-1 text-xs text-zinc-500">Used for: {doc.models.join(', ')}. {doc.keyShape}.</p>
+                <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-zinc-700">
+                  {doc.steps.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+                <p className="mt-3 text-sm text-zinc-600">
+                  <span className="font-semibold text-zinc-800">Cost:</span> {doc.billing}
+                </p>
+                {doc.tip && <p className="mt-2 text-sm text-zinc-600">{doc.tip}</p>}
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <a
+                    href={doc.keyUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-10 items-center rounded-lg bg-zinc-900 px-4 text-sm font-semibold text-white hover:bg-zinc-800"
+                  >
+                    {doc.keyUrlLabel}
+                  </a>
+                  <a
+                    href={doc.docsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-10 items-center rounded-lg border border-zinc-300 bg-white px-4 text-sm font-semibold text-zinc-800 hover:bg-zinc-50"
+                  >
+                    {doc.docsLabel}
+                  </a>
+                </div>
+                <p className="mt-3 text-xs text-zinc-500">
+                  Provider consoles change. If a step looks different, follow the provider docs above.
+                </p>
+              </>
+            );
+          })()}
         </div>
         <p className="mt-3 text-xs leading-relaxed text-zinc-500">
           Your API keys are encrypted in an httpOnly cookie (AES-256-GCM), inaccessible to browser scripts, and never stored in any database.

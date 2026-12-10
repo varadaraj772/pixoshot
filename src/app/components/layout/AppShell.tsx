@@ -21,7 +21,7 @@ interface NavItem {
 const navItems: NavItem[] = [
   { href: '/generate', label: 'Studio', icon: Layers },
   { href: '/gallery', label: 'Gallery', icon: ImageIcon },
-  { href: '/tools/amazon-image-checker', label: 'Image checker', icon: Search },
+  { href: '/tools', label: 'Image checkers', icon: Search },
   { href: '/settings', label: 'API keys', icon: Settings },
 ];
 

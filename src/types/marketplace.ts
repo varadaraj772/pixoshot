@@ -1,6 +1,6 @@
 import type { GenerationPreset } from './providers';
 
-export type MarketplacePlatform = 'amazon' | 'shopify';
+export type MarketplacePlatform = 'amazon' | 'shopify' | 'ebay' | 'walmart' | 'etsy' | 'instagram' | 'pinterest';
 
 export type CheckStatus = 'pass' | 'warn' | 'fail';
 

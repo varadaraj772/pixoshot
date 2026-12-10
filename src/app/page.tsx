@@ -344,7 +344,7 @@ export default function Home() {
 
       {/* Nano Banana 3 */}
       <section className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
-        <div className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-br from-emerald-500/15 via-zinc-900 to-indigo-500/15 p-8 sm:p-12">
+        <div className="nb3-section relative overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-br from-emerald-500/15 via-zinc-900 to-indigo-500/15 p-8 sm:p-12">
           <h2 className="max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">Built for Nano Banana 3, the day it launched.</h2>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-zinc-300">
             Google released Nano Banana 3 on December 8, 2026. Pixoshot is the free, open-source studio that puts it to

@@ -17,12 +17,12 @@ export function MarketingHeader({ tone = 'light' }: { tone?: Tone }) {
         </Link>
         <nav className={`hidden items-center gap-6 text-sm font-medium md:flex ${dark ? 'text-zinc-300' : 'text-zinc-600'}`} aria-label="Primary">
           <Link href="/generate" className={dark ? 'hover:text-white' : 'hover:text-zinc-950'}>Studio</Link>
-          <Link href="/tools/amazon-image-checker" className={dark ? 'hover:text-white' : 'hover:text-zinc-950'}>Free image checker</Link>
+          <Link href="/tools" className={dark ? 'hover:text-white' : 'hover:text-zinc-950'}>Free image checkers</Link>
           <Link href="/nano-banana-3" className={dark ? 'hover:text-white' : 'hover:text-zinc-950'}>Nano Banana 3</Link>
           <Link href="/guides" className={dark ? 'hover:text-white' : 'hover:text-zinc-950'}>Guides</Link>
         </nav>
         <div className="flex items-center gap-2">
-          <ThemeToggle className={dark ? 'border-white/15 text-zinc-300 hover:bg-white/10 hover:text-white' : ''} />
+          <ThemeToggle />
           <Link
             href="/generate"
             className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700"
@@ -45,8 +45,7 @@ export function MarketingFooter({ tone = 'light' }: { tone?: Tone }) {
           <Link href="/generate" className={dark ? 'hover:text-white' : 'hover:text-zinc-950'}>Studio</Link>
           <Link href="/gallery" className={dark ? 'hover:text-white' : 'hover:text-zinc-950'}>Gallery</Link>
           <Link href="/settings" className={dark ? 'hover:text-white' : 'hover:text-zinc-950'}>API Keys</Link>
-          <Link href="/tools/amazon-image-checker" className={dark ? 'hover:text-white' : 'hover:text-zinc-950'}>Amazon Checker</Link>
-          <Link href="/tools/shopify-image-checker" className={dark ? 'hover:text-white' : 'hover:text-zinc-950'}>Shopify Checker</Link>
+          <Link href="/tools" className={dark ? 'hover:text-white' : 'hover:text-zinc-950'}>Image checkers</Link>
           <Link href="/nano-banana-3" className={dark ? 'hover:text-white' : 'hover:text-zinc-950'}>Nano Banana 3</Link>
           <Link href="/nano-banana-3-harness" className={dark ? 'hover:text-white' : 'hover:text-zinc-950'}>Harness</Link>
           <Link href="/guides" className={dark ? 'hover:text-white' : 'hover:text-zinc-950'}>Guides</Link>

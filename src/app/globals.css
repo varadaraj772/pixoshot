@@ -154,7 +154,10 @@ html[data-theme="light"] .theme-native-dark {
   color: #09090b;
 }
 html[data-theme="light"] .theme-native-dark [class*="bg-black/"] { color: #ffffff; }
-html[data-theme="light"] .theme-native-dark .nb3-card { background-color: #ffffff; color: #09090b; border-color: #e4e4e7; }
+html[data-theme="light"] .theme-native-dark .nb3-section { background: linear-gradient(135deg, #ecfdf5, #f4f4f5 55%, #eef2ff); border-color: #d4d4d8; }
+html[data-theme="light"] .theme-native-dark .nb3-card { background: #ffffff; color: #09090b; border: 1px solid #d4d4d8; box-shadow: 0 1px 2px rgb(0 0 0 / 0.06); }
+html[data-theme="light"] .theme-native-dark .nb3-card:hover { border-color: #71717a; }
+html[data-theme="light"] .theme-native-dark .nb3-card span { color: #047857; }
 html[data-theme="light"] .theme-native-dark .nb3-card p { color: #52525b; }
 html[data-theme="light"] .theme-native-dark .bg-emerald-400,
 html[data-theme="light"] .theme-native-dark .bg-emerald-500,
@@ -162,3 +165,9 @@ html[data-theme="light"] .theme-native-dark .bg-emerald-600 { color: #052e1f; }
 html[data-theme="light"] .theme-native-dark .bg-emerald-400:hover { background-color: #34d399; }
 html[data-theme="light"] .theme-native-dark .shadow-black\/50,
 html[data-theme="light"] .theme-native-dark .shadow-black\/60 { --tw-shadow-color: rgb(0 0 0 / 0.18); }
+
+/* Theme toggle: explicit colours so it reads the same on every page, in both themes. */
+.theme-toggle { border-color: rgb(255 255 255 / 0.18); background: rgb(255 255 255 / 0.06); color: #e4e4e7; }
+.theme-toggle:hover { background: rgb(255 255 255 / 0.14); color: #ffffff; }
+html[data-theme="light"] .theme-toggle { border-color: #d4d4d8; background: #ffffff; color: #3f3f46; }
+html[data-theme="light"] .theme-toggle:hover { background: #f4f4f5; color: #09090b; }

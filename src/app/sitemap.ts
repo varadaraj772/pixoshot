@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { GUIDES, guidePath } from './content/guides';
+import { CHECKER_SPECS, EXTRA_PLATFORMS } from './content/checkerSpecs';
 import { absoluteUrl } from './lib/site';
 
 // Only public, indexable pages. The studio, gallery and settings are excluded.
@@ -8,6 +9,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: absoluteUrl('/'), changeFrequency: 'weekly', priority: 1 },
     { url: absoluteUrl('/tools/amazon-image-checker'), changeFrequency: 'monthly', priority: 0.9 },
     { url: absoluteUrl('/tools/shopify-image-checker'), changeFrequency: 'monthly', priority: 0.9 },
+    { url: absoluteUrl('/tools'), changeFrequency: 'monthly', priority: 0.8 },
+    ...EXTRA_PLATFORMS.map((key) => ({ url: absoluteUrl(CHECKER_SPECS[key].path), changeFrequency: 'monthly' as const, priority: 0.85 })),
     { url: absoluteUrl('/guides'), changeFrequency: 'weekly', priority: 0.8 },
     { url: absoluteUrl('/about'), changeFrequency: 'yearly', priority: 0.4 },
     { url: absoluteUrl('/privacy'), changeFrequency: 'yearly', priority: 0.2 },

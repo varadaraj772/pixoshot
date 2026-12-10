@@ -1,9 +1,10 @@
+import type { MarketplacePlatform } from '../../../types/marketplace';
 import Link from 'next/link';
 import { TOOLS } from '../../content/tools';
 import { JsonLd, breadcrumbSchema, faqSchema, organizationSchema } from './JsonLd';
 import { DEFAULT_OG_IMAGE, SITE_NAME, absoluteUrl } from '../../lib/site';
 
-export default function ToolSeoContent({ platform }: { platform: 'amazon' | 'shopify' }) {
+export default function ToolSeoContent({ platform }: { platform: MarketplacePlatform }) {
   const tool = TOOLS[platform];
   return (
     <>
@@ -23,7 +24,7 @@ export default function ToolSeoContent({ platform }: { platform: 'amazon' | 'sho
           },
           {
             '@type': 'HowTo',
-            name: `How to check a product image for ${platform === 'amazon' ? 'Amazon' : 'Shopify'}`,
+            name: `How to check a product image for ${tool.short}`,
             step: tool.steps.map((step, index) => ({
               '@type': 'HowToStep',
               position: index + 1,

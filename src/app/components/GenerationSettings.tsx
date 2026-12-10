@@ -102,6 +102,15 @@ const MAIN_PRESETS: readonly MainPresetItem[] = [
   { id: 'shopify_hero', name: 'Shopify Hero', logo: '/brands/shopify.svg', alt: 'Shopify' },
 ];
 
+const PRESET_LOGO: Record<string, { src: string; alt: string }> = {
+  ebay_main: { src: '/brands/ebay.svg', alt: 'eBay' },
+  walmart_main: { src: '/brands/walmart.svg', alt: 'Walmart' },
+  etsy_listing: { src: '/brands/etsy.svg', alt: 'Etsy' },
+  social_feed: { src: '/brands/instagram.svg', alt: 'Instagram' },
+  social_story: { src: '/brands/instagram.svg', alt: 'Instagram' },
+  pinterest_pin: { src: '/brands/pinterest.svg', alt: 'Pinterest' },
+};
+
 const MARKETPLACE_EXTRA = OUTPUT_PRESETS.filter((p) => p.group === 'marketplace');
 const SOCIAL_PRESET_ITEMS = OUTPUT_PRESETS.filter((p) => p.group === 'social');
 
@@ -403,12 +412,17 @@ const GenerationSettings = ({
                     key={item.id}
                     type="button"
                     onClick={() => handlePresetChange(item.id as GenerationPreset)}
-                    className={`flex min-h-10 items-center justify-center rounded-lg border px-2 py-2 text-center text-sm font-medium transition ${
+                    className={`flex min-h-10 items-center justify-center gap-2 rounded-lg border px-2 py-2 text-center text-sm font-medium transition ${
                       active
                         ? 'border-zinc-900 bg-zinc-900 text-white'
                         : 'border-zinc-200 bg-white text-zinc-800 hover:bg-zinc-50'
                     }`}
                   >
+                    {PRESET_LOGO[item.id] && (
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded brand-chip bg-white p-0.5">
+                        <img src={PRESET_LOGO[item.id]!.src} alt="" className="h-4 w-4 object-contain" />
+                      </span>
+                    )}
                     <span className="truncate">{item.label}</span>
                   </button>
                 );
@@ -428,12 +442,17 @@ const GenerationSettings = ({
                     key={item.id}
                     type="button"
                     onClick={() => handlePresetChange(item.id as GenerationPreset)}
-                    className={`flex min-h-10 items-center justify-center rounded-lg border px-2 py-2 text-center text-sm font-medium transition ${
+                    className={`flex min-h-10 items-center justify-center gap-2 rounded-lg border px-2 py-2 text-center text-sm font-medium transition ${
                       active
                         ? 'border-zinc-900 bg-zinc-900 text-white'
                         : 'border-zinc-200 bg-white text-zinc-800 hover:bg-zinc-50'
                     }`}
                   >
+                    {PRESET_LOGO[item.id] && (
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded brand-chip bg-white p-0.5">
+                        <img src={PRESET_LOGO[item.id]!.src} alt="" className="h-4 w-4 object-contain" />
+                      </span>
+                    )}
                     <span className="truncate">{item.label}</span>
                   </button>
                 );
