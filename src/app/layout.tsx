@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import React from 'react';
 import { Geist, Geist_Mono } from 'next/font/google';
+import Script from 'next/script';
 import './globals.css';
 import AppProviders from './components/AppProviders';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -70,8 +71,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <body className={`${geistSans.className} min-h-screen bg-zinc-50 text-zinc-900 antialiased`}>
+        <Script src="/theme-init.js" strategy="beforeInteractive" />
         <ErrorBoundary>
           <AppProviders>{children}</AppProviders>
         </ErrorBoundary>

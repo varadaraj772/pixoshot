@@ -72,10 +72,10 @@ textarea:disabled,
 
 /*
  * Dark theme for app screens and content pages. Tailwind v4 utilities read their colours from
- * CSS variables, so re-pointing the neutral scales inside .theme-dark flips every
+ * CSS variables, so re-pointing the neutral scales inside html:not([data-theme="light"]) .theme-dark flips every
  * existing zinc/slate class without touching each component.
  */
-.theme-dark {
+html:not([data-theme="light"]) .theme-dark {
   color-scheme: dark;
   --surface: #121215;
   --color-zinc-50: #09090b;
@@ -103,27 +103,62 @@ textarea:disabled,
   background-color: #09090b;
   color: #e4e4e7;
 }
-.theme-dark .bg-white { background-color: var(--surface); }
+html:not([data-theme="light"]) .theme-dark .bg-white { background-color: var(--surface); }
 /* Inverted "solid dark" controls become solid light controls with dark text. */
-.theme-dark .bg-zinc-900,
-.theme-dark .bg-slate-900,
-.theme-dark .bg-zinc-950 { background-color: #f4f4f5; color: #09090b; }
-.theme-dark .bg-zinc-900:hover,
-.theme-dark .hover\:bg-zinc-800:hover { background-color: #e4e4e7; }
-.theme-dark .border-zinc-900 { border-color: #f4f4f5; }
+html:not([data-theme="light"]) .theme-dark .bg-zinc-900,
+html:not([data-theme="light"]) .theme-dark .bg-slate-900,
+html:not([data-theme="light"]) .theme-dark .bg-zinc-950 { background-color: #f4f4f5; color: #09090b; }
+html:not([data-theme="light"]) .theme-dark .bg-zinc-900:hover,
+html:not([data-theme="light"]) .theme-dark .hover\:bg-zinc-800:hover { background-color: #e4e4e7; }
+html:not([data-theme="light"]) .theme-dark .border-zinc-900 { border-color: #f4f4f5; }
 /* Status tints. */
-.theme-dark .bg-red-50, .theme-dark .bg-rose-50 { background-color: rgb(239 68 68 / 0.12); }
-.theme-dark .border-red-200, .theme-dark .border-rose-200 { border-color: rgb(239 68 68 / 0.35); }
-.theme-dark .text-red-600, .theme-dark .text-red-700, .theme-dark .text-rose-900, .theme-dark .text-rose-500 { color: #fca5a5; }
-.theme-dark .bg-amber-50, .theme-dark .bg-orange-50 { background-color: rgb(245 158 11 / 0.12); }
-.theme-dark .bg-orange-100 { background-color: rgb(249 115 22 / 0.18); }
-.theme-dark .border-amber-200, .theme-dark .border-orange-300 { border-color: rgb(245 158 11 / 0.35); }
-.theme-dark .text-amber-900, .theme-dark .text-amber-800, .theme-dark .text-orange-700 { color: #fcd34d; }
-.theme-dark .text-amber-600, .theme-dark .text-orange-600 { color: #fbbf24; }
-.theme-dark .bg-emerald-50, .theme-dark .bg-emerald-100 { background-color: rgb(16 185 129 / 0.14); }
-.theme-dark .border-emerald-200, .theme-dark .border-emerald-300 { border-color: rgb(16 185 129 / 0.4); }
-.theme-dark .text-emerald-700, .theme-dark .text-emerald-900, .theme-dark .text-emerald-600 { color: #6ee7b7; }
-.theme-dark .bg-emerald-600 { background-color: #10b981; color: #052e1f; }
-.theme-dark .bg-emerald-600:hover, .theme-dark .hover\:bg-emerald-700:hover { background-color: #34d399; }
+html:not([data-theme="light"]) .theme-dark .bg-red-50, html:not([data-theme="light"]) .theme-dark .bg-rose-50 { background-color: rgb(239 68 68 / 0.12); }
+html:not([data-theme="light"]) .theme-dark .border-red-200, html:not([data-theme="light"]) .theme-dark .border-rose-200 { border-color: rgb(239 68 68 / 0.35); }
+html:not([data-theme="light"]) .theme-dark .text-red-600, html:not([data-theme="light"]) .theme-dark .text-red-700, html:not([data-theme="light"]) .theme-dark .text-rose-900, html:not([data-theme="light"]) .theme-dark .text-rose-500 { color: #fca5a5; }
+html:not([data-theme="light"]) .theme-dark .bg-amber-50, html:not([data-theme="light"]) .theme-dark .bg-orange-50 { background-color: rgb(245 158 11 / 0.12); }
+html:not([data-theme="light"]) .theme-dark .bg-orange-100 { background-color: rgb(249 115 22 / 0.18); }
+html:not([data-theme="light"]) .theme-dark .border-amber-200, html:not([data-theme="light"]) .theme-dark .border-orange-300 { border-color: rgb(245 158 11 / 0.35); }
+html:not([data-theme="light"]) .theme-dark .text-amber-900, html:not([data-theme="light"]) .theme-dark .text-amber-800, html:not([data-theme="light"]) .theme-dark .text-orange-700 { color: #fcd34d; }
+html:not([data-theme="light"]) .theme-dark .text-amber-600, html:not([data-theme="light"]) .theme-dark .text-orange-600 { color: #fbbf24; }
+html:not([data-theme="light"]) .theme-dark .bg-emerald-50, html:not([data-theme="light"]) .theme-dark .bg-emerald-100 { background-color: rgb(16 185 129 / 0.14); }
+html:not([data-theme="light"]) .theme-dark .border-emerald-200, html:not([data-theme="light"]) .theme-dark .border-emerald-300 { border-color: rgb(16 185 129 / 0.4); }
+html:not([data-theme="light"]) .theme-dark .text-emerald-700, html:not([data-theme="light"]) .theme-dark .text-emerald-900, html:not([data-theme="light"]) .theme-dark .text-emerald-600 { color: #6ee7b7; }
+html:not([data-theme="light"]) .theme-dark .bg-emerald-600 { background-color: #10b981; color: #052e1f; }
+html:not([data-theme="light"]) .theme-dark .bg-emerald-600:hover, html:not([data-theme="light"]) .theme-dark .hover\:bg-emerald-700:hover { background-color: #34d399; }
 /* Keep brand marks readable on their light chips. */
-.theme-dark .brand-chip { background-color: #ffffff; }
+html:not([data-theme="light"]) .theme-dark .brand-chip { background-color: #ffffff; }
+
+html:not([data-theme="light"]) body { background-color: #09090b; }
+
+/*
+ * Pages built natively dark (landing, harness) flip to light the same way: re-point the
+ * colours they use, instead of maintaining a second set of classes.
+ */
+html[data-theme="light"] .theme-native-dark {
+  color-scheme: light;
+  --color-white: #09090b;
+  --color-zinc-950: #fafafa;
+  --color-zinc-900: #f4f4f5;
+  --color-zinc-800: #e4e4e7;
+  --color-zinc-700: #d4d4d8;
+  --color-zinc-600: #a1a1aa;
+  --color-zinc-500: #71717a;
+  --color-zinc-400: #52525b;
+  --color-zinc-300: #3f3f46;
+  --color-zinc-200: #27272a;
+  --color-emerald-200: #047857;
+  --color-emerald-300: #059669;
+  --color-teal-200: #0d9488;
+  --color-indigo-300: #4f46e5;
+  background-color: #fafafa;
+  color: #09090b;
+}
+html[data-theme="light"] .theme-native-dark [class*="bg-black/"] { color: #ffffff; }
+html[data-theme="light"] .theme-native-dark .nb3-card { background-color: #ffffff; color: #09090b; border-color: #e4e4e7; }
+html[data-theme="light"] .theme-native-dark .nb3-card p { color: #52525b; }
+html[data-theme="light"] .theme-native-dark .bg-emerald-400,
+html[data-theme="light"] .theme-native-dark .bg-emerald-500,
+html[data-theme="light"] .theme-native-dark .bg-emerald-600 { color: #052e1f; }
+html[data-theme="light"] .theme-native-dark .bg-emerald-400:hover { background-color: #34d399; }
+html[data-theme="light"] .theme-native-dark .shadow-black\/50,
+html[data-theme="light"] .theme-native-dark .shadow-black\/60 { --tw-shadow-color: rgb(0 0 0 / 0.18); }

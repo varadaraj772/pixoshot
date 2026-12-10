@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import React from 'react';
+import ThemeToggle from './ThemeToggle';
 import {
   Image as ImageIcon,
   Layers,
@@ -81,6 +82,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
             >
               GitHub
             </a>
+            <ThemeToggle />
           </div>
         </div>
       </header>

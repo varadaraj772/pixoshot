@@ -73,7 +73,7 @@ export default function HarnessPage() {
   const table = guide.sections.find((section) => section.table)?.table;
 
   return (
-    <main className="min-h-screen overflow-x-clip bg-zinc-950 text-white">
+    <main className="theme-native-dark min-h-screen overflow-x-clip bg-zinc-950 text-white">
       <JsonLd
         data={[
           organizationSchema(),

@@ -67,7 +67,7 @@ const faqs = [
 
 export default function Home() {
   return (
-    <main className="min-h-screen overflow-x-clip bg-zinc-950 text-white">
+    <main className="theme-native-dark min-h-screen overflow-x-clip bg-zinc-950 text-white">
       <JsonLd data={[organizationSchema(), websiteSchema(), softwareSchema(), faqSchema(faqs)]} />
 
       <MarketingHeader tone="dark" />
@@ -356,7 +356,7 @@ export default function Home() {
               { href: '/guides/nano-banana-3-pricing', title: 'Pricing', desc: 'Cost per image and per full product listing.' },
               { href: '/nano-banana-3-harness', title: 'The harness', desc: 'How the open-source studio wraps the model.' },
             ].map((item) => (
-              <Link key={item.href} href={item.href} className="group rounded-2xl border border-white/10 bg-black/30 p-5 backdrop-blur hover:border-white/25">
+              <Link key={item.href} href={item.href} className="nb3-card group rounded-2xl border border-white/10 bg-black/30 p-5 backdrop-blur hover:border-white/25">
                 <h3 className="text-base font-semibold">{item.title}</h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-zinc-400">{item.desc}</p>
                 <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-emerald-300">

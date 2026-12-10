@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import ThemeToggle from './ThemeToggle';
 
 type Tone = 'light' | 'dark';
 
@@ -21,6 +22,7 @@ export function MarketingHeader({ tone = 'light' }: { tone?: Tone }) {
           <Link href="/guides" className={dark ? 'hover:text-white' : 'hover:text-zinc-950'}>Guides</Link>
         </nav>
         <div className="flex items-center gap-2">
+          <ThemeToggle className={dark ? 'border-white/15 text-zinc-300 hover:bg-white/10 hover:text-white' : ''} />
           <Link
             href="/generate"
             className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700"
