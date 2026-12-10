@@ -32,9 +32,14 @@ const EMPTY_CONFIGURED: ConfiguredProvidersMap = {
   openai: false,
 };
 
-export const getProviderForModel = (model: string): ProviderId => {
-  if (model === 'flux-2-pro') return 'bfl';
-  if (model === 'gpt-image-1') return 'openai';
+export const getProviderForModel = (
+  model: string,
+  registryModels?: readonly { id: string; api_model_id: string; provider: ProviderId }[]
+): ProviderId => {
+  const match = registryModels?.find((m) => m.id === model || m.api_model_id === model);
+  if (match) return match.provider;
+  if (model.startsWith('flux-')) return 'bfl';
+  if (model.startsWith('gpt-')) return 'openai';
   return 'gemini';
 };
 

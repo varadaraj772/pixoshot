@@ -23,8 +23,24 @@ from dotenv import load_dotenv
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 load_dotenv(os.path.join(BASE_DIR, '.env'))
 
+from adapters import (
+    DEFAULT_MODEL_ID,
+    GenerationRequest,
+    ProviderAdapterError,
+    get_adapter_for_model,
+    get_target_dimensions,
+    list_public_models,
+    resolve_model,
+)
 from database_service import DatabaseService
-from image_pipeline import decode_data_url, make_amazon_main, make_infographic, make_shopify_hero
+from image_pipeline import (
+    decode_data_url,
+    export_image_bytes,
+    make_amazon_main,
+    make_infographic,
+    make_shopify_hero,
+    resize_preserving_alpha,
+)
 from image_providers import (
     generate_image_with_provider,
     get_provider_for_model,
@@ -44,37 +60,11 @@ app.add_middleware(
 
 GOOGLE_AI_API_KEY = os.getenv("GOOGLE_AI_API_KEY")
 ALLOW_SERVER_FALLBACK_KEYS = os.getenv("ALLOW_SERVER_FALLBACK_KEYS", "true").strip().lower() in {"1", "true", "yes", "on"}
-ALLOWED_IMAGE_MODELS = {
-    "gemini-3.1-flash-image-preview",
-    "gemini-3-pro-image-preview",
-    "gpt-image-1",
-    "flux-2-pro",
-}
 LEGACY_ASPECT_RATIO_ALIASES = {
     "square": "1:1",
     "portrait": "4:5",
     "landscape": "16:9",
     "wide": "21:9"
-}
-MODEL_SUPPORTED_ASPECT_RATIOS = {
-    "gemini-3.1-flash-image-preview": {
-        "1:1", "4:5", "9:16", "3:4", "2:3", "16:9", "3:2", "4:3"
-    },
-    "gemini-3-pro-image-preview": {
-        "1:1", "4:5", "9:16", "3:4", "2:3", "16:9", "3:2", "4:3"
-    },
-    "gpt-image-1": {
-        "1:1", "3:2", "2:3"
-    },
-    "flux-2-pro": {
-        "1:1", "4:5", "9:16", "3:4", "2:3", "16:9", "3:2", "4:3"
-    },
-}
-MODEL_SUPPORTED_RESOLUTIONS = {
-    "gemini-3.1-flash-image-preview": {"512", "1K", "2K", "4K"},
-    "gemini-3-pro-image-preview": {"1K", "2K", "4K"},
-    "gpt-image-1": {"1K"},
-    "flux-2-pro": {"1K", "2K"},
 }
 ALLOWED_GENERATION_PRESETS = {
     "studio",
@@ -108,113 +98,6 @@ def normalize_aspect_ratio(aspect_ratio: str) -> str:
     raw_value = str(aspect_ratio).strip()
     return LEGACY_ASPECT_RATIO_ALIASES.get(raw_value, raw_value)
 
-MODEL_IMAGE_DIMENSIONS = {
-    "gemini-3.1-flash-image-preview": {
-        "512": {
-            "1:1": (512, 512),
-            "1:4": (256, 1024),
-            "1:8": (192, 1536),
-            "2:3": (424, 632),
-            "3:2": (632, 424),
-            "3:4": (448, 600),
-            "4:1": (1024, 256),
-            "4:3": (600, 448),
-            "4:5": (464, 576),
-            "5:4": (576, 464),
-            "8:1": (1536, 192),
-            "9:16": (384, 688),
-            "16:9": (688, 384),
-            "21:9": (792, 168),
-        },
-        "1K": {
-            "1:1": (1024, 1024),
-            "1:4": (512, 2048),
-            "1:8": (384, 3072),
-            "2:3": (848, 1264),
-            "3:2": (1264, 848),
-            "3:4": (896, 1200),
-            "4:1": (2048, 512),
-            "4:3": (1200, 896),
-            "4:5": (928, 1152),
-            "5:4": (1152, 928),
-            "8:1": (3072, 384),
-            "9:16": (768, 1376),
-            "16:9": (1376, 768),
-            "21:9": (1584, 672),
-        },
-        "2K": {
-            "1:1": (2048, 2048),
-            "1:4": (1024, 4096),
-            "1:8": (768, 6144),
-            "2:3": (1696, 2528),
-            "3:2": (2528, 1696),
-            "3:4": (1792, 2400),
-            "4:1": (4096, 1024),
-            "4:3": (2400, 1792),
-            "4:5": (1856, 2304),
-            "5:4": (2304, 1856),
-            "8:1": (6144, 768),
-            "9:16": (1536, 2752),
-            "16:9": (2752, 1536),
-            "21:9": (3168, 1344),
-        },
-        "4K": {
-            "1:1": (4096, 4096),
-            "1:4": (2048, 8192),
-            "1:8": (1536, 12288),
-            "2:3": (3392, 5056),
-            "3:2": (5056, 3392),
-            "3:4": (3584, 4800),
-            "4:1": (8192, 2048),
-            "4:3": (4800, 3584),
-            "4:5": (3712, 4608),
-            "5:4": (4608, 3712),
-            "8:1": (12288, 1536),
-            "9:16": (3072, 5504),
-            "16:9": (5504, 3072),
-            "21:9": (6336, 2688),
-        },
-    },
-    "gemini-3-pro-image-preview": {
-        "1K": {
-            "1:1": (1024, 1024),
-            "2:3": (848, 1264),
-            "3:2": (1264, 848),
-            "3:4": (896, 1200),
-            "4:3": (1200, 896),
-            "4:5": (928, 1152),
-            "5:4": (1152, 928),
-            "9:16": (768, 1376),
-            "16:9": (1376, 768),
-            "21:9": (1584, 672),
-        },
-        "2K": {
-            "1:1": (2048, 2048),
-            "2:3": (1696, 2528),
-            "3:2": (2528, 1696),
-            "3:4": (1792, 2400),
-            "4:3": (2400, 1792),
-            "4:5": (1856, 2304),
-            "5:4": (2304, 1856),
-            "9:16": (1536, 2752),
-            "16:9": (2752, 1536),
-            "21:9": (3168, 1344),
-        },
-        "4K": {
-            "1:1": (4096, 4096),
-            "2:3": (3392, 5056),
-            "3:2": (5056, 3392),
-            "3:4": (3584, 4800),
-            "4:3": (4800, 3584),
-            "4:5": (3712, 4608),
-            "5:4": (4608, 3712),
-            "9:16": (3072, 5504),
-            "16:9": (5504, 3072),
-            "21:9": (6336, 2688),
-        },
-    },
-}
-
 def ensure_data_url_exact_resolution(
     data_url: str,
     model: str,
@@ -229,7 +112,7 @@ def ensure_data_url_exact_resolution(
         model_key = str(model or "").strip()
         resolution_key = str(requested_resolution or "").strip().upper()
         aspect_key = str(aspect_ratio or "").strip()
-        target = MODEL_IMAGE_DIMENSIONS.get(model_key, {}).get(resolution_key, {}).get(aspect_key)
+        target = get_target_dimensions(model_key, resolution_key, aspect_key)
         if not target:
             return {"url": data_url, "width": None, "height": None, "resized": False}
 
@@ -243,29 +126,13 @@ def ensure_data_url_exact_resolution(
             if width == target_width and height == target_height:
                 return {"url": data_url, "width": width, "height": height, "resized": False}
 
-            resample_lanczos = Image.Resampling.LANCZOS if hasattr(Image, "Resampling") else Image.LANCZOS
-            resized = img.resize((target_width, target_height), resample=resample_lanczos)
-
+            resized = resize_preserving_alpha(img, (target_width, target_height))
             output_mime = original_mime if original_mime.startswith("image/") else "image/png"
-            output = io.BytesIO()
-            save_format = "PNG"
-            save_kwargs = {"optimize": True}
-            if output_mime in {"image/jpeg", "image/jpg"}:
-                save_format = "JPEG"
-                resized = resized.convert("RGB")
-                save_kwargs = {"quality": 95, "optimize": True}
-                output_mime = "image/jpeg"
-            elif output_mime == "image/webp":
-                save_format = "WEBP"
-                save_kwargs = {"quality": 95}
-            else:
-                output_mime = "image/png"
-
-            resized.save(output, format=save_format, **save_kwargs)
-            output_b64 = base64.b64encode(output.getvalue()).decode("utf-8")
+            out_bytes, final_mime = export_image_bytes(resized, output_mime=output_mime)
+            output_b64 = base64.b64encode(out_bytes).decode("utf-8")
 
             return {
-                "url": f"data:{output_mime};base64,{output_b64}",
+                "url": f"data:{final_mime};base64,{output_b64}",
                 "width": target_width,
                 "height": target_height,
                 "resized": True
@@ -443,6 +310,15 @@ async def root():
 @app.get("/health")
 async def health():
     return {"status": "ok"}
+
+@app.get("/api/v2/models")
+async def get_models(include_deprecated: bool = True):
+    """Return the authoritative centralized model registry."""
+    return {
+        "success": True,
+        "default_model": DEFAULT_MODEL_ID,
+        "models": list_public_models(include_deprecated=include_deprecated),
+    }
 
 @app.get("/templates")
 async def get_templates():
@@ -623,7 +499,7 @@ async def generate_images(
     aspect_ratio: str = Form("1:1"),
     resolution: str = Form("1K"),
     image_quality: str = Form("high"),
-    model: str = Form("gemini-3.1-flash-image-preview"),
+    model: str = Form(DEFAULT_MODEL_ID),
     background_color: Optional[str] = Form("white"),
     preset: str = Form("studio"),
     infographic_headline: Optional[str] = Form(None),
@@ -676,34 +552,33 @@ async def generate_images(
         is_marketplace_preset = normalized_preset in {"amazon_main", "infographic", "shopify_hero"}
         requested_count = 1 if is_marketplace_preset else max(1, min(parsed_image_count, 3))
 
-        if model not in ALLOWED_IMAGE_MODELS:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Unsupported model '{model}'. Allowed values: {', '.join(sorted(ALLOWED_IMAGE_MODELS))}"
-            )
+        try:
+            model_def, adapter = get_adapter_for_model(model)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
 
-        provider = get_provider_for_model(model)
+        provider = model_def.provider
         user_api_key = (api_key or "").strip() or _byok_key_from_cookie(request, provider)
         server_api_key = get_server_api_key(provider) if ALLOW_SERVER_FALLBACK_KEYS else None
         final_api_key = user_api_key or server_api_key
         if not final_api_key:
             raise HTTPException(
                 status_code=401,
-                detail=f"API key is required for provider '{provider}' (model '{model}'). Add your own API key in Settings."
+                detail=f"API key is required for provider '{provider}' (model '{model_def.id}'). Add your own API key in Settings."
             )
 
-        allowed_resolutions = MODEL_SUPPORTED_RESOLUTIONS.get(model, set())
+        allowed_resolutions = set(model_def.supported_resolutions)
         if is_marketplace_preset:
             normalized_aspect_ratio = "1:1"
             normalized_resolution = "2K" if "2K" in allowed_resolutions else "1K"
         else:
             normalized_aspect_ratio = normalize_aspect_ratio(aspect_ratio)
-            allowed_ratios = MODEL_SUPPORTED_ASPECT_RATIOS.get(model, set())
+            allowed_ratios = set(model_def.supported_aspect_ratios)
             if normalized_aspect_ratio not in allowed_ratios:
                 raise HTTPException(
                     status_code=400,
                     detail=(
-                        f"Aspect ratio '{aspect_ratio}' is not supported for model '{model}'. "
+                        f"Aspect ratio '{aspect_ratio}' is not supported for model '{model_def.id}'. "
                         f"Allowed values: {', '.join(sorted(allowed_ratios))}"
                     )
                 )
@@ -713,7 +588,7 @@ async def generate_images(
                 raise HTTPException(
                     status_code=400,
                     detail=(
-                        f"Resolution '{resolution}' is not supported for model '{model}'. "
+                        f"Resolution '{resolution}' is not supported for model '{model_def.id}'. "
                         f"Allowed values: {', '.join(sorted(allowed_resolutions))}"
                     )
                 )
@@ -821,25 +696,30 @@ async def generate_images(
         print(f"DEBUG: base_prompt={base_prompt}")
         print(f"DEBUG: Using prompt: {final_prompt}")
 
-        # Generate images via unified provider dispatcher
+        # Generate images via centralized provider adapter
         generated_images = []
+        last_adapter_error: Optional[ProviderAdapterError] = None
         for input_index, input_image in enumerate(image_inputs):
             for i in range(requested_count):
                 try:
                     print(
                         f"Generating image {i + 1}/{requested_count} for input "
-                        f"{input_index + 1}/{len(image_inputs)} with {model}..."
+                        f"{input_index + 1}/{len(image_inputs)} with {model_def.id} ({model_def.api_model_id})..."
                     )
-                    out_bytes, mime_type = await generate_image_with_provider(
-                        model=model,
-                        api_key=final_api_key,
-                        prompt=final_prompt,
-                        image_bytes=input_image["bytes"],
-                        mime_type=input_image["content_type"],
-                        aspect_ratio=normalized_aspect_ratio,
-                        resolution=normalized_resolution,
-                        quality=image_quality,
+                    adapter_result = await adapter.generate(
+                        GenerationRequest(
+                            model=model_def,
+                            api_key=final_api_key,
+                            prompt=final_prompt,
+                            image_bytes=input_image["bytes"],
+                            mime_type=input_image["content_type"],
+                            aspect_ratio=normalized_aspect_ratio,
+                            resolution=normalized_resolution,
+                            quality=image_quality,
+                        )
                     )
+                    first_asset = adapter_result.assets[0]
+                    out_bytes, mime_type = first_asset.data, first_asset.mime_type
                     image_b64_str = base64.b64encode(out_bytes).decode("utf-8")
                     try:
                         with Image.open(io.BytesIO(out_bytes)) as model_img:
@@ -859,7 +739,7 @@ async def generate_images(
                         "aspect_ratio": normalized_aspect_ratio,
                         "resolution": normalized_resolution,
                         "quality": image_quality,
-                        "model": model,
+                        "model": model_def.id,
                         "preset": normalized_preset,
                         "timestamp": datetime.now().isoformat(),
                         "isFavorite": False,
@@ -867,6 +747,10 @@ async def generate_images(
                         "source_input_name": input_image["filename"]
                     })
 
+                except ProviderAdapterError as adapter_err:
+                    last_adapter_error = adapter_err
+                    print(f"Provider adapter error generating image {i + 1}: {adapter_err}")
+                    continue
                 except Exception as e:
                     print(f"Error generating image {i + 1}: {str(e)}")
                     import traceback
@@ -875,11 +759,16 @@ async def generate_images(
 
         if not generated_images:
             print("No valid images generated")
+            if last_adapter_error and last_adapter_error.status_code in {401, 429}:
+                raise HTTPException(
+                    status_code=last_adapter_error.status_code,
+                    detail=str(last_adapter_error),
+                )
             raise HTTPException(
                 status_code=502,
                 detail=(
                     "The AI couldn't render this product. Try again, or switch to another "
-                    "product photo or model. You were not charged for this attempt."
+                    "product photo or model."
                 )
             )
 

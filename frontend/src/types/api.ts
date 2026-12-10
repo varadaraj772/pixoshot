@@ -1,6 +1,12 @@
 import type { LegalConsentRecord, UserProfile } from './auth';
 import type { GeneratedImageRecord } from './images';
-import type { ConfiguredProvidersMap } from './providers';
+import type { ConfiguredProvidersMap, ModelDefinition } from './providers';
+
+export interface ModelsRegistryResponse {
+  success: boolean;
+  default_model: string;
+  models: ModelDefinition[];
+}
 
 export interface ByokApiResponse {
   success: boolean;

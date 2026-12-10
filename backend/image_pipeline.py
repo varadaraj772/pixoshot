@@ -33,6 +33,59 @@ def load_image(data: bytes) -> Image.Image:
     return ImageOps.exif_transpose(image).convert("RGBA")
 
 
+def has_transparency(image: Image.Image) -> bool:
+    """Return True if the image has an alpha channel with any non-opaque pixel."""
+    if image.mode in ("RGBA", "LA") or (image.mode == "P" and "transparency" in image.info):
+        rgba = image.convert("RGBA")
+        alpha_extrema = rgba.getchannel("A").getextrema()
+        return alpha_extrema[0] < 255
+    return False
+
+
+def composite_on_background(
+    image: Image.Image,
+    background: Tuple[int, int, int] = WHITE,
+) -> Image.Image:
+    """Flatten an RGBA image onto an explicit opaque RGB background."""
+    rgba = image.convert("RGBA")
+    canvas = Image.new("RGB", rgba.size, background)
+    canvas.paste(rgba.convert("RGB"), (0, 0), mask=rgba.getchannel("A"))
+    return canvas
+
+
+def resize_preserving_alpha(image: Image.Image, size: Tuple[int, int]) -> Image.Image:
+    """Resize an image with LANCZOS while preserving RGBA alpha if present."""
+    mode = "RGBA" if has_transparency(image) or image.mode == "RGBA" else image.mode
+    prepared = image if image.mode == mode else image.convert(mode)
+    return prepared.resize(size, Image.Resampling.LANCZOS)
+
+
+def image_to_png_bytes(image: Image.Image) -> bytes:
+    """Encode image as PNG while preserving RGBA alpha when present."""
+    buffer = io.BytesIO()
+    prepared = image.convert("RGBA") if (image.mode == "RGBA" or has_transparency(image)) else image.convert("RGB")
+    prepared.save(buffer, format="PNG", optimize=True)
+    return buffer.getvalue()
+
+
+def export_image_bytes(
+    image: Image.Image,
+    output_mime: str = "image/png",
+    background: Tuple[int, int, int] = WHITE,
+) -> Tuple[bytes, str]:
+    """Export an image in the requested MIME type, preserving RGBA for PNG/WebP and compositing for JPEG."""
+    normalized = (output_mime or "image/png").strip().lower()
+    if normalized in {"image/jpeg", "image/jpg"}:
+        opaque = composite_on_background(image, background=background) if (image.mode == "RGBA" or has_transparency(image)) else image.convert("RGB")
+        return image_to_jpeg_bytes(opaque), "image/jpeg"
+    if normalized == "image/webp":
+        buffer = io.BytesIO()
+        prepared = image.convert("RGBA") if (image.mode == "RGBA" or has_transparency(image)) else image.convert("RGB")
+        prepared.save(buffer, format="WEBP", quality=95)
+        return buffer.getvalue(), "image/webp"
+    return image_to_png_bytes(image), "image/png"
+
+
 def decode_data_url(data_url: str) -> bytes:
     if not isinstance(data_url, str) or "," not in data_url:
         raise ValueError("Invalid image data URL")
@@ -97,14 +150,27 @@ def _fit_to_box(image: Image.Image, max_width: int, max_height: int) -> Image.Im
 
 
 def normalize_amazon_main(image_bytes: bytes) -> Image.Image:
-    image = flood_fill_white(load_image(image_bytes))
+    loaded = load_image(image_bytes)
+    canvas = Image.new("RGB", (AMAZON_CANVAS_SIZE, AMAZON_CANVAS_SIZE), WHITE)
+    max_dim = int(AMAZON_CANVAS_SIZE * AMAZON_TARGET_FILL)
+
+    if has_transparency(loaded):
+        alpha_bbox = loaded.getchannel("A").getbbox()
+        subject = loaded.crop(alpha_bbox) if alpha_bbox else loaded
+        subject = _fit_to_box(subject, max_dim, max_dim)
+        position = (
+            (AMAZON_CANVAS_SIZE - subject.width) // 2,
+            (AMAZON_CANVAS_SIZE - subject.height) // 2,
+        )
+        canvas.paste(subject.convert("RGB"), position, mask=subject.getchannel("A"))
+        return canvas
+
+    image = flood_fill_white(loaded)
     bbox = _non_white_bbox(image)
     if bbox:
         image = image.crop(bbox)
 
-    max_dim = int(AMAZON_CANVAS_SIZE * AMAZON_TARGET_FILL)
     image = _fit_to_box(image, max_dim, max_dim)
-    canvas = Image.new("RGB", (AMAZON_CANVAS_SIZE, AMAZON_CANVAS_SIZE), WHITE)
     position = (
         (AMAZON_CANVAS_SIZE - image.width) // 2,
         (AMAZON_CANVAS_SIZE - image.height) // 2,
@@ -172,12 +238,17 @@ def compose_infographic(
     if not bullet_list:
         bullet_list = ["Premium quality", "Fast shipping", "100% authentic"]
 
-    # The Gemini image should already be a product on white. Normalize it,
-    # then place it on a white card on the right side.
-    product = flood_fill_white(load_image(image_bytes))
-    product_bbox = _non_white_bbox(product)
-    if product_bbox:
-        product = product.crop(product_bbox)
+    # If the image already has alpha transparency, preserve it and composite cleanly onto the card.
+    loaded_product = load_image(image_bytes)
+    product_has_alpha = has_transparency(loaded_product)
+    if product_has_alpha:
+        alpha_bbox = loaded_product.getchannel("A").getbbox()
+        product = loaded_product.crop(alpha_bbox) if alpha_bbox else loaded_product
+    else:
+        product = flood_fill_white(loaded_product)
+        product_bbox = _non_white_bbox(product)
+        if product_bbox:
+            product = product.crop(product_bbox)
     product = _fit_to_box(product, int(size * 0.38), int(size * 0.68))
 
     canvas = Image.new("RGB", (size, size), (248, 248, 245))
@@ -246,7 +317,10 @@ def compose_infographic(
     draw.rounded_rectangle(card, radius=int(size * 0.03), fill=WHITE, outline=(232, 232, 228), width=2)
     product_x = card[0] + (card[2] - card[0] - product.width) // 2
     product_y = card[1] + (card[3] - card[1] - product.height) // 2
-    canvas.paste(product.convert("RGB"), (product_x, product_y))
+    if product_has_alpha:
+        canvas.paste(product.convert("RGB"), (product_x, product_y), mask=product.getchannel("A"))
+    else:
+        canvas.paste(product.convert("RGB"), (product_x, product_y))
     return canvas
 
 
@@ -275,7 +349,8 @@ def image_to_jpeg_bytes(
 
 def make_shopify_hero(image_bytes: bytes) -> Dict[str, Any]:
     """Normalize a generated product photo to Shopify's recommended 2048x2048 1:1 JPEG."""
-    source = load_image(image_bytes).convert("RGB")
+    loaded = load_image(image_bytes)
+    source = composite_on_background(loaded, WHITE) if has_transparency(loaded) else loaded.convert("RGB")
     image = ImageOps.fit(
         source,
         (SHOPIFY_CANVAS_SIZE, SHOPIFY_CANVAS_SIZE),

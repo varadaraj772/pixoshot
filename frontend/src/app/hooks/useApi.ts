@@ -1,9 +1,14 @@
 import { useCallback, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { getApiBaseUrl } from '../lib/config';
-import type { GenerateApiResponse, ImprovePromptApiResponse } from '../../types/api';
+import type {
+  GenerateApiResponse,
+  ImprovePromptApiResponse,
+  ModelsRegistryResponse,
+} from '../../types/api';
 import type { GenerateImagesOptions, TemplateItem } from '../../types/generation';
 import type { GeneratedImageRecord } from '../../types/images';
+import type { ModelDefinition } from '../../types/providers';
 
 const ECOMMERCE_TEMPLATE: TemplateItem = {
   id: 'ecommerce',
@@ -17,6 +22,7 @@ const ECOMMERCE_TEMPLATE: TemplateItem = {
 export interface UseApiReturn {
   isLoading: boolean;
   error: string | null;
+  fetchModels: () => Promise<ModelsRegistryResponse>;
   fetchTemplates: () => Promise<TemplateItem[]>;
   generateImages: (
     imageFiles: File | File[],
@@ -25,10 +31,46 @@ export interface UseApiReturn {
   improvePrompt: (prompt: string, apiKey?: string) => Promise<string>;
 }
 
+const isValidModelDefinition = (item: unknown): item is ModelDefinition => {
+  if (!item || typeof item !== 'object') return false;
+  const candidate = item as Record<string, unknown>;
+  return (
+    typeof candidate.id === 'string' &&
+    typeof candidate.provider === 'string' &&
+    typeof candidate.api_model_id === 'string' &&
+    typeof candidate.name === 'string' &&
+    Array.isArray(candidate.supported_resolutions) &&
+    Array.isArray(candidate.supported_aspect_ratios)
+  );
+};
+
 export const useApi = (): UseApiReturn => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { refreshUserData } = useAuth();
+
+  const fetchModels = useCallback(async (): Promise<ModelsRegistryResponse> => {
+    const response = await fetch(`${getApiBaseUrl()}/api/v2/models`, { cache: 'no-store' });
+    if (!response.ok) {
+      throw new Error(`Failed to fetch model registry (HTTP ${response.status})`);
+    }
+    const data: unknown = await response.json();
+    if (!data || typeof data !== 'object') {
+      throw new Error('Invalid model registry response');
+    }
+    const record = data as Record<string, unknown>;
+    const rawModels = Array.isArray(record.models) ? record.models : [];
+    const models = rawModels.filter(isValidModelDefinition);
+    const defaultModel =
+      typeof record.default_model === 'string' && record.default_model
+        ? record.default_model
+        : models[0]?.id || 'nano-banana-3';
+    return {
+      success: Boolean(record.success),
+      default_model: defaultModel,
+      models,
+    };
+  }, []);
 
   const fetchTemplates = useCallback(async (): Promise<TemplateItem[]> => {
     try {
@@ -92,7 +134,7 @@ export const useApi = (): UseApiReturn => {
         formData.append('aspect_ratio', options.aspect_ratio || '1:1');
         formData.append('resolution', options.resolution || '1K');
         formData.append('image_quality', options.image_quality || 'high');
-        formData.append('model', options.model || 'gemini-3.1-flash-image-preview');
+        formData.append('model', options.model || 'nano-banana-3');
         formData.append('preset', options.preset || 'studio');
 
         if (options.background_color) {
@@ -201,6 +243,7 @@ export const useApi = (): UseApiReturn => {
   return {
     isLoading,
     error,
+    fetchModels,
     fetchTemplates,
     generateImages,
     improvePrompt,

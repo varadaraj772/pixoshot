@@ -35,7 +35,7 @@ import type {
   TemplateItem,
 } from '../../../types/generation';
 import type { GeneratedImageRecord, UploadedImageItem } from '../../../types/images';
-import type { ConfiguredProvidersMap, GenerationPreset } from '../../../types/providers';
+import type { ConfiguredProvidersMap, GenerationPreset, ModelDefinition } from '../../../types/providers';
 
 const PRESET_LABELS: Record<GenerationPreset, string> = {
   amazon_main: 'Amazon main image',
@@ -77,9 +77,12 @@ const GeneratePageClient = () => {
     advancedOptions,
     setAdvancedOptions,
   } = useStudio();
-  const { isLoading, fetchTemplates, generateImages, improvePrompt } = useApi();
+  const { isLoading, fetchModels, fetchTemplates, generateImages, improvePrompt } = useApi();
 
   const [templates, setTemplates] = useState<TemplateItem[]>([]);
+  const [models, setModels] = useState<ModelDefinition[]>([]);
+  const [modelsLoading, setModelsLoading] = useState(true);
+  const [modelsError, setModelsError] = useState<string | null>(null);
   const [selectedInputImages, setSelectedInputImages] = useState<UploadedImageItem[]>([]);
   const [showPreview, setShowPreview] = useState(false);
   const [previewImage, setPreviewImage] = useState<GeneratedImageRecord | null>(null);
@@ -155,6 +158,31 @@ const GeneratePageClient = () => {
       }
     }
   }, [setAdvancedOptions, showToast]);
+
+  useEffect(() => {
+    let active = true;
+    const loadRegistry = async () => {
+      try {
+        setModelsLoading(true);
+        setModelsError(null);
+        const registry = await fetchModels();
+        if (active) {
+          setModels(registry.models);
+        }
+      } catch (err) {
+        if (active) {
+          const message = err instanceof Error ? err.message : 'Failed to load model registry';
+          setModelsError(message);
+        }
+      } finally {
+        if (active) setModelsLoading(false);
+      }
+    };
+    void loadRegistry();
+    return () => {
+      active = false;
+    };
+  }, [fetchModels]);
 
   useEffect(() => {
     let active = true;
@@ -499,6 +527,9 @@ const GeneratePageClient = () => {
                 selectedTemplate={selectedTemplate}
                 templates={templates}
                 onSelectTemplate={setSelectedTemplate}
+                models={models}
+                modelsLoading={modelsLoading}
+                modelsError={modelsError}
               />
             </div>
           </div>

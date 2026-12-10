@@ -24,7 +24,7 @@ const defaultAdvancedOptions: AdvancedStudioOptions = {
   aspectRatio: '1:1',
   resolution: '1K',
   imageQuality: 'high',
-  model: 'gemini-3.1-flash-image-preview',
+  model: 'nano-banana-3',
   backgroundColor: 'white',
   infographicHeadline: '',
   infographicSubheadline: '',

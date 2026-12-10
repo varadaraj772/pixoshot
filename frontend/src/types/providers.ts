@@ -1,10 +1,24 @@
 export type ProviderId = 'gemini' | 'bfl' | 'openai';
 
-export type ImageModelId =
-  | 'gemini-3.1-flash-image-preview'
-  | 'gemini-3-pro-image-preview'
-  | 'flux-2-pro'
-  | 'gpt-image-1';
+export type ModelStatus = 'available' | 'experimental' | 'deprecated' | 'unavailable';
+
+export type ImageModelId = string;
+
+export interface ModelDefinition {
+  id: string;
+  provider: ProviderId;
+  api_model_id: string;
+  name: string;
+  description: string;
+  capabilities: string[];
+  supported_resolutions: string[];
+  supported_aspect_ratios: string[];
+  max_reference_images?: number | null;
+  supports_transparency: boolean;
+  supports_image_editing: boolean;
+  supports_multi_turn: boolean;
+  status: ModelStatus;
+}
 
 export type AspectRatio =
   | '1:1'

@@ -151,7 +151,7 @@ class ApiService {
     formData.append('aspect_ratio', options.aspect_ratio || '1:1');
     formData.append('resolution', options.resolution || '1K');
     formData.append('image_quality', options.image_quality || 'high');
-    formData.append('model', options.model || 'gemini-3.1-flash-image-preview');
+    formData.append('model', options.model || 'nano-banana-3');
     formData.append('preset', options.preset || 'studio');
 
     if (options.background_color) {

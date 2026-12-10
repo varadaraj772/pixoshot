@@ -18,7 +18,7 @@ import type {
   AspectRatioOption,
   GenerationPreset,
   ImageModelId,
-  ModelOption,
+  ModelDefinition,
   ResolutionTier,
 } from '../../types/providers';
 
@@ -46,13 +46,6 @@ const OTHER_PRESETS: readonly OtherPresetItem[] = [
   { id: 'studio', name: 'Studio', icon: Layers },
 ];
 
-const MODEL_OPTIONS: readonly ModelOption[] = [
-  { id: 'gemini-3.1-flash-image-preview', name: 'Nano Banana 2', desc: 'Fast, up to 4K' },
-  { id: 'gemini-3-pro-image-preview', name: 'Nano Banana Pro', desc: 'High detail, up to 4K' },
-  { id: 'flux-2-pro', name: 'FLUX.2 Pro', desc: 'Photorealism, 1K/2K' },
-  { id: 'gpt-image-1', name: 'GPT Image 1', desc: 'OpenAI, 1K' },
-];
-
 const ASPECT_RATIOS: readonly AspectRatioOption[] = [
   { id: '1:1', name: '1:1 Square' },
   { id: '4:5', name: '4:5 Portrait' },
@@ -63,20 +56,6 @@ const ASPECT_RATIOS: readonly AspectRatioOption[] = [
   { id: '3:2', name: '3:2 Landscape' },
   { id: '4:3', name: '4:3 Standard' },
 ];
-
-const MODEL_ASPECT_RATIO_SUPPORT: Record<ImageModelId, readonly AspectRatio[]> = {
-  'gemini-3.1-flash-image-preview': ['1:1', '4:5', '9:16', '3:4', '2:3', '16:9', '3:2', '4:3'],
-  'gemini-3-pro-image-preview': ['1:1', '4:5', '9:16', '3:4', '2:3', '16:9', '3:2', '4:3'],
-  'flux-2-pro': ['1:1', '4:5', '9:16', '3:4', '2:3', '16:9', '3:2', '4:3'],
-  'gpt-image-1': ['1:1', '3:2', '2:3'],
-};
-
-const MODEL_RESOLUTION_SUPPORT: Record<ImageModelId, readonly ResolutionTier[]> = {
-  'gemini-3.1-flash-image-preview': ['512', '1K', '2K', '4K'],
-  'gemini-3-pro-image-preview': ['1K', '2K', '4K'],
-  'flux-2-pro': ['1K', '2K'],
-  'gpt-image-1': ['1K'],
-};
 
 interface GenerationSettingsProps {
   advancedOptions: AdvancedStudioOptions;
@@ -89,6 +68,9 @@ interface GenerationSettingsProps {
   selectedTemplate: string;
   templates?: TemplateItem[];
   onSelectTemplate?: (templateId: string) => void;
+  models?: ModelDefinition[];
+  modelsLoading?: boolean;
+  modelsError?: string | null;
 }
 
 const GenerationSettings = ({
@@ -102,6 +84,9 @@ const GenerationSettings = ({
   selectedTemplate,
   templates = [],
   onSelectTemplate,
+  models = [],
+  modelsLoading = false,
+  modelsError = null,
 }: GenerationSettingsProps) => {
   const [isImprovingPrompt, setIsImprovingPrompt] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -109,37 +94,59 @@ const GenerationSettings = ({
   const preset = advancedOptions.preset || 'studio';
   const isDeterministic =
     preset === 'amazon_main' || preset === 'infographic' || preset === 'shopify_hero';
-  const model: ImageModelId = advancedOptions.model || 'gemini-3.1-flash-image-preview';
+
+  const selectableModels = useMemo(
+    () => models.filter((m) => m.status !== 'unavailable'),
+    [models]
+  );
+
+  const activeModel = useMemo(
+    () =>
+      selectableModels.find(
+        (m) => m.id === advancedOptions.model || m.api_model_id === advancedOptions.model
+      ) ?? selectableModels[0],
+    [advancedOptions.model, selectableModels]
+  );
+
+  const model: ImageModelId = activeModel?.id || advancedOptions.model || 'nano-banana-3';
 
   const availableAspectRatios = useMemo(() => {
-    const allowed = MODEL_ASPECT_RATIO_SUPPORT[model] || ['1:1'];
+    const allowed = activeModel?.supported_aspect_ratios ?? ['1:1'];
     return ASPECT_RATIOS.filter((ratio) => allowed.includes(ratio.id));
-  }, [model]);
+  }, [activeModel]);
 
   const availableResolutions = useMemo(
-    () => MODEL_RESOLUTION_SUPPORT[model] || (['1K'] as const),
-    [model]
+    () => activeModel?.supported_resolutions ?? ['1K'],
+    [activeModel]
   );
 
   useEffect(() => {
+    if (!activeModel) return;
     const updates: Partial<AdvancedStudioOptions> = {};
+    if (advancedOptions.model !== activeModel.id && advancedOptions.model !== activeModel.api_model_id) {
+      updates.model = activeModel.id;
+    }
     if (
       advancedOptions.aspectRatio &&
+      availableAspectRatios.length > 0 &&
       !availableAspectRatios.some((ratio) => ratio.id === advancedOptions.aspectRatio)
     ) {
       updates.aspectRatio = availableAspectRatios[0]?.id || '1:1';
     }
     if (
       advancedOptions.resolution &&
+      availableResolutions.length > 0 &&
       !availableResolutions.includes(advancedOptions.resolution)
     ) {
-      updates.resolution = availableResolutions[0] || '1K';
+      updates.resolution = (availableResolutions[0] as ResolutionTier) || '1K';
     }
     if (Object.keys(updates).length > 0) {
       onOptionsChange(updates);
     }
   }, [
+    activeModel,
     advancedOptions.aspectRatio,
+    advancedOptions.model,
     advancedOptions.resolution,
     availableAspectRatios,
     availableResolutions,
@@ -149,11 +156,13 @@ const GenerationSettings = ({
   const handlePresetChange = (nextPreset: GenerationPreset) => {
     const updates: Partial<AdvancedStudioOptions> = { preset: nextPreset };
     if (nextPreset === 'amazon_main' || nextPreset === 'infographic' || nextPreset === 'shopify_hero') {
-      const supportedResolutions = MODEL_RESOLUTION_SUPPORT[model] || (['1K'] as const);
+      const supportedResolutions = availableResolutions;
       updates.outputCount = 1;
       updates.aspectRatio = '1:1';
       updates.useCustomPrompt = false;
-      updates.resolution = supportedResolutions.includes('2K') ? '2K' : supportedResolutions[0] || '1K';
+      updates.resolution = supportedResolutions.includes('2K')
+        ? '2K'
+        : ((supportedResolutions[0] as ResolutionTier) || '1K');
       updates.imageQuality = 'high';
     }
     onOptionsChange(updates);
@@ -172,7 +181,7 @@ const GenerationSettings = ({
     }
   };
 
-  const activeModelLabel = MODEL_OPTIONS.find((m) => m.id === model)?.name || model;
+  const activeModelLabel = activeModel?.name || model;
   const activeCount = Number.parseInt(String(advancedOptions.outputCount), 10) || 1;
 
   return (
@@ -365,17 +374,31 @@ const GenerationSettings = ({
               <div className="space-y-3 border-t border-zinc-200 p-3">
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-zinc-600">Model</label>
-                  <select
-                    value={model}
-                    onChange={(event) => onOptionsChange({ model: event.target.value as ImageModelId })}
-                    className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900"
-                  >
-                    {MODEL_OPTIONS.map((option) => (
-                      <option key={option.id} value={option.id}>
-                        {option.name} ({option.desc})
-                      </option>
-                    ))}
-                  </select>
+                  {modelsError ? (
+                    <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-600">
+                      {modelsError}
+                    </p>
+                  ) : (
+                    <select
+                      value={model}
+                      disabled={modelsLoading || selectableModels.length === 0}
+                      onChange={(event) => onOptionsChange({ model: event.target.value as ImageModelId })}
+                      className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 disabled:bg-zinc-50 disabled:text-zinc-500"
+                    >
+                      {selectableModels.length === 0 ? (
+                        <option value={model}>
+                          {modelsLoading ? 'Loading models...' : model}
+                        </option>
+                      ) : (
+                        selectableModels.map((option) => (
+                          <option key={option.id} value={option.id}>
+                            {option.name} ({option.description})
+                            {option.status === 'deprecated' ? ' — Legacy' : ''}
+                          </option>
+                        ))
+                      )}
+                    </select>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
