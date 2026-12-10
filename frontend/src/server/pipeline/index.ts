@@ -18,6 +18,7 @@ import {
 export * from './raster';
 export * from './mask';
 export * from './marketplace';
+export * from './qa';
 
 export const LEGACY_ASPECT_RATIO_ALIASES: Record<string, string> = {
   square: '1:1',

@@ -45,6 +45,7 @@ export interface ModelDefinition {
   supports_soft_mask: boolean;
   supports_layer_decomposition: boolean;
   supports_svg_layering: boolean;
+  supports_upscale: boolean;
   max_mask_resolution: string | null;
   max_mask_pixels: number | null;
   status: ModelStatus;
@@ -77,6 +78,10 @@ export interface GenerationRequest {
   resolution?: string; // default 1K
   quality?: string; // default high
   outputMimeType?: string | null;
+  /** Gemini thinking level for Nano Banana 3 (default: model default). */
+  thinkingLevel?: 'minimal' | 'medium' | 'high' | null;
+  /** Enable Google Search grounding (Nano Banana 3). */
+  grounding?: boolean;
 }
 
 export interface GeneratedAsset {
@@ -173,6 +178,23 @@ export interface SvgLayeringResult {
   outputText?: string | null;
 }
 
+export type UpscaleTarget = '2K' | '4K' | '8K';
+
+export interface UpscaleRequest {
+  model: ModelDefinition;
+  apiKey: string;
+  images: ReferenceImageInput[]; // 1 to 14
+  target: UpscaleTarget;
+  outputMimeType?: string | null;
+}
+
+export interface UpscaleResult {
+  assets: GeneratedAsset[];
+  provider: ProviderId;
+  modelId: string;
+  apiModelId: string;
+}
+
 /** Result shape expected from the SVG sanitizer (frontend/src/server/svg). */
 export interface SanitizedSvg {
   svgText: string;
@@ -194,6 +216,13 @@ export abstract class ModelAdapter {
   async decomposeLayers(request: DecompositionRequest): Promise<DecompositionResult> {
     throw new ProviderAdapterError(
       `Model '${request.model.id}' does not support native layer decomposition.`,
+      { provider: this.provider, statusCode: 400 },
+    );
+  }
+
+  async upscale(request: UpscaleRequest): Promise<UpscaleResult> {
+    throw new ProviderAdapterError(
+      `Model '${request.model.id}' does not support native upscaling.`,
       { provider: this.provider, statusCode: 400 },
     );
   }

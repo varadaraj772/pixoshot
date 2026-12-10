@@ -13,6 +13,11 @@ type Dims = Record<string, Record<string, number[]>>;
 
 const GEMINI_STANDARD_RATIOS = ['1:1', '4:5', '9:16', '3:4', '2:3', '16:9', '3:2', '4:3'];
 
+// Nano Banana 3 documents 14 aspect-ratio presets (1:8 to 8:1).
+const NANO_BANANA_3_RATIOS = [
+  '1:1', '3:2', '2:3', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9', '1:4', '4:1', '1:8', '8:1',
+];
+
 const GEMINI_FLASH_DIMENSIONS: Dims = {
   '512': {
     '1:1': [512, 512],
@@ -79,6 +84,7 @@ function defineModel(
     supports_soft_mask: false,
     supports_layer_decomposition: false,
     supports_svg_layering: false,
+    supports_upscale: false,
     max_mask_resolution: null,
     max_mask_pixels: null,
     status: 'available',
@@ -93,7 +99,7 @@ export const MODEL_REGISTRY: Record<string, ModelDefinition> = {
     provider: 'gemini',
     api_model_id: 'gemini-nano-banana-3',
     name: 'Nano Banana 3',
-    description: 'Flagship Gemini 3 image model, up to 4K',
+    description: 'Flagship Gemini image model: up to 8K, masks, layers, SVG, upscale, grounding',
     capabilities: [
       'image_generation',
       'image_editing',
@@ -103,10 +109,11 @@ export const MODEL_REGISTRY: Record<string, ModelDefinition> = {
       'layer_decomposition',
       'svg_layering',
     ],
-    supported_resolutions: ['1K', '2K', '4K'],
-    supported_aspect_ratios: GEMINI_STANDARD_RATIOS,
+    supported_resolutions: ['1K', '2K', '4K', '8K'],
+    supported_aspect_ratios: NANO_BANANA_3_RATIOS,
     max_reference_images: 14,
     supports_transparency: true,
+    supports_upscale: true,
     supports_image_editing: true,
     supports_multi_turn: true,
     supports_binary_mask: true,
@@ -121,7 +128,7 @@ export const MODEL_REGISTRY: Record<string, ModelDefinition> = {
   'gemini-3.1-flash-image-preview': defineModel({
     id: 'gemini-3.1-flash-image-preview',
     provider: 'gemini',
-    api_model_id: 'gemini-3.1-flash-image-preview',
+    api_model_id: 'gemini-3.1-flash-image',
     name: 'Nano Banana 2 (Legacy)',
     description: 'Fast Gemini Flash image preview, up to 4K',
     capabilities: ['image_generation', 'image_editing'],
@@ -133,7 +140,7 @@ export const MODEL_REGISTRY: Record<string, ModelDefinition> = {
   'gemini-3-pro-image-preview': defineModel({
     id: 'gemini-3-pro-image-preview',
     provider: 'gemini',
-    api_model_id: 'gemini-3-pro-image-preview',
+    api_model_id: 'gemini-3-pro-image',
     name: 'Nano Banana Pro',
     description: 'High detail Gemini Pro image model, up to 4K',
     capabilities: ['image_generation', 'image_editing'],

@@ -18,9 +18,13 @@ import {
   type SvgLayeringRequest,
   type SvgLayeringResult,
   type SvgSanitizer,
+  UpscaleRequest,
+  UpscaleResult,
 } from './types';
 
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
+/** Interactions API revision the request shapes below were written against. */
+const INTERACTIONS_API_REVISION = '2026-05-20';
 const DEFAULT_TIMEOUT_MS = 180_000;
 const SVG_TIMEOUT_MS = 300_000;
 
@@ -80,7 +84,11 @@ async function postJson(path: string, apiKey: string, body: unknown, timeoutMs: 
   try {
     const response = await fetch(`${API_BASE}/${path}`, {
       method: 'POST',
-      headers: { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json' },
+      headers: {
+        'x-goog-api-key': apiKey,
+        'Content-Type': 'application/json',
+        ...(path.startsWith('interactions') ? { 'Api-Revision': INTERACTIONS_API_REVISION } : {}),
+      },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(timeoutMs),
     });
@@ -135,10 +143,22 @@ function isThought(item: unknown): boolean {
   return Boolean(r.thought) || r.type === 'thought';
 }
 
-const stepImage = (step: unknown): Rec | null => {
+/**
+ * All image payloads in an Interactions step. The raw REST shape is
+ * `steps[] -> { type: 'model_output', content: [{ type: 'image', data }] }`; SDK
+ * convenience fields (`output_image`, `image`) are also accepted.
+ */
+const stepImages = (step: unknown): Rec[] => {
   const r = asRec(step);
-  if (!r) return null;
-  return asRec(pick(r, 'output_image')) ?? asRec(r.image);
+  if (!r || isThought(r)) return [];
+  const found: Rec[] = [];
+  const direct = asRec(pick(r, 'output_image')) ?? asRec(r.image);
+  if (direct) found.push(direct);
+  for (const item of asArr(r.content)) {
+    const c = asRec(item);
+    if (c && !isThought(c) && (c.type === 'image' || c.data) && (c.data || c.text)) found.push(c);
+  }
+  return found;
 };
 
 function extractGenerateContentImage(result: Rec): { bytes: Uint8Array; mime: string } | null {
@@ -195,8 +215,9 @@ function extractInteractionImage(interaction: Rec): { bytes: Uint8Array; mime: s
     return { bytes: decode(output.data), mime: str(pick(output, 'mime_type')) ?? 'image/png' };
   }
   for (const step of asArr(interaction.steps)) {
-    const img = stepImage(step);
-    if (img && img.data) return { bytes: decode(img.data), mime: str(pick(img, 'mime_type')) ?? 'image/png' };
+    for (const img of stepImages(step)) {
+      if (img.data) return { bytes: decode(img.data), mime: str(pick(img, 'mime_type')) ?? 'image/png' };
+    }
   }
   for (const out of asArr(interaction.outputs)) {
     const r = asRec(out);
@@ -264,8 +285,12 @@ async function generateInteraction(
     }
     input = [
       { type: 'text', text: request.prompt },
-      imageItem(normalized.base, 'image/png', { annotations: { reference_type: 'base_image' } }),
-      imageItem(normalized.mask, 'image/png', { annotations: { reference_type: 'mask' } }),
+      imageItem(normalized.base, 'image/png', {
+        annotations: [{ type: 'image_metadata', reference_type: 'base_image' }],
+      }),
+      imageItem(normalized.mask, 'image/png', {
+        annotations: [{ type: 'image_metadata', reference_type: 'mask' }],
+      }),
       ...refs,
     ];
   } else if (request.maskMode === 'visual_annotation') {
@@ -301,13 +326,16 @@ async function generateInteraction(
   };
   if (request.transparentBackground) responseFormat.background = 'transparent';
 
+  const multiTurn = Boolean(request.multiTurn || request.previousInteractionId);
   const body: Rec = {
     model: request.model.api_model_id,
     input,
     response_format: responseFormat,
-    store: true,
+    store: multiTurn,
   };
   if (request.previousInteractionId) body.previous_interaction_id = request.previousInteractionId;
+  if (request.thinkingLevel) body.generation_config = { thinking_level: request.thinkingLevel };
+  if (request.grounding) body.tools = [{ type: 'google_search', search_types: ['web_search'] }];
 
   const interaction = await createInteraction(request.apiKey, body);
   const { bytes, mime } = extractInteractionImage(interaction);
@@ -333,9 +361,7 @@ function extractInteractionImages(interaction: Rec): ImageOut[] {
   if (results.length) return results;
 
   for (const step of asArr(interaction.steps)) {
-    if (isThought(step)) continue;
-    const img = stepImage(step);
-    if (img && !isThought(img)) {
+    for (const img of stepImages(step)) {
       const parsed = toImageOut(img);
       if (parsed) results.push(parsed);
     }
@@ -497,8 +523,7 @@ function extractSvgAndPng(interaction: Rec): { svg: Uint8Array; png: Uint8Array 
   for (const out of asArr(interaction.outputs)) inspect(out);
   if (svg === null) {
     for (const step of asArr(interaction.steps)) {
-      if (isThought(step)) continue;
-      inspect(stepImage(step));
+      for (const img of stepImages(step)) inspect(img);
     }
   }
   if (svg === null) inspect(asRec(pick(interaction, 'output_image')));
@@ -588,6 +613,41 @@ async function generateSvgLayers(request: SvgLayeringRequest): Promise<SvgLayeri
   };
 }
 
+const UPSCALE_TARGETS = new Set(['2K', '4K', '8K']);
+
+/**
+ * Native Nano Banana 3 upscaling (`image_config.task = "upscale"`).
+ * Image-only input (1 to 14 images), no aspect_ratio, no tools, no text.
+ */
+async function upscaleImages(request: UpscaleRequest): Promise<UpscaleResult> {
+  if (!request.model.supports_upscale) {
+    throw gerr(`Model '${request.model.id}' does not support native upscaling.`, 400);
+  }
+  if (!UPSCALE_TARGETS.has(request.target)) {
+    throw gerr(`Unsupported upscale target '${request.target}'. Use 2K, 4K, or 8K.`, 400);
+  }
+  if (request.images.length < 1 || request.images.length > 14) {
+    throw gerr('Upscaling accepts between 1 and 14 images.', 400);
+  }
+
+  const interaction = await createInteraction(request.apiKey, {
+    model: request.model.api_model_id,
+    input: request.images.map((img) => imageItem(img.data, img.mimeType || 'image/png')),
+    response_format: { type: 'image', mime_type: request.outputMimeType || 'image/png' },
+    generation_config: { image_config: { task: 'upscale', image_size: request.target } },
+    store: false,
+  });
+
+  const images = extractInteractionImages(interaction);
+  if (images.length === 0) throw gerr('Gemini upscale did not return an image', 502);
+  return {
+    assets: images.map((img) => ({ data: img.bytes, mimeType: img.mime })),
+    provider: 'gemini',
+    modelId: request.model.id,
+    apiModelId: request.model.api_model_id,
+  };
+}
+
 export class GeminiAdapter extends ModelAdapter {
   readonly provider = 'gemini' as const;
 
@@ -597,7 +657,9 @@ export class GeminiAdapter extends ModelAdapter {
       modelId: request.model.id,
       apiModelId: request.model.api_model_id,
     };
-    if (request.multiTurn || request.previousInteractionId) {
+    // Nano Banana 3 is documented only on the Interactions API, so every request for
+    // an Interactions-capable model (single- or multi-turn) goes through it.
+    if (request.multiTurn || request.previousInteractionId || request.model.supports_multi_turn) {
       const out = await generateInteraction(request);
       return {
         assets: [{ data: out.bytes, mimeType: out.mime }],
@@ -616,5 +678,9 @@ export class GeminiAdapter extends ModelAdapter {
 
   override generateSvgLayers(request: SvgLayeringRequest): Promise<SvgLayeringResult> {
     return generateSvgLayers(request);
+  }
+
+  override upscale(request: UpscaleRequest): Promise<UpscaleResult> {
+    return upscaleImages(request);
   }
 }

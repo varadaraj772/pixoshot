@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { randomBytes } from 'node:crypto';
 import { DEFAULT_MODEL_ID, type MaskMode, type ReferenceImageInput } from '@/server/adapters';
+import { estimateImageCostUsd } from '@/server/pricing';
 import {
   HttpError,
   errorResponse,
@@ -15,6 +16,7 @@ import {
   imageSize,
   lookupModel,
   optionalString,
+  parseThinkingLevel,
   toDataUrl,
   validateRatio,
   validateResolution,
@@ -123,6 +125,8 @@ export async function POST(
         aspectRatio: ratio,
         resolution,
         outputMimeType: transparent ? 'image/png' : formString(form, 'output_mime_type') || 'image/png',
+        thinkingLevel: parseThinkingLevel(form),
+        grounding: parseBool(form.get('grounding')),
       });
     } catch (error) {
       adapterErrorToHttp(error);
@@ -144,6 +148,7 @@ export async function POST(
       model_id: result.modelId,
       provider: result.provider,
       output_text: result.outputText ?? null,
+      estimated_cost_usd: estimateImageCostUsd(definition.id, resolution, assets.length),
       assets,
       turn: {
         prompt,

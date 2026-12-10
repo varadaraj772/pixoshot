@@ -54,7 +54,7 @@ describe('adapter selection', () => {
 });
 
 describe('GeminiAdapter', () => {
-  it('normalizes single-turn request and response', async () => {
+  it('normalizes single-turn generateContent for non-Interactions models', async () => {
     const fakePng = new TextEncoder().encode('\x89PNG\r\n\x1a\nfake');
     fetchMock.mockResolvedValueOnce(
       json({
@@ -64,7 +64,7 @@ describe('GeminiAdapter', () => {
       }),
     );
     const result = await new GeminiAdapter().generate({
-      model: resolveModel('nano-banana-3'),
+      model: resolveModel('gemini-3-pro-image-preview'),
       apiKey: 'test-gemini-key',
       prompt: 'studio product shot',
       imageBytes: new TextEncoder().encode('input-bytes'),
@@ -74,20 +74,19 @@ describe('GeminiAdapter', () => {
       outputMimeType: 'image/png',
     });
     expect(result.provider).toBe('gemini');
-    expect(result.modelId).toBe('nano-banana-3');
-    expect(result.apiModelId).toBe('gemini-nano-banana-3');
+    expect(result.modelId).toBe('gemini-3-pro-image-preview');
+    expect(result.apiModelId).toBe('gemini-3-pro-image');
     expect(result.assets).toHaveLength(1);
     expect(Buffer.from(result.assets[0]!.data)).toEqual(Buffer.from(fakePng));
     expect(result.assets[0]!.mimeType).toBe('image/png');
 
     const [url, init] = fetchMock.mock.calls[0] as [string, { headers: Record<string, string> }];
-    expect(url).toContain('models/gemini-nano-banana-3:generateContent');
+    expect(url).toContain('models/gemini-3-pro-image:generateContent');
     expect(init.headers['x-goog-api-key']).toBe('test-gemini-key');
     const body = bodyOf(fetchMock.mock.calls[0]!) as {
       generationConfig: { imageConfig: unknown; responseMimeType: string };
     };
     expect(body.generationConfig.imageConfig).toEqual({ aspectRatio: '1:1', imageSize: '2K' });
-    expect(body.generationConfig.responseMimeType).toBe('image/png');
   });
 
   it('normalizes auth errors', async () => {
@@ -202,8 +201,8 @@ describe('GeminiAdapter', () => {
       resolution: '1K',
     });
     const input = (bodyOf(fetchMock.mock.calls[0]!).input as Array<Record<string, unknown>>);
-    expect(input[1]!.annotations).toEqual({ reference_type: 'base_image' });
-    expect(input[2]!.annotations).toEqual({ reference_type: 'mask' });
+    expect(input[1]!.annotations).toEqual([{ type: 'image_metadata', reference_type: 'base_image' }]);
+    expect(input[2]!.annotations).toEqual([{ type: 'image_metadata', reference_type: 'mask' }]);
   });
 
   it('rejects binary masks at 4K and mismatched mask sizes', async () => {

@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { HttpError, clientIp, enforceRateLimit, errorResponse, formString, resolveApiKey } from '@/server/http';
 
+// gemini-2.5-flash was shut down on 2026-12-01; gemini-3.8-flash is the current stable Flash model.
+const DEFAULT_PROMPT_MODEL = 'gemini-3.8-flash';
+
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
@@ -29,7 +32,7 @@ Please provide an improved version that includes:
 
 Return only the improved prompt, nothing else.`;
 
-    const model = process.env.PROMPT_IMPROVE_MODEL || 'gemini-2.5-flash';
+    const model = process.env.PROMPT_IMPROVE_MODEL || DEFAULT_PROMPT_MODEL;
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
       {

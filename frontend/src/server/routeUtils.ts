@@ -53,6 +53,13 @@ export async function imageSize(data: Uint8Array): Promise<{ width: number | nul
   }
 }
 
+export function parseThinkingLevel(form: FormData): 'minimal' | 'medium' | 'high' | null {
+  const raw = (formString(form, 'thinking_level') || '').trim().toLowerCase();
+  if (!raw) return null;
+  if (raw === 'minimal' || raw === 'medium' || raw === 'high') return raw;
+  throw new HttpError(400, "Invalid thinking_level. Expected 'minimal', 'medium', or 'high'.");
+}
+
 export function optionalString(form: FormData, name: string): string | null {
   return (formString(form, name) || '').trim() || null;
 }

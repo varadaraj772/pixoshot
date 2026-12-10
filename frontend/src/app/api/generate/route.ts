@@ -21,11 +21,14 @@ import {
   ensureDataUrlExactResolution,
   makeAmazonMain,
   makeInfographic,
+  auditMarketplaceImage,
   makeShopifyHero,
   normalizeAspectRatio,
+  type QaReport,
 } from '@/server/pipeline';
 import { ALLOWED_PRESETS, MARKETPLACE_PRESETS, buildGenerationPrompt } from '@/server/prompts';
-import { lookupModel, toDataUrl } from '@/server/routeUtils';
+import { estimateImageCostUsd } from '@/server/pricing';
+import { lookupModel, parseThinkingLevel, toDataUrl } from '@/server/routeUtils';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -48,6 +51,7 @@ interface GeneratedImage {
   height?: number | null;
   resized?: boolean;
   export_name?: string;
+  qa?: QaReport;
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
@@ -126,6 +130,8 @@ export async function POST(request: Request): Promise<NextResponse> {
       quality,
     });
 
+    const thinkingLevel = parseThinkingLevel(form);
+    const grounding = parseBool(form.get('grounding'));
     const images: GeneratedImage[] = [];
     let lastAdapterError: ProviderAdapterError | null = null;
     for (const [inputIndex, input] of inputs.entries()) {
@@ -140,6 +146,8 @@ export async function POST(request: Request): Promise<NextResponse> {
             aspectRatio,
             resolution,
             quality,
+            thinkingLevel,
+            grounding,
           });
           const asset = result.assets[0];
           if (!asset) continue;
@@ -209,6 +217,8 @@ export async function POST(request: Request): Promise<NextResponse> {
         image.aspect_ratio = '1:1';
         image.resolution = `${processed.width}x${processed.height}`;
         image.quality = 'marketplace';
+        const qa = await auditMarketplaceImage(decodeDataUrl(processed.data_url), preset);
+        if (qa) image.qa = qa;
       }
     } else {
       for (const image of images) {
@@ -226,7 +236,11 @@ export async function POST(request: Request): Promise<NextResponse> {
       }
     }
 
-    return NextResponse.json({ success: true, images });
+    return NextResponse.json({
+      success: true,
+      images,
+      estimated_cost_usd: estimateImageCostUsd(definition.id, resolution, images.length),
+    });
   } catch (error) {
     return errorResponse(error);
   }
