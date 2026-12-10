@@ -1,5 +1,6 @@
 import Image from 'next/image';
-import { ArrowLeft } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowLeft, CheckCircle2, Key } from 'lucide-react';
 
 const examples = [
   { label: 'Amazon main', src: '/showcase/ex1.jpg' },
@@ -14,8 +15,14 @@ const steps = [
   'Click create, then export the ZIP',
 ];
 
+interface StudioWelcomeProps {
+  /** True once at least one provider key is saved. */
+  hasKey: boolean;
+  onUseSample: () => void;
+}
+
 /** Shown in the studio canvas before any photo is uploaded or image generated. */
-export default function StudioWelcome() {
+export default function StudioWelcome({ hasKey, onUseSample }: StudioWelcomeProps) {
   return (
     <div className="relative flex h-full min-h-[520px] items-center justify-center overflow-hidden p-6">
       <div
@@ -30,6 +37,35 @@ export default function StudioWelcome() {
           Pixoshot turns it into a full set of product images, cropped to the exact size each platform wants.
         </p>
 
+        {hasKey ? (
+          <p className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-emerald-600">
+            <CheckCircle2 className="h-4 w-4" /> API key saved. You are ready to generate.
+          </p>
+        ) : (
+          <div className="mt-5 rounded-xl border border-zinc-200 bg-white p-4">
+            <p className="flex items-center gap-2 text-sm font-semibold text-zinc-950">
+              <Key className="h-4 w-4 text-emerald-600" /> First, add an API key (about 2 minutes)
+            </p>
+            <p className="mt-1 text-sm leading-relaxed text-zinc-600">
+              Pixoshot is free. You pay your AI provider a few cents per image with your own key. Nothing is stored on a server.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Link
+                href="/guides/get-nano-banana-3-api-key"
+                className="inline-flex min-h-10 items-center rounded-lg bg-emerald-400 px-4 text-sm font-semibold text-zinc-950 hover:bg-emerald-300"
+              >
+                How to get a key
+              </Link>
+              <Link
+                href="/settings"
+                className="inline-flex min-h-10 items-center rounded-lg border border-zinc-300 bg-white px-4 text-sm font-semibold text-zinc-800 hover:bg-zinc-50"
+              >
+                I have a key
+              </Link>
+            </div>
+          </div>
+        )}
+
         <ol className="mt-6 space-y-2">
           {steps.map((step, index) => (
             <li key={step} className="flex items-center gap-3 text-sm text-zinc-700">
@@ -41,6 +77,14 @@ export default function StudioWelcome() {
             </li>
           ))}
         </ol>
+
+        <button
+          type="button"
+          onClick={onUseSample}
+          className="mt-5 inline-flex min-h-10 items-center rounded-lg border border-zinc-300 bg-white px-4 text-sm font-semibold text-zinc-800 hover:bg-zinc-50"
+        >
+          No photo handy? Try a sample photo
+        </button>
 
         <p className="mt-10 text-xs font-semibold uppercase tracking-widest text-zinc-500">What you will get</p>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">

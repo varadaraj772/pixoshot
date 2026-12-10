@@ -54,6 +54,11 @@ export const API_KEY_GUIDES: Guide[] = [
     ],
     cta: { label: 'Add your API key', href: '/settings' },
     related: ['get-nano-banana-3-api-key', 'get-openai-api-key-gpt-image-1', 'get-flux-2-pro-api-key-bfl', 'nano-banana-3-pricing'],
+    sources: [
+      { label: 'Google AI Studio API keys', url: 'https://aistudio.google.com/apikey' },
+      { label: 'OpenAI API keys', url: 'https://platform.openai.com/api-keys' },
+      { label: 'Black Forest Labs docs', url: 'https://docs.bfl.ai' },
+    ],
     updated: UPDATED,
   },
   {
@@ -97,6 +102,11 @@ export const API_KEY_GUIDES: Guide[] = [
     ],
     cta: { label: 'Open Settings and add the key', href: '/settings' },
     related: ['ai-image-api-keys-explained', 'nano-banana-3-pricing', 'nano-banana-3'],
+    sources: [
+      { label: 'Gemini API key docs', url: 'https://ai.google.dev/gemini-api/docs/api-key' },
+      { label: 'Gemini API pricing', url: 'https://ai.google.dev/gemini-api/docs/pricing' },
+      { label: 'Google AI Studio', url: 'https://aistudio.google.com/apikey' },
+    ],
     updated: UPDATED,
   },
   {
@@ -134,6 +144,10 @@ export const API_KEY_GUIDES: Guide[] = [
     ],
     cta: { label: 'Open Settings and add the key', href: '/settings' },
     related: ['ai-image-api-keys-explained', 'get-nano-banana-3-api-key'],
+    sources: [
+      { label: 'OpenAI quickstart', url: 'https://platform.openai.com/docs/quickstart' },
+      { label: 'OpenAI API keys', url: 'https://platform.openai.com/api-keys' },
+    ],
     updated: UPDATED,
   },
   {
@@ -169,6 +183,10 @@ export const API_KEY_GUIDES: Guide[] = [
     ],
     cta: { label: 'Open Settings and add the key', href: '/settings' },
     related: ['ai-image-api-keys-explained', 'get-nano-banana-3-api-key'],
+    sources: [
+      { label: 'Black Forest Labs docs', url: 'https://docs.bfl.ai' },
+      { label: 'BFL dashboard', url: 'https://dashboard.bfl.ai' },
+    ],
     updated: UPDATED,
   },
 ];

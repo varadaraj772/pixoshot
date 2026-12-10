@@ -25,6 +25,8 @@ export interface Guide {
   faqs: { q: string; a: string }[];
   cta: { label: string; href: string };
   related: string[];
+  /** Official docs this guide relies on. Shown as a Sources list. */
+  sources?: { label: string; url: string }[];
   updated: string; // ISO date
 }
 

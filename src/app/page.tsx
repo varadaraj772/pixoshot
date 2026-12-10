@@ -60,6 +60,10 @@ const faqs = [
     a: 'It generates four images for each uploaded product photo: Amazon Main, Lifestyle, Infographic and Shopify Hero. Marketplace images are checked against the spec after generation, and you can download everything as a ZIP grouped by SKU.',
   },
   {
+    q: 'Do I need an API key, and how do I get one?',
+    a: 'Yes. Pixoshot uses your own key so you pay the model provider directly, a few cents per image. For Nano Banana 3, create a Gemini API key in Google AI Studio (aistudio.google.com/apikey), enable billing, and paste it in Settings. OpenAI and Black Forest Labs keys work too. Step-by-step guides are in the API keys section of the guides.',
+  },
+  {
     q: 'Does Pixoshot cost anything?',
     a: 'No. Pixoshot is open source. You pay only your AI provider for the images you generate with your own API key.',
   },
@@ -108,6 +112,12 @@ export default function Home() {
               Star on GitHub
             </a>
           </div>
+          <p className="mt-4 text-sm text-zinc-400">
+            Free and open source. You need an API key from your AI provider, about 2 minutes to create.{' '}
+            <Link href="/guides/get-nano-banana-3-api-key" className="font-medium text-emerald-300 underline-offset-4 hover:underline">
+              How to get one
+            </Link>
+          </p>
         </div>
 
         {/* Collage */}

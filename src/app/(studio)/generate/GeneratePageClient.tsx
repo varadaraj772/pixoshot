@@ -125,7 +125,7 @@ const GeneratePageClient = () => {
   const [showPreview, setShowPreview] = useState(false);
   const [previewImage, setPreviewImage] = useState<GeneratedImageRecord | null>(null);
   const [controlsOpen, setControlsOpen] = useState(true);
-  const [_configuredProviders, setConfiguredProviders] = useState<ConfiguredProvidersMap>({
+  const [configuredProviders, setConfiguredProviders] = useState<ConfiguredProvidersMap>({
     gemini: false,
     bfl: false,
     openai: false,
@@ -443,6 +443,23 @@ const GeneratePageClient = () => {
     () => runPresets([advancedOptions.preset || 'studio']),
     [advancedOptions.preset, runPresets]
   );
+
+  const handleUseSample = useCallback(async () => {
+    try {
+      const response = await fetch('/showcase/original.jpeg');
+      const blob = await response.blob();
+      const file = new File([blob], 'sample-product.jpeg', { type: blob.type || 'image/jpeg' });
+      const preview = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error('read failed'));
+        reader.readAsDataURL(file);
+      });
+      setSelectedInputImages([{ file, preview, name: file.name, size: file.size }]);
+    } catch {
+      showToast('Could not load the sample photo.', 'error');
+    }
+  }, [showToast]);
 
   const handleGeneratePack = useCallback((pack: PackId) => runPresets(PACKS[pack]), [runPresets]);
 
@@ -856,7 +873,7 @@ const GeneratePageClient = () => {
                 </div>
               </div>
             ) : generatedImages.length === 0 && !isLoading && !batchProgress.isProcessing && !generationError ? (
-              <StudioWelcome />
+              <StudioWelcome hasKey={Object.values(configuredProviders).some(Boolean)} onUseSample={() => void handleUseSample()} />
             ) : (
               <ImageGallery
                 images={filteredImages}
@@ -937,6 +954,14 @@ const GeneratePageClient = () => {
                         className="flex min-h-10 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700"
                       >
                         <Key className="h-4 w-4" /> Add your API key
+                      </Link>
+                    ) : null}
+                    {generationError.action === 'key' ? (
+                      <Link
+                        href="/guides/ai-image-api-keys-explained"
+                        className="flex min-h-10 items-center justify-center rounded-lg border border-zinc-300 bg-white px-4 text-sm font-semibold text-zinc-800 hover:bg-zinc-50"
+                      >
+                        How to get a key
                       </Link>
                     ) : null}
                     <button
