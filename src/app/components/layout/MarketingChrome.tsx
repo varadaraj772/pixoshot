@@ -38,6 +38,7 @@ export function MarketingFooter() {
           <Link href="/tools/amazon-image-checker" className="hover:text-zinc-950">Amazon Checker</Link>
           <Link href="/tools/shopify-image-checker" className="hover:text-zinc-950">Shopify Checker</Link>
           <Link href="/nano-banana-3" className="hover:text-zinc-950">Nano Banana 3</Link>
+          <Link href="/nano-banana-3-harness" className="hover:text-zinc-950">Harness</Link>
           <Link href="/guides" className="hover:text-zinc-950">Guides</Link>
           <Link href="/about" className="hover:text-zinc-950">About</Link>
           <Link href="/privacy" className="hover:text-zinc-950">Privacy</Link>

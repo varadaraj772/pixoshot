@@ -254,8 +254,9 @@ const CORE_GUIDES: Guide[] = [
   },
   {
     slug: 'nano-banana-3-harness',
+    path: '/nano-banana-3-harness',
     topic: 'Nano Banana 3',
-    title: 'Nano Banana 3 Harness: Open-Source Multi-Turn, Mask and Layer Editing',
+    title: 'Nano Banana 3 Harness: Open-Source Studio for Editing, Layers and Upscaling',
     description:
       'Pixoshot is an open-source harness for Nano Banana 3: multi-turn editing, reference images, binary masks, layer decomposition and editable SVG layering.',
     heading: 'A Nano Banana 3 harness you can read and run',
@@ -274,7 +275,7 @@ const CORE_GUIDES: Guide[] = [
             ['Search grounding', 'Optional Google Search grounding for product facts and context'],
             ['Native upscaling', 'The documented upscale task to 2K, 4K or 8K, up to 14 images per request'],
             ['Cost estimates', 'Every response includes an estimated per-image cost so bring-your-own-key spend is visible'],
-            ['Output verification', 'Amazon and Shopify outputs are audited for exact size, file weight, product fill and pure-white border'],
+            ['Output verification', 'Marketplace and social outputs are audited for exact size, file weight and, on white-background presets, product fill and a pure-white border'],
             ['Mask editing', 'Binary masks (up to 2K) and visual-annotation edits, validated server-side'],
             ['Layer decomposition', 'Splits an image into aligned RGBA layers'],
             ['SVG layering', 'Requests editable SVG output and runs it through a strict sanitizer'],
@@ -306,11 +307,14 @@ const CORE_GUIDES: Guide[] = [
     ],
     faqs: [
       { q: 'What is a Nano Banana 3 harness?', a: 'It is the application layer around the model: validation, sessions, masks, references, post-processing and error handling that turn raw API calls into a usable editing tool.' },
+      { q: 'Why use a harness instead of calling the API directly?', a: 'The raw API returns images. A harness validates requests before you spend money, keeps multi-turn edits connected, sanitizes SVG output, sizes images exactly for marketplaces, verifies the result and shows the cost.' },
       { q: 'Is Pixoshot free?', a: 'Yes. It is open source under the MIT license. You pay only your model provider for the images you generate with your own API key.' },
-      { q: 'Does it support other models?', a: 'Yes. The adapter layer also supports OpenAI gpt-image-1 and Black Forest Labs FLUX.2 Pro.' },
+      { q: 'Does it support other models?', a: 'Yes. The adapter layer also supports earlier Gemini image models, OpenAI gpt-image-1 and Black Forest Labs FLUX.2 Pro, so you can compare them in one studio.' },
+      { q: 'Is Pixoshot affiliated with Google?', a: 'No. Pixoshot is an independent open-source project that calls the Gemini API with your own key. Nano Banana is a Google product name.' },
+      { q: 'How do I run it myself?', a: 'Clone the repository, run npm install, copy .env.example to .env.local and run npm run dev. Add your Gemini API key in Settings.' },
     ],
     cta: { label: 'Open the studio', href: '/generate' },
-    related: ['amazon-main-image-requirements'],
+    related: ['nano-banana-3', 'amazon-main-image-requirements'],
     updated: '2026-12-10',
   },
 ];

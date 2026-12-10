@@ -84,7 +84,7 @@ export const NANO_BANANA_GUIDES: Guide[] = [
       { q: 'Can I use Nano Banana 3 for Amazon and Shopify product photos?', a: 'Yes. Pixoshot uses Nano Banana 3 to create Amazon main images on pure white, Shopify heroes, lifestyle scenes and infographics, then crops each to the exact size and checks it.' },
     ],
     cta: { label: 'Try Nano Banana 3 in the studio', href: '/generate' },
-    related: ['nano-banana-3-pricing', 'nano-banana-3-prompts-product-photography', 'nano-banana-3-vs-nano-banana-pro', 'nano-banana-3-harness'],
+    related: ['nano-banana-3-pricing', 'nano-banana-3-prompts-product-photography', 'nano-banana-3-harness', 'nano-banana-3-vs-nano-banana-pro'],
     updated: UPDATED,
   },
   {

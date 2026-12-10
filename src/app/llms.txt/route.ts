@@ -12,6 +12,7 @@ export function GET(): Response {
     '## Product',
     `- [Home](${absoluteUrl('/')}): What Pixoshot does, supported presets and FAQ`,
     `- [Nano Banana 3](${absoluteUrl('/nano-banana-3')}): Features, pricing, availability and how to use Nano Banana 3 for product photos`,
+    `- [Nano Banana 3 harness](${absoluteUrl('/nano-banana-3-harness')}): The open-source harness around Nano Banana 3: validation, multi-turn, masks, layers, upscaling and output checks`,
     `- [Amazon image checker](${absoluteUrl('/tools/amazon-image-checker')}): Free browser-based check for Amazon main image rules`,
     `- [Shopify image checker](${absoluteUrl('/tools/shopify-image-checker')}): Free browser-based check for Shopify product image size and weight`,
     '',

@@ -35,6 +35,9 @@ const baseHeaders = securityHeaders.filter((h) => h.key !== 'Content-Security-Po
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  async redirects() {
+    return [{ source: '/guides/nano-banana-3-harness', destination: '/nano-banana-3-harness', permanent: true }];
+  },
   async headers() {
     return [
       { source: '/((?!generate|gallery|settings).*)', headers: securityHeaders },
