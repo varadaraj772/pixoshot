@@ -2,9 +2,9 @@ import type { NextConfig } from 'next';
 
 const isProd = process.env.NODE_ENV === 'production';
 
-// Next.js injects inline bootstrap scripts, so script-src needs 'unsafe-inline'
-// unless every page is rendered per-request with a nonce (which would drop static
-// prerendering). Everything else is locked down, and eval is never allowed in production.
+// Public pages are statically prerendered, so they cannot carry a per-request nonce and
+// keep 'unsafe-inline' for Next's bootstrap scripts. They hold no user input and no secrets.
+// The app screens (/generate, /gallery, /settings) get a strict nonce CSP from src/proxy.ts.
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isProd ? '' : " 'unsafe-eval'"}`,
@@ -31,10 +31,16 @@ const securityHeaders = [
     : []),
 ];
 
+const baseHeaders = securityHeaders.filter((h) => h.key !== 'Content-Security-Policy');
+
 const nextConfig: NextConfig = {
   reactCompiler: true,
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    return [
+      { source: '/((?!generate|gallery|settings).*)', headers: securityHeaders },
+      { source: '/:path(generate|gallery|settings)/:rest*', headers: baseHeaders },
+      { source: '/:path(generate|gallery|settings)', headers: baseHeaders },
+    ];
   },
 };
 

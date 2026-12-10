@@ -1,31 +1,62 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
-/**
- * CSRF guard for the API. Browsers always send Origin on cross-site POSTs, so a
- * state-changing request whose Origin is not this site is rejected before it can
- * ride on the user's BYOK cookie.
- */
-export function proxy(request: NextRequest): NextResponse {
+const isProd = process.env.NODE_ENV === 'production';
+
+/** Strict, nonce-based CSP for the app screens that can use the BYOK cookie. */
+function appCsp(nonce: string): string {
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isProd ? '' : " 'unsafe-eval'"}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "connect-src 'self' data: blob:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    ...(isProd ? ['upgrade-insecure-requests'] : []),
+  ].join('; ');
+}
+
+/** CSRF guard: a state-changing API request must come from this site. */
+function rejectCrossOrigin(request: NextRequest): NextResponse | null {
   const method = request.method.toUpperCase();
-  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return NextResponse.next();
+  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return null;
 
   const origin = request.headers.get('origin');
   const fetchSite = request.headers.get('sec-fetch-site');
-  const crossSite = fetchSite === 'cross-site' || fetchSite === 'same-site';
-
-  let originMismatch = false;
+  let mismatch = false;
   if (origin) {
     try {
-      originMismatch = new URL(origin).host !== request.headers.get('host');
+      mismatch = new URL(origin).host !== request.headers.get('host');
     } catch {
-      originMismatch = true;
+      mismatch = true;
     }
+  } else if (fetchSite === 'cross-site' || fetchSite === 'same-site') {
+    mismatch = true;
   }
-
-  if (originMismatch || (!origin && crossSite)) {
-    return NextResponse.json({ success: false, detail: 'Cross-origin requests are not allowed.' }, { status: 403 });
-  }
-  return NextResponse.next();
+  return mismatch
+    ? NextResponse.json({ success: false, detail: 'Cross-origin requests are not allowed.' }, { status: 403 })
+    : null;
 }
 
-export const config = { matcher: '/api/:path*' };
+export function proxy(request: NextRequest): NextResponse {
+  if (request.nextUrl.pathname.startsWith('/api/')) {
+    return rejectCrossOrigin(request) ?? NextResponse.next();
+  }
+
+  // App screens: per-request nonce, so injected inline scripts cannot run.
+  const nonce = btoa(crypto.randomUUID());
+  const csp = appCsp(nonce);
+  const headers = new Headers(request.headers);
+  headers.set('x-nonce', nonce);
+  headers.set('Content-Security-Policy', csp);
+  const response = NextResponse.next({ request: { headers } });
+  response.headers.set('Content-Security-Policy', csp);
+  return response;
+}
+
+export const config = {
+  matcher: ['/api/:path*', '/generate/:path*', '/gallery/:path*', '/settings/:path*'],
+};
