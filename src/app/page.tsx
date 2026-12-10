@@ -7,8 +7,10 @@ import {
   Image as ImageIcon,
   Key,
   Layers,
+  PackageCheck,
   Search,
   ShieldCheck,
+  Sparkles,
 } from 'lucide-react';
 import { MarketingFooter, MarketingHeader } from './components/layout/MarketingChrome';
 import BeforeAfterShowcase from './components/landing/BeforeAfterShowcase';
@@ -48,6 +50,21 @@ const marketplaceSpecs = [
 
 const features = [
   {
+    icon: PackageCheck,
+    title: 'One-click listing pack',
+    desc: 'Amazon Main, Lifestyle, Infographic and Shopify Hero for every product photo, with a cost estimate before you run it and one ZIP folder per SKU.',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Verified against marketplace specs',
+    desc: 'Every Amazon Main and Shopify Hero is audited after generation: exact dimensions, file size, product fill and pure-white borders, with pass or fail per check.',
+  },
+  {
+    icon: Sparkles,
+    title: 'Nano Banana 3 controls',
+    desc: 'Thinking level, Google Search grounding, up to 14 reference images, 14 aspect ratios, and native 2K, 4K or 8K upscaling.',
+  },
+  {
     icon: ImageIcon,
     title: 'Amazon white-background main image',
     desc: 'Outputs 2000x2000 JPEG on pure white RGB(255,255,255) with centered framing for Amazon Seller Central zoom.',
@@ -70,7 +87,7 @@ const features = [
   {
     icon: Key,
     title: 'Multi-model AI studio and BYOK',
-    desc: 'Run Gemini 3.1 Flash, Gemini 3 Pro, FLUX.2 Pro, or GPT Image 1 with your own API key.',
+    desc: 'Run Nano Banana 3, Gemini image models, FLUX.2 Pro, or GPT Image 1 with your own API key.',
   },
   {
     icon: ShieldCheck,
@@ -90,7 +107,11 @@ const faqs = [
   },
   {
     q: 'Which AI image models are supported in Pixoshot?',
-    a: 'You can generate with Gemini 3.1 Flash Image, Gemini 3 Pro Image, Black Forest Labs FLUX.2 Pro, and OpenAI GPT Image 1.',
+    a: 'Nano Banana 3 (Gemini) is the default and the only model with thinking, grounding and native upscale. Gemini 3.1 Flash Image, Gemini 3 Pro Image, Black Forest Labs FLUX.2 Pro and OpenAI GPT Image 1 are also supported.',
+  },
+  {
+    q: 'What is the one-click listing pack?',
+    a: 'It generates four images for each uploaded product photo: Amazon Main, Lifestyle, Infographic and Shopify Hero. Marketplace images are checked against the spec after generation, and you can download everything as a ZIP grouped by SKU.',
   },
   {
     q: 'Does Pixoshot cost anything?',
@@ -121,10 +142,10 @@ export default function Home() {
             </div>
 
             <h1 className="mt-4 text-4xl font-bold tracking-tight text-zinc-950 sm:text-5xl">
-              AI product photography built for Amazon and Shopify listings.
+              One photo in. A verified Amazon and Shopify listing pack out.
             </h1>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-zinc-600">
-              Convert a single phone photo into a 2000x2000 pure-white Amazon main image, 2048x2048 Shopify studio shots, lifestyle scenes, and infographics.
+              A free, open-source Nano Banana 3 studio. Upload a phone photo and create the Amazon main image, lifestyle shot, infographic and Shopify hero in one click, each audited against marketplace specs and exportable as a ZIP.
             </p>
 
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -132,7 +153,7 @@ export default function Home() {
                 href="/generate?preset=amazon_main"
                 className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-6 text-sm font-semibold text-white hover:bg-emerald-700"
               >
-                Open the free studio
+                Create a listing pack
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
