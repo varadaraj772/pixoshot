@@ -160,6 +160,7 @@ const CORE_GUIDES: Guide[] = [
     ],
     cta: { label: 'Check your Shopify image free', href: '/tools/shopify-image-checker' },
     related: ['amazon-main-image-requirements'],
+    sources: [{ label: 'Shopify Help Center: Product media', url: 'https://help.shopify.com/en/manual/products/product-media/product-media-types' }],
     updated: '2026-12-10',
   },
   {

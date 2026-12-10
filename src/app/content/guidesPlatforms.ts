@@ -46,6 +46,9 @@ export const PLATFORM_GUIDES: Guide[] = [
     ],
     cta: { label: 'Create an eBay main image', href: '/generate?preset=ebay_main' },
     related: ['white-background-product-photo', 'walmart-main-image-requirements'],
+    sources: [
+      { label: 'eBay Help: Adding pictures to listings', url: 'https://www.ebay.com/help/selling/listings/adding-pictures-listings?id=4148' },
+    ],
     updated: UPDATED,
   },
   {
@@ -69,6 +72,7 @@ export const PLATFORM_GUIDES: Guide[] = [
             ['Absolute minimum', '500 x 500 px (no zoom)'],
             ['File size', 'Walmart pages list 2 MB to 5 MB; 2 MB is the safe target'],
             ['Content', 'No extra graphics, logos, watermarks, overlays or text'],
+            ['Walmart Canada developer docs', 'Recommend 2200 x 2200 px, 1500 px minimum for zoom, 5 MB maximum'],
             ['Pixoshot Walmart Main preset', '2000 x 2000 px, pure white, under 2 MB'],
           ],
         },
@@ -90,6 +94,9 @@ export const PLATFORM_GUIDES: Guide[] = [
     ],
     cta: { label: 'Create a Walmart main image', href: '/generate?preset=walmart_main' },
     related: ['amazon-main-image-requirements', 'white-background-product-photo'],
+    sources: [
+      { label: 'Walmart Marketplace developer docs (Canada)', url: 'https://developer.walmart.com/ca-marketplace/docs/set-up-item-add-your-items-from-walmarts-catalog' },
+    ],
     updated: UPDATED,
   },
   {
@@ -100,7 +107,7 @@ export const PLATFORM_GUIDES: Guide[] = [
       'Etsy listing photo size: at least 2000 px, 4:3 landscape or square, thumbnail crop and file rules. Create warm, natural Etsy photos from a phone shot.',
     heading: 'Etsy listing photo size and best practices',
     answer:
-      'Etsy recommends listing photos at least 2000 pixels wide and tall, with the first photo at least 635 pixels so it ranks well in search. A 4:3 landscape ratio is the common standard and 1:1 square also works. Use JPG or PNG; transparent PNGs and animated GIFs are not allowed.',
+      'Etsy recommends listing photos at least 2000 pixels wide and tall, with the first photo at least 635 pixels so it ranks well in search. Etsy gives no fixed ratio, so 4:3 landscape (Pixoshot's suggestion) or 1:1 square both work. Use JPG or PNG; transparent PNGs and animated GIFs are not allowed.',
     sections: [
       {
         heading: 'Etsy photo specifications',
@@ -109,7 +116,7 @@ export const PLATFORM_GUIDES: Guide[] = [
           rows: [
             ['Recommended size', 'At least 2000 px wide and tall'],
             ['First photo minimum', '635 px on each side to avoid ranking lower'],
-            ['Aspect ratio', '4:3 landscape is common; 1:1 square also works'],
+            ['Aspect ratio', 'No fixed ratio from Etsy; 4:3 landscape or 1:1 square both work'],
             ['Search thumbnail', 'Roughly 570 x 456 px, cropped automatically'],
             ['Formats', 'JPG, PNG or GIF; no transparent PNG or animated GIF'],
             ['Pixoshot Etsy Listing preset', '2800 x 2100 px (4:3), natural scene'],
@@ -128,11 +135,14 @@ export const PLATFORM_GUIDES: Guide[] = [
       },
     ],
     faqs: [
-      { q: 'What size are Etsy listing photos?', a: 'At least 2000 pixels wide and tall is recommended, with 4:3 landscape the common ratio. The first photo should be at least 635 pixels on each side.' },
+      { q: 'What size are Etsy listing photos?', a: 'At least 2000 pixels wide and tall is recommended, with no fixed ratio from Etsy (4:3 landscape is Pixoshot's suggestion). The first photo should be at least 635 pixels on each side.' },
       { q: 'Does Etsy allow white backgrounds?', a: 'Yes, but many shops use natural lifestyle scenes to stand out. Pixoshot’s Etsy preset creates a warm, natural scene.' },
     ],
     cta: { label: 'Create an Etsy listing photo', href: '/generate?preset=etsy_listing' },
     related: ['white-background-product-photo', 'social-product-photo-sizes'],
+    sources: [
+      { label: 'Etsy Help: How to add photos to your listings', url: 'https://help.etsy.com/hc/en-us/articles/115015663347-How-to-Add-Photos-to-Your-Listings' },
+    ],
     updated: UPDATED,
   },
   {
@@ -177,6 +187,10 @@ export const PLATFORM_GUIDES: Guide[] = [
     ],
     cta: { label: 'Create the social pack', href: '/generate' },
     related: ['etsy-listing-photo-size', 'nano-banana-3-prompts-product-photography'],
+    sources: [
+      { label: 'Pinterest Help: Pin specs', url: 'https://help.pinterest.com/en/article/review-pin-specs' },
+      { label: 'Pinterest Help: Product specs for ads', url: 'https://help.pinterest.com/en/business/article/pinterest-product-specs' },
+    ],
     updated: UPDATED,
   },
 ];
