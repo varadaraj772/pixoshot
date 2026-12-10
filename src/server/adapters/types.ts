@@ -195,7 +195,7 @@ export interface UpscaleResult {
   apiModelId: string;
 }
 
-/** Result shape expected from the SVG sanitizer (frontend/src/server/svg). */
+/** Result shape expected from the SVG sanitizer (src/server/svg). */
 export interface SanitizedSvg {
   svgText: string;
   width: number | null;

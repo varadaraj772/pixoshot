@@ -6,7 +6,7 @@
 - **Primary Mode:** `Persuade` (landing `/`, `/tools/amazon-image-checker`) & `Operate` (`/generate`, `/gallery`, `/settings`, `/signup`)
 - **Target Audience & Context:** Amazon and Shopify e-commerce sellers converting raw product photos into marketplace-compliant listing images (`2000x2000` Amazon Main, `2048x2048` Shopify Hero, Lifestyle, Infographic).
 - **Aesthetic Direction & Mood:** Crisp, neutral studio workspace (`#FAFAFA` canvas, `#FFFFFF` cards, `#09090B` ink, `1px` `#E4E4E7` borders) with `Geist` + `Geist Mono` typography.
-- **Brand Palette Tokens (CSS Variables in `frontend/src/app/globals.css`):**
+- **Brand Palette Tokens (CSS Variables in `src/app/globals.css`):**
   - `--bg-canvas`: `#fafafa`
   - `--bg-surface`: `#ffffff`
   - `--bg-surface-elevated`: `#ffffff`
@@ -25,7 +25,7 @@
 
 ## 2. Reference Libraries
 
-- **Icons:** `lucide-react` (already installed). Brand marks (`amazon.svg`, `shopify.svg`) live in `frontend/public/brands/` and render via `<img>` — zero inline `<svg>` in JSX.
+- **Icons:** `lucide-react` (already installed). Brand marks (`amazon.svg`, `shopify.svg`) live in `public/brands/` and render via `<img>` — zero inline `<svg>` in JSX.
 - **Styling:** Tailwind CSS v4 (`@tailwindcss/postcss`). Confirm with user before installing any UI library.
 
 ## 3. Non-Negotiable UI Rules

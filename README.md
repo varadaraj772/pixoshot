@@ -24,7 +24,6 @@ Open-source, bring-your-own-key AI studio that turns raw product photos into mar
 Requirements: Node 20+.
 
 ```bash
-cd frontend
 npm install
 cp .env.example .env.local
 npm run dev
@@ -35,7 +34,6 @@ Open http://localhost:3000. Add a provider API key (Gemini, OpenAI or BFL) in Se
 ## Tests
 
 ```bash
-cd frontend
 npm test
 npm run typecheck
 ```
@@ -43,7 +41,7 @@ npm run typecheck
 ## Project layout
 
 ```
-frontend/src/
+src/
   app/                 Pages, components, client services
   app/api/             Route handlers (generate, sessions, svg-layering, byok, ...)
   server/adapters/     Model registry and provider adapters (Gemini, OpenAI, BFL)
