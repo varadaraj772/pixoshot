@@ -1,11 +1,11 @@
-import { GUIDES, type Guide } from '../content/guides';
+import { GUIDES, guidePath, type Guide } from '../content/guides';
 import { TOOLS } from '../content/tools';
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, absoluteUrl } from '../lib/site';
 
 export const dynamic = 'force-static';
 
 function renderGuide(guide: Guide): string[] {
-  const out = [`## ${guide.title}`, `URL: ${absoluteUrl(`/guides/${guide.slug}`)}`, `Updated: ${guide.updated}`, '', guide.answer, ''];
+  const out = [`## ${guide.title}`, `URL: ${absoluteUrl(guidePath(guide))}`, `Updated: ${guide.updated}`, '', guide.answer, ''];
   guide.steps?.forEach((step, i) => out.push(`${i + 1}. ${step.name}: ${step.text}`));
   if (guide.steps) out.push('');
   for (const section of guide.sections) {

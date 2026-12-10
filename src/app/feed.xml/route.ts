@@ -1,4 +1,4 @@
-import { GUIDES } from '../content/guides';
+import { GUIDES, guidePath } from '../content/guides';
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, absoluteUrl } from '../lib/site';
 
 export const dynamic = 'force-static';
@@ -10,8 +10,8 @@ export function GET(): Response {
   const items = GUIDES.map(
     (g) => `    <item>
       <title>${esc(g.title)}</title>
-      <link>${absoluteUrl(`/guides/${g.slug}`)}</link>
-      <guid isPermaLink="true">${absoluteUrl(`/guides/${g.slug}`)}</guid>
+      <link>${absoluteUrl(guidePath(g))}</link>
+      <guid isPermaLink="true">${absoluteUrl(guidePath(g))}</guid>
       <pubDate>${new Date(g.updated).toUTCString()}</pubDate>
       <description>${esc(g.description)}</description>
     </item>`

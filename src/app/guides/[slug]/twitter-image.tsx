@@ -7,7 +7,7 @@ export const contentType = 'image/png';
 export const alt = 'Pixoshot guide';
 
 export function generateStaticParams() {
-  return GUIDES.map((guide) => ({ slug: guide.slug }));
+  return GUIDES.filter((guide) => !guide.path).map((guide) => ({ slug: guide.slug }));
 }
 
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {

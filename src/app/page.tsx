@@ -21,7 +21,7 @@ import {
 import { SITE_DESCRIPTION } from './lib/site';
 
 export const metadata: Metadata = {
-  title: { absolute: 'Pixoshot - Open-Source AI Product Photography for Amazon and Shopify' },
+  title: { absolute: 'Pixoshot: Free Nano Banana 3 Product Photography for Amazon, Shopify and More' },
   description: SITE_DESCRIPTION,
   alternates: { canonical: '/' },
 };
@@ -270,6 +270,30 @@ export default function Home() {
               </div>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* Nano Banana 3 */}
+      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+        <h2 className="text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">Built for Nano Banana 3</h2>
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-zinc-600">
+          Google launched Nano Banana 3 on December 8, 2026. Pixoshot is a free, open-source studio that puts it to
+          work on product photos, with your own API key.
+        </p>
+        <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
+          {[
+            { href: '/nano-banana-3', title: 'What is new in Nano Banana 3', desc: 'Object-level editing, layers, transparency, hex colours and 8K, explained.' },
+            { href: '/guides/nano-banana-3-pricing', title: 'Nano Banana 3 pricing', desc: 'Cost per image from 1K to 8K, and what a full product listing costs.' },
+            { href: '/guides/nano-banana-3-prompts-product-photography', title: 'Prompts for product photos', desc: 'Ten copy-and-paste prompts and a simple formula that keeps the product unchanged.' },
+          ].map((item) => (
+            <Link key={item.href} href={item.href} className="flex h-full flex-col rounded-2xl border border-zinc-200 bg-white p-6 hover:border-zinc-300">
+              <h3 className="text-base font-semibold text-zinc-950">{item.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-zinc-600">{item.desc}</p>
+              <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-emerald-700">
+                Read more <ArrowRight className="h-4 w-4" />
+              </span>
+            </Link>
+          ))}
         </div>
       </section>
 

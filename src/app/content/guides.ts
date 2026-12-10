@@ -5,8 +5,13 @@ export interface GuideSection {
   table?: { headers: string[]; rows: string[][] };
 }
 
+export type GuideTopic = 'Nano Banana 3' | 'Marketplaces' | 'By product' | 'Basics';
+
 export interface Guide {
   slug: string;
+  topic: GuideTopic;
+  /** Serve at a top-level URL instead of /guides/<slug>. */
+  path?: string;
   title: string;
   /** Meta description, ~150 characters. */
   description: string;
@@ -23,9 +28,10 @@ export interface Guide {
   updated: string; // ISO date
 }
 
-export const GUIDES: Guide[] = [
+const CORE_GUIDES: Guide[] = [
   {
     slug: 'amazon-main-image-requirements',
+    topic: 'Marketplaces',
     title: 'Amazon Main Image Requirements (2026 Guide)',
     description:
       'Amazon main image requirements: pure white RGB(255,255,255) background, ~85% product fill, 1000px minimum for zoom, 2000x2000 recommended. Free checker included.',
@@ -96,6 +102,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'shopify-product-image-size-guide',
+    topic: 'Marketplaces',
     title: 'Shopify Product Image Size Guide: 2048x2048 and Best Practices',
     description:
       'Shopify product image size guide: use 2048x2048 square images, keep a consistent aspect ratio, exceed 800px for zoom, and compress for fast collection pages.',
@@ -155,6 +162,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'white-background-product-photo',
+    topic: 'Basics',
     title: 'How to Make a White Background Product Photo (Step by Step)',
     description:
       'Make a clean white background product photo from a phone picture: shoot in even light, get a pure white background, center the product, and export at 2000x2000.',
@@ -202,6 +210,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'amazon-lifestyle-and-infographic-images',
+    topic: 'Marketplaces',
     title: 'Amazon Lifestyle and Infographic Images: What to Add After the Main Image',
     description:
       'After the main image, use lifestyle and infographic images to show scale, features and use. Learn what each image type does and how to create them.',
@@ -245,6 +254,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'nano-banana-3-harness',
+    topic: 'Nano Banana 3',
     title: 'Nano Banana 3 Harness: Open-Source Multi-Turn, Mask and Layer Editing',
     description:
       'Pixoshot is an open-source harness for Nano Banana 3: multi-turn editing, reference images, binary masks, layer decomposition and editable SVG layering.',
@@ -305,4 +315,14 @@ export const GUIDES: Guide[] = [
   },
 ];
 
+import { NANO_BANANA_GUIDES } from './guidesNanoBanana';
+import { PLATFORM_GUIDES } from './guidesPlatforms';
+import { PRODUCT_GUIDES } from './guidesProducts';
+
+export const GUIDES: Guide[] = [...NANO_BANANA_GUIDES, ...CORE_GUIDES, ...PLATFORM_GUIDES, ...PRODUCT_GUIDES];
+
+export const GUIDE_TOPICS: GuideTopic[] = ['Nano Banana 3', 'Marketplaces', 'By product', 'Basics'];
+
 export const getGuide = (slug: string): Guide | undefined => GUIDES.find((g) => g.slug === slug);
+
+export const guidePath = (guide: Pick<Guide, 'slug' | 'path'>): string => guide.path ?? `/guides/${guide.slug}`;

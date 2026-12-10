@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { GUIDES } from './content/guides';
+import { GUIDES, guidePath } from './content/guides';
 import { absoluteUrl } from './lib/site';
 
 // Only public, indexable pages. The studio, gallery and settings are excluded.
@@ -15,10 +15,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ];
 
   const guides: MetadataRoute.Sitemap = GUIDES.map((guide) => ({
-    url: absoluteUrl(`/guides/${guide.slug}`),
+    url: absoluteUrl(guidePath(guide)),
     lastModified: guide.updated,
     changeFrequency: 'monthly',
-    priority: 0.8,
+    priority: guide.topic === 'Nano Banana 3' ? 0.95 : 0.8,
   }));
 
   return [...staticPages, ...guides];

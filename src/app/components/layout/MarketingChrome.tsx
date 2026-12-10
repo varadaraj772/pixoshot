@@ -10,6 +10,7 @@ export function MarketingHeader() {
         <nav className="hidden items-center gap-6 text-sm font-medium text-zinc-600 md:flex" aria-label="Primary">
           <Link href="/generate" className="hover:text-zinc-950">Studio</Link>
           <Link href="/tools/amazon-image-checker" className="hover:text-zinc-950">Free image checker</Link>
+          <Link href="/nano-banana-3" className="hover:text-zinc-950">Nano Banana 3</Link>
           <Link href="/guides" className="hover:text-zinc-950">Guides</Link>
         </nav>
         <div className="flex items-center gap-2">
@@ -36,6 +37,7 @@ export function MarketingFooter() {
           <Link href="/settings" className="hover:text-zinc-950">API Keys</Link>
           <Link href="/tools/amazon-image-checker" className="hover:text-zinc-950">Amazon Checker</Link>
           <Link href="/tools/shopify-image-checker" className="hover:text-zinc-950">Shopify Checker</Link>
+          <Link href="/nano-banana-3" className="hover:text-zinc-950">Nano Banana 3</Link>
           <Link href="/guides" className="hover:text-zinc-950">Guides</Link>
           <Link href="/about" className="hover:text-zinc-950">About</Link>
           <Link href="/privacy" className="hover:text-zinc-950">Privacy</Link>
