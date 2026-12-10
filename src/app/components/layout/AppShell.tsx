@@ -2,15 +2,12 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import React, { useState } from 'react';
+import React from 'react';
 import {
   Image as ImageIcon,
-  Key,
   Layers,
-  Menu,
   Search,
   Settings,
-  X,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -23,9 +20,8 @@ interface NavItem {
 const navItems: NavItem[] = [
   { href: '/generate', label: 'Studio', icon: Layers },
   { href: '/gallery', label: 'Gallery', icon: ImageIcon },
-  { href: '/tools/amazon-image-checker', label: 'Amazon Checker', icon: Search },
-  { href: '/tools/shopify-image-checker', label: 'Shopify Checker', icon: Search },
-  { href: '/settings', label: 'API Keys & Settings', icon: Settings },
+  { href: '/tools/amazon-image-checker', label: 'Image checker', icon: Search },
+  { href: '/settings', label: 'API keys', icon: Settings },
 ];
 
 interface NavLinkProps {
@@ -60,115 +56,40 @@ const NavLink = ({ href, label, icon: Icon, active, compact = false, onClick }: 
 
 const AppShell = ({ children }: { children: React.ReactNode }) => {
   const pathname = usePathname();
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const isActive = (href: string) =>
+    pathname === href || pathname.startsWith(`${href}/`) || (href.startsWith('/tools') && pathname.startsWith('/tools'));
 
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-900">
       <header className="sticky top-0 z-40 border-b border-zinc-200 bg-white">
-        <div className="flex h-12 w-full items-center justify-between px-4 md:px-6">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 text-zinc-700 hover:bg-zinc-100"
-              aria-label="Open navigation drawer"
+        <div className="flex h-14 w-full items-center justify-between gap-6 px-4 md:px-6">
+          <Link href="/" className="text-base font-bold tracking-tight text-zinc-950">
+            Pixoshot
+          </Link>
+          <nav className="hidden flex-1 items-center gap-1 md:flex" aria-label="App">
+            {navItems.map((item) => (
+              <NavLink key={item.href} href={item.href} label={item.label} icon={item.icon} active={isActive(item.href)} />
+            ))}
+          </nav>
+          <div className="flex items-center gap-4 text-sm font-medium text-zinc-600">
+            <Link href="/guides" className="hidden hover:text-zinc-950 sm:inline">Guides</Link>
+            <a
+              href="https://github.com/varadaraj772/pixoshot"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden hover:text-zinc-950 sm:inline"
             >
-              <Menu className="h-4 w-4" />
-            </button>
-            <Link href="/" className="text-base font-bold tracking-tight text-zinc-950">
-              Pixoshot
-            </Link>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Link
-              href="/settings"
-              className="flex h-9 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
-              title="Configure provider API keys"
-            >
-              <Key className="h-4 w-4 text-zinc-500" />
-              <span>API Keys</span>
-            </Link>
+              GitHub
+            </a>
           </div>
         </div>
       </header>
 
-      <div
-        className={`fixed inset-0 z-50 ${
-          drawerOpen ? 'pointer-events-auto visible' : 'pointer-events-none invisible'
-        }`}
-        aria-hidden={!drawerOpen}
-      >
-        <button
-          type="button"
-          tabIndex={drawerOpen ? 0 : -1}
-          className={`absolute inset-0 bg-zinc-950/35 transition-opacity duration-200 ease-out ${
-            drawerOpen ? 'opacity-100' : 'opacity-0'
-          }`}
-          onClick={() => setDrawerOpen(false)}
-          aria-label="Close drawer"
-        />
-        <aside
-          className={`absolute left-0 top-0 flex h-full w-64 flex-col border-r border-zinc-200 bg-white p-4 transition-transform duration-200 ease-out ${
-            drawerOpen ? 'translate-x-0' : '-translate-x-full'
-          }`}
-        >
-          <div className="mb-4 flex items-center justify-between">
-            <Link
-              href="/"
-              onClick={() => setDrawerOpen(false)}
-              className="text-base font-bold tracking-tight text-zinc-950"
-            >
-              Pixoshot
-            </Link>
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(false)}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 text-zinc-700 hover:bg-zinc-100"
-              aria-label="Close navigation drawer"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-
-          <nav className="space-y-1">
-            {navItems.map((item) => (
-              <NavLink
-                key={item.href}
-                href={item.href}
-                label={item.label}
-                icon={item.icon}
-                active={pathname === item.href || pathname.startsWith(`${item.href}/`)}
-                onClick={() => setDrawerOpen(false)}
-              />
-            ))}
-          </nav>
-
-          <div className="mt-auto border-t border-zinc-200 pt-4 text-xs text-zinc-500">
-            <div className="flex gap-4">
-              <Link href="/privacy" onClick={() => setDrawerOpen(false)} className="hover:text-zinc-900">
-                Privacy
-              </Link>
-              <Link href="/terms" onClick={() => setDrawerOpen(false)} className="hover:text-zinc-900">
-                Terms
-              </Link>
-            </div>
-          </div>
-        </aside>
-      </div>
-
       <main className="min-w-0 flex-1 pb-16 md:pb-0">{children}</main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-zinc-200 bg-white py-1 md:hidden">
-        {navItems.slice(0, 4).map((item) => (
-          <NavLink
-            key={item.href}
-            href={item.href}
-            label={item.label}
-            icon={item.icon}
-            active={pathname === item.href}
-            compact
-          />
+      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-zinc-200 bg-white py-1 md:hidden" aria-label="App">
+        {navItems.map((item) => (
+          <NavLink key={item.href} href={item.href} label={item.label} icon={item.icon} active={isActive(item.href)} compact />
         ))}
       </nav>
     </div>

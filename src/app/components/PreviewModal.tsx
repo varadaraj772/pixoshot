@@ -1,5 +1,5 @@
 import React from 'react';
-import { ZoomIn, ZoomOut, Download, X, CheckCircle2, AlertTriangle, Sparkles } from 'lucide-react';
+import { ZoomIn, ZoomOut, Download, X, CheckCircle2, AlertTriangle, ArrowUpFromLine } from 'lucide-react';
 import type { UpscaleTarget } from '../services/upscaleService';
 import type { GeneratedImageRecord } from '../../types/images';
 
@@ -86,7 +86,7 @@ const PreviewModal = ({ image, onClose, canUpscale, isUpscaling, onUpscale }: Pr
                   className="px-3 py-2 bg-white/10 text-white rounded-2xl hover:bg-white/20 transition-all border border-white/10 text-xs font-bold flex items-center gap-1.5 disabled:opacity-50"
                   title="Upscale with Nano Banana 3"
                 >
-                  <Sparkles className="w-4 h-4" />
+                  <ArrowUpFromLine className="w-4 h-4" />
                   {isUpscaling ? 'Upscaling…' : 'Upscale'}
                 </button>
               </>
@@ -146,7 +146,7 @@ const PreviewModal = ({ image, onClose, canUpscale, isUpscaling, onUpscale }: Pr
               {image.qa.checks.map((check) => (
                 <li key={check.id} className="flex gap-1.5">
                   <span className={check.passed ? 'text-emerald-300' : 'text-amber-300'}>{check.passed ? '✓' : '✗'}</span>
-                  <span>{check.label}{check.detail ? ` — ${check.detail}` : ''}</span>
+                  <span>{check.label}{check.detail ? `: ${check.detail}` : ''}</span>
                 </li>
               ))}
             </ul>

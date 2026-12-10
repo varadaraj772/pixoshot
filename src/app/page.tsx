@@ -2,12 +2,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
   ArrowRight,
-  CheckCircle2,
   Download,
   Key,
   Search,
   ShieldCheck,
-  Sparkles,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { MarketingFooter, MarketingHeader } from './components/layout/MarketingChrome';
 import BeforeAfterShowcase from './components/landing/BeforeAfterShowcase';
@@ -33,20 +32,20 @@ const steps = [
 ];
 
 const outputs = [
-  { title: 'Amazon Main', spec: '2000×2000, pure white', logo: '/brands/amazon.svg' },
-  { title: 'Lifestyle', spec: 'Product in a real scene', logo: null },
-  { title: 'Infographic', spec: 'Headline and callouts', logo: null },
-  { title: 'Shopify Hero', spec: '2048×2048 studio shot', logo: '/brands/shopify.svg' },
+  { title: 'Marketplace main image', spec: 'Pure white background, 2000x2000 (Amazon spec)', logo: '/brands/amazon.svg' },
+  { title: 'Lifestyle scene', spec: 'Your product placed in a real setting', logo: null },
+  { title: 'Infographic', spec: 'Headline and feature callouts', logo: null },
+  { title: 'Studio hero', spec: 'Clean 2048x2048 square (Shopify spec)', logo: '/brands/shopify.svg' },
 ];
 
 const features = [
   {
     icon: ShieldCheck,
-    title: 'Checked against marketplace specs',
-    desc: 'Amazon Main and Shopify Hero are audited after generation: dimensions, file size, product fill and pure-white borders.',
+    title: 'Marketplace-ready, and checked',
+    desc: 'Selling on Amazon or Shopify? Those images are audited after generation for dimensions, file size, product fill and pure-white borders.',
   },
   {
-    icon: Sparkles,
+    icon: SlidersHorizontal,
     title: 'Nano Banana 3 controls',
     desc: 'Thinking level, Google Search grounding, 14 aspect ratios and 2K, 4K or 8K upscaling for when you want more control.',
   },
@@ -96,22 +95,11 @@ export default function Home() {
       <section className="border-b border-zinc-200 bg-white">
         <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12">
           <div className="lg:col-span-6">
-            <div className="flex flex-wrap items-center gap-4 text-sm font-medium text-zinc-600">
-              <span className="inline-flex items-center gap-2">
-                <img src="/brands/amazon.svg" alt="Amazon" className="h-4 w-4 object-contain" />
-                Amazon Seller Central
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <img src="/brands/shopify.svg" alt="Shopify" className="h-4 w-4 object-contain" />
-                Shopify Storefronts
-              </span>
-            </div>
-
-            <h1 className="mt-4 text-4xl font-bold tracking-tight text-zinc-950 sm:text-5xl">
-              One photo in. A verified Amazon and Shopify listing pack out.
+            <h1 className=" text-4xl font-bold tracking-tight text-zinc-950 sm:text-5xl">
+              Turn one phone photo into a full set of product photos.
             </h1>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-zinc-600">
-              Upload a phone photo, click once, and get your Amazon main image, lifestyle shot, infographic and Shopify hero.
+              Studio shots, lifestyle scenes, infographics and marketplace-ready images for any online store. Free, open source, and you bring your own AI key.
             </p>
 
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -119,7 +107,7 @@ export default function Home() {
                 href="/generate?preset=amazon_main"
                 className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-6 text-sm font-semibold text-white hover:bg-emerald-700"
               >
-                Create a listing pack
+                Create product photos
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
@@ -127,21 +115,10 @@ export default function Home() {
                 className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-zinc-300 bg-white px-6 text-sm font-semibold text-zinc-800 hover:bg-zinc-50"
               >
                 <Search className="h-4 w-4" />
-                Free Amazon image checker
+                Free image checker
               </Link>
             </div>
 
-            <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-zinc-600">
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Free and open source
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Bring your own API key
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Browser-local storage
-              </span>
-            </div>
           </div>
 
           <div className="lg:col-span-6">
@@ -164,7 +141,7 @@ export default function Home() {
             ))}
           </ol>
 
-          <h3 className="mt-10 text-lg font-bold text-zinc-950">Every photo becomes four listing images</h3>
+          <h3 className="mt-10 text-lg font-bold text-zinc-950">One photo becomes four images</h3>
           <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
             {outputs.map((item) => (
               <div key={item.title} className="rounded-xl border border-zinc-200 bg-white p-5">

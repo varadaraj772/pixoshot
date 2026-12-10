@@ -244,10 +244,10 @@ const GenerationSettings = ({
             <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-4">
               <p className="text-sm font-semibold text-zinc-950">Each photo becomes 4 listing images</p>
               <ul className="mt-2 space-y-1.5 text-sm text-zinc-600">
-                <li>1. Amazon Main — pure white, 2000×2000</li>
-                <li>2. Lifestyle — product in a real scene</li>
-                <li>3. Infographic — headline and callouts</li>
-                <li>4. Shopify Hero — 2048×2048 studio shot</li>
+                <li>1. Amazon Main: pure white, 2000x2000</li>
+                <li>2. Lifestyle: product in a real scene</li>
+                <li>3. Infographic: headline and callouts</li>
+                <li>4. Shopify Hero: 2048x2048 studio shot</li>
               </ul>
               <p className="mt-3 text-xs text-zinc-500">
                 Amazon Main and Shopify Hero are checked against the marketplace spec after generation.

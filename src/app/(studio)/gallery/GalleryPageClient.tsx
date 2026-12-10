@@ -147,7 +147,7 @@ const GalleryPageClient = () => {
   };
 
   return (
-    <div>
+    <div className="mx-auto w-full max-w-7xl px-4 py-6 md:px-6">
       {toast && (
         <div className="fixed right-4 top-16 z-[120]">
           <div className={`max-w-xs rounded-xl border px-4 py-3 text-sm font-medium ${toastStyles[toast.variant] || toastStyles.info}`}>
