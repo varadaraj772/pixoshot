@@ -213,7 +213,7 @@ export default function Home() {
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-xs text-zinc-500">Example report</p>
+            <p className="mt-3 text-xs text-zinc-400">Example report</p>
           </div>
 
           {/* Cost */}

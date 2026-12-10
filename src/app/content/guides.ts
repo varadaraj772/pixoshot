@@ -323,8 +323,9 @@ import { NANO_BANANA_GUIDES } from './guidesNanoBanana';
 import { PLATFORM_GUIDES } from './guidesPlatforms';
 import { PRODUCT_GUIDES } from './guidesProducts';
 import { API_KEY_GUIDES } from './guidesApiKeys';
+import { INTENT_GUIDES } from './guidesIntent';
 
-export const GUIDES: Guide[] = [...NANO_BANANA_GUIDES, ...CORE_GUIDES, ...PLATFORM_GUIDES, ...PRODUCT_GUIDES, ...API_KEY_GUIDES];
+export const GUIDES: Guide[] = [...NANO_BANANA_GUIDES, ...CORE_GUIDES, ...PLATFORM_GUIDES, ...PRODUCT_GUIDES, ...API_KEY_GUIDES, ...INTENT_GUIDES];
 
 export const GUIDE_TOPICS: GuideTopic[] = ['Nano Banana 3', 'Marketplaces', 'By product', 'API keys', 'Basics'];
 

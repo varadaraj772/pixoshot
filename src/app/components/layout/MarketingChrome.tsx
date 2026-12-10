@@ -25,7 +25,7 @@ export function MarketingHeader({ tone = 'light' }: { tone?: Tone }) {
           <ThemeToggle />
           <Link
             href="/generate"
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-emerald-400 px-4 text-sm font-semibold text-zinc-950 hover:bg-emerald-300"
           >
             Open studio
           </Link>
