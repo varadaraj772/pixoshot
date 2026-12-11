@@ -1,4 +1,4 @@
-export type ProviderId = 'gemini' | 'bfl' | 'openai' | 'xai' | 'bytedance' | 'fal' | 'ideogram' | 'luma' | 'kling';
+export type ProviderId = 'gemini' | 'bfl' | 'openai' | 'xai' | 'bytedance' | 'fal' | 'ideogram' | 'luma' | 'kling' | 'foundry' | 'qwen';
 
 export type ModelStatus = 'available' | 'experimental' | 'deprecated' | 'unavailable';
 
@@ -88,6 +88,9 @@ export interface ProviderKeyConfigItem {
   label: string;
   placeholder: string;
   legacyKey: string;
+  /** Providers with a per-account host also need an endpoint. */
+  endpointLabel?: string;
+  endpointPlaceholder?: string;
 }
 
 export interface ModelOption {

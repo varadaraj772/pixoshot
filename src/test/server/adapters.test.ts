@@ -660,3 +660,55 @@ describe('Seedream layer decomposition', () => {
     expect(result.alignmentGuaranteed).toBe(false);
   });
 });
+
+describe('endpoint providers (Foundry and Qwen)', () => {
+  it('validates, packs and unpacks endpoints', async () => {
+    const { validateEndpoint, packCredential, unpackCredential } = await import('../../server/adapters/endpoint');
+    expect(validateEndpoint('foundry', 'https://res.services.ai.azure.com/')).toBe('https://res.services.ai.azure.com');
+    expect(() => validateEndpoint('foundry', 'https://evil.example.com')).toThrow(/must end with/);
+    expect(() => validateEndpoint('foundry', 'http://res.services.ai.azure.com')).toThrow();
+    expect(() => validateEndpoint('foundry', 'https://res.services.ai.azure.com.evil.com')).toThrow();
+    expect(() => validateEndpoint('qwen', 'https://ws.ap-southeast-1.maas.aliyuncs.com')).not.toThrow();
+    expect(() => validateEndpoint('qwen', 'https://169.254.169.254')).toThrow();
+    expect(unpackCredential(packCredential('https://a.maas.aliyuncs.com', 'sk-1'))).toEqual({ endpoint: 'https://a.maas.aliyuncs.com', key: 'sk-1' });
+    expect(unpackCredential('plain')).toEqual({ endpoint: null, key: 'plain' });
+  });
+
+  it('sends a Foundry multipart edit with the api-key header', async () => {
+    const { FoundryAdapter } = await import('../../server/adapters/foundry');
+    fetchMock.mockResolvedValueOnce(json({ data: [{ b64_json: b64('img') }] }));
+    const result = await new FoundryAdapter().generate({
+      model: resolveModel('mai-image-2.7-foundry'),
+      apiKey: 'https://res.services.ai.azure.com\nsecret',
+      prompt: 'p',
+      imageBytes: new TextEncoder().encode('in'),
+    });
+    const [url, init] = fetchMock.mock.calls[0]! as [string, { headers: Record<string, string>; body: FormData }];
+    expect(url).toBe('https://res.services.ai.azure.com/mai/v1/images/edits');
+    expect(init.headers['api-key']).toBe('secret');
+    expect(init.body.get('model')).toBe('MAI-Image-2.7');
+    expect(Buffer.from(result.assets[0]!.data).toString()).toBe('img');
+  });
+
+  it('refuses Foundry without an endpoint', async () => {
+    const { FoundryAdapter } = await import('../../server/adapters/foundry');
+    await expect(new FoundryAdapter().generate({ model: resolveModel('mai-image-2.7-foundry'), apiKey: 'secret', prompt: 'p', imageBytes: new Uint8Array([1]) })).rejects.toThrow(/endpoint/);
+  });
+
+  it('sends a Qwen edit and downloads the output URL', async () => {
+    const { QwenAdapter } = await import('../../server/adapters/qwen');
+    fetchMock
+      .mockResolvedValueOnce(json({ output: { choices: [{ message: { content: [{ image: 'https://dashscope.oss.aliyuncs.com/o.png' }] } }] } }))
+      .mockResolvedValueOnce(new Response(new Uint8Array([4]), { headers: { 'content-type': 'image/png' } }));
+    const result = await new QwenAdapter().generate({
+      model: resolveModel('qwen-image-2.0'),
+      apiKey: 'https://ws.ap-southeast-1.maas.aliyuncs.com\nsk',
+      prompt: 'p',
+      imageBytes: new TextEncoder().encode('in'),
+    });
+    expect(String(fetchMock.mock.calls[0]![0])).toBe('https://ws.ap-southeast-1.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation');
+    const body = bodyOf(fetchMock.mock.calls[0]!) as { input: { messages: Array<{ content: unknown[] }> } };
+    expect(body.input.messages[0]!.content).toHaveLength(2);
+    expect(result.assets[0]!.data[0]).toBe(4);
+  });
+});

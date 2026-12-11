@@ -3,6 +3,8 @@ import { BFLAdapter } from './bfl';
 import { IdeogramAdapter } from './ideogram';
 import { LumaAdapter } from './luma';
 import { KlingAdapter } from './kling';
+import { FoundryAdapter } from './foundry';
+import { QwenAdapter } from './qwen';
 import { GeminiAdapter } from './gemini';
 import { OpenAIAdapter } from './openai';
 import { XAIAdapter } from './xai';
@@ -514,6 +516,54 @@ export const MODEL_REGISTRY: Record<string, ModelDefinition> = {
     max_reference_images: 9,
     status: 'experimental',
   }),
+  'mai-image-2.7-foundry': defineModel({
+    id: 'mai-image-2.7-foundry',
+    provider: 'foundry',
+    api_model_id: 'MAI-Image-2.7',
+    name: 'MAI-Image 2.7 (Foundry)',
+    description: 'Microsoft on your Azure resource, up to 5 images (experimental)',
+    capabilities: ['image_generation', 'image_editing'],
+    supported_resolutions: ['1K'],
+    supported_aspect_ratios: ['1:1'],
+    max_reference_images: 4,
+    status: 'experimental',
+  }),
+  'mai-image-2.7-flash-foundry': defineModel({
+    id: 'mai-image-2.7-flash-foundry',
+    provider: 'foundry',
+    api_model_id: 'MAI-Image-2.7-Flash',
+    name: 'MAI-Image 2.7 Flash (Foundry)',
+    description: 'Microsoft on your Azure resource, fast (experimental)',
+    capabilities: ['image_generation', 'image_editing'],
+    supported_resolutions: ['1K'],
+    supported_aspect_ratios: ['1:1'],
+    max_reference_images: 4,
+    status: 'experimental',
+  }),
+  'qwen-image-2.0': defineModel({
+    id: 'qwen-image-2.0',
+    provider: 'qwen',
+    api_model_id: 'qwen-image-2.0',
+    name: 'Qwen-Image 2.0',
+    description: 'Alibaba, up to 3 images, output follows the last image (experimental)',
+    capabilities: ['image_generation', 'image_editing'],
+    supported_resolutions: ['1K'],
+    supported_aspect_ratios: ['1:1'],
+    max_reference_images: 2,
+    status: 'experimental',
+  }),
+  'qwen-image-2.0-pro': defineModel({
+    id: 'qwen-image-2.0-pro',
+    provider: 'qwen',
+    api_model_id: 'qwen-image-2.0-pro',
+    name: 'Qwen-Image 2.0 Pro',
+    description: 'Alibaba higher quality tier (experimental)',
+    capabilities: ['image_generation', 'image_editing'],
+    supported_resolutions: ['1K'],
+    supported_aspect_ratios: ['1:1'],
+    max_reference_images: 2,
+    status: 'experimental',
+  }),
   'fal-mai-image-2.7': defineModel({
     id: 'fal-mai-image-2.7',
     provider: 'fal',
@@ -618,6 +668,8 @@ const ADAPTERS: Record<ProviderId, ModelAdapter> = {
   ideogram: new IdeogramAdapter(),
   luma: new LumaAdapter(),
   kling: new KlingAdapter(),
+  foundry: new FoundryAdapter(),
+  qwen: new QwenAdapter(),
   xai: new XAIAdapter(),
   bytedance: new ByteDanceAdapter(),
   fal: new FalAdapter(),

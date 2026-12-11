@@ -425,4 +425,80 @@ export const API_KEY_GUIDES: Guide[] = [
     ],
     updated: UPDATED,
   },
+  {
+    slug: 'get-microsoft-foundry-mai-api-key',
+    topic: 'API keys',
+    title: 'How to Use MAI-Image 2.7 from Microsoft Foundry in Pixoshot (2026)',
+    description:
+      'Deploy MAI-Image 2.7 in Microsoft Foundry, copy your endpoint and key, and use them in Pixoshot. Steps and notes.',
+    heading: 'How to use MAI-Image 2.7 from Microsoft Foundry',
+    answer:
+      'Deploy MAI-Image-2.7 in a Foundry project, naming the deployment MAI-Image-2.7, then copy the resource endpoint (ending in .services.ai.azure.com) and a key. Paste both into Pixoshot Settings under Microsoft Foundry.',
+    steps: [
+      { name: 'Prepare Azure', text: 'You need an Azure subscription and a Foundry project in a supported region, with the Cognitive Services Contributor role.' },
+      { name: 'Deploy the model', text: 'Deploy MAI-Image-2.7 with the Global Standard SKU and name the deployment MAI-Image-2.7. Pixoshot sends that name as the model.' },
+      { name: 'Copy endpoint and key', text: 'From the resource, copy the endpoint ending in .services.ai.azure.com and one of its keys.' },
+      { name: 'Paste both into Pixoshot', text: 'Open Settings, choose Microsoft Foundry, enter the endpoint and the key and save.' },
+    ],
+    sections: [
+      {
+        heading: 'Good to know',
+        bullets: [
+          'MAI-Image 2.7 is in preview on Foundry.',
+          'Pixoshot only accepts endpoints that end in .services.ai.azure.com, so your key is never sent to another host.',
+          'Azure prices were not readable from Azure itself. Check your portal before large batches.',
+          'Experimental in Pixoshot: not yet tested against the live API.',
+        ],
+      },
+      { heading: 'Keeping the key safe', paragraphs: [SAFETY, CONFIRM] },
+    ],
+    faqs: [
+      { q: 'Do I have to use Azure?', a: 'No. The same models are available through a fal key with published prices.' },
+      { q: 'Why does Pixoshot ask for an endpoint?', a: 'Each Foundry resource has its own address, so Pixoshot cannot guess it.' },
+    ],
+    cta: { label: 'Open Settings and add the key', href: '/settings' },
+    related: ['ai-image-api-keys-explained', 'get-fal-api-key'],
+    sources: [
+      { label: 'Deploy MAI image models in Foundry', url: 'https://learn.microsoft.com/azure/ai-foundry/' },
+    ],
+    updated: UPDATED,
+  },
+  {
+    slug: 'get-qwen-image-api-key',
+    topic: 'API keys',
+    title: 'How to Get an Alibaba Qwen-Image API Key for Model Studio (2026)',
+    description:
+      'Create a Model Studio API key and workspace endpoint to use Qwen-Image 2.0 in Pixoshot. Steps and notes.',
+    heading: 'How to get a Qwen-Image API key',
+    answer:
+      'Sign in to Alibaba Cloud Model Studio in the Singapore region, create an API key and copy your workspace endpoint (ending in .maas.aliyuncs.com). Paste both into Pixoshot Settings under Alibaba Qwen-Image.',
+    steps: [
+      { name: 'Open Model Studio', text: 'Sign in to Alibaba Cloud Model Studio and choose the Singapore region. Beijing uses separate keys and endpoints.' },
+      { name: 'Create an API key', text: 'Create a key in the console and copy it.' },
+      { name: 'Copy your endpoint', text: 'Your workspace endpoint looks like https://WORKSPACE.ap-southeast-1.maas.aliyuncs.com.' },
+      { name: 'Paste both into Pixoshot', text: 'Open Settings, choose Alibaba Qwen-Image, enter the endpoint and the key and save.' },
+    ],
+    sections: [
+      {
+        heading: 'Good to know',
+        bullets: [
+          'Qwen-Image 2.0 is listed at about $0.035 per image and the Pro tier at $0.075 in Singapore. The edit price is not listed separately.',
+          'Edits take up to 3 images and the output follows the last one.',
+          'Pixoshot only accepts endpoints that end in .maas.aliyuncs.com, so your key is never sent to another host.',
+          'Experimental in Pixoshot: not yet tested against the live API.',
+        ],
+      },
+      { heading: 'Keeping the key safe', paragraphs: [SAFETY, CONFIRM] },
+    ],
+    faqs: [
+      { q: 'Is there a cheaper way to try Qwen?', a: 'fal lists a newer Qwen-Image 3 edit model at $0.04 per 1K image.' },
+      { q: 'Why does Pixoshot ask for an endpoint?', a: 'Each Model Studio workspace has its own host.' },
+    ],
+    cta: { label: 'Open Settings and add the key', href: '/settings' },
+    related: ['ai-image-api-keys-explained', 'get-fal-api-key'],
+    sources: [
+      { label: 'Model Studio API key docs', url: 'https://www.alibabacloud.com/help/en/model-studio/get-api-key' },
+    ],
+    updated: UPDATED,
+  },
 ];

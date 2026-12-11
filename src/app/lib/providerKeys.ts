@@ -60,6 +60,22 @@ export const PROVIDER_KEY_CONFIG: readonly ProviderKeyConfigItem[] = [
     placeholder: 'Paste your Kling API key',
     legacyKey: 'pixoshot_kling_api_key',
   },
+  {
+    id: 'foundry',
+    label: 'Microsoft Foundry (MAI-Image)',
+    placeholder: 'Paste your Foundry API key',
+    legacyKey: 'pixoshot_foundry_api_key',
+    endpointLabel: 'Foundry endpoint',
+    endpointPlaceholder: 'https://your-resource.services.ai.azure.com',
+  },
+  {
+    id: 'qwen',
+    label: 'Alibaba Qwen-Image (Model Studio)',
+    placeholder: 'Paste your DashScope API key',
+    legacyKey: 'pixoshot_qwen_api_key',
+    endpointLabel: 'Model Studio endpoint',
+    endpointPlaceholder: 'https://YOUR_WORKSPACE.ap-southeast-1.maas.aliyuncs.com',
+  },
 ];
 
 export const EMPTY_CONFIGURED: ConfiguredProvidersMap = {
@@ -72,6 +88,8 @@ export const EMPTY_CONFIGURED: ConfiguredProvidersMap = {
   ideogram: false,
   luma: false,
   kling: false,
+  foundry: false,
+  qwen: false,
 };
 
 export const getProviderForModel = (
@@ -88,6 +106,8 @@ export const getProviderForModel = (
   if (model.startsWith('ideogram')) return 'ideogram';
   if (model.startsWith('luma')) return 'luma';
   if (model.startsWith('kling')) return 'kling';
+  if (model.startsWith('mai-image')) return 'foundry';
+  if (model.startsWith('qwen')) return 'qwen';
   return 'gemini';
 };
 
@@ -110,13 +130,14 @@ export const fetchConfiguredProviders = async (): Promise<ConfiguredProvidersMap
 
 export const saveProviderKey = async (
   providerId: ProviderId,
-  apiKey: string
+  apiKey: string,
+  endpoint?: string
 ): Promise<ConfiguredProvidersMap> => {
   clearLegacyLocalStorageKeys();
   const response = await fetch('/api/byok', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ provider: providerId, apiKey }),
+    body: JSON.stringify({ provider: providerId, apiKey, endpoint }),
   });
   const data = (await response.json()) as Partial<ByokApiResponse>;
   if (!response.ok || !data.success) {

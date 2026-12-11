@@ -23,6 +23,7 @@ const Settings = () => {
   const { clearGeneratedImages } = useStudio();
   const [selectedProvider, setSelectedProvider] = useState<ProviderId>('gemini');
   const [apiKeyInput, setApiKeyInput] = useState('');
+  const [endpointInput, setEndpointInput] = useState('');
   const [configuredKeys, setConfiguredKeys] = useState<ConfiguredProvidersMap>({ ...EMPTY_CONFIGURED });
   const [showApiKey, setShowApiKey] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
@@ -38,10 +39,15 @@ const Settings = () => {
 
   const handleApiKeySave = async () => {
     if (!apiKeyInput.trim()) return;
+    if (activeProviderConfig.endpointLabel && !endpointInput.trim()) {
+      setStatusMessage(`${activeProviderConfig.endpointLabel} is required.`);
+      return;
+    }
     try {
-      const configured = await saveProviderKey(selectedProvider, apiKeyInput);
+      const configured = await saveProviderKey(selectedProvider, apiKeyInput, endpointInput.trim() || undefined);
       setConfiguredKeys(configured);
       setApiKeyInput('');
+      setEndpointInput('');
       setStatusMessage(`${activeProviderConfig.label} key saved.`);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Could not save API key.';
@@ -131,6 +137,19 @@ const Settings = () => {
           })}
         </div>
 
+        {activeProviderConfig.endpointLabel && (
+          <div className="mb-3">
+            <label htmlFor="provider-endpoint" className="mb-1 block text-xs font-semibold text-zinc-600">{activeProviderConfig.endpointLabel}</label>
+            <input
+              id="provider-endpoint"
+              type="url"
+              value={endpointInput}
+              onChange={(event) => setEndpointInput(event.target.value)}
+              placeholder={activeProviderConfig.endpointPlaceholder}
+              className="h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 outline-none focus:border-zinc-900"
+            />
+          </div>
+        )}
         <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_auto]">
           <div className="relative">
             <input

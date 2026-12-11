@@ -20,4 +20,6 @@ export { FalAdapter } from './fal';
 export { IdeogramAdapter } from './ideogram';
 export { LumaAdapter } from './luma';
 export { KlingAdapter } from './kling';
+export { FoundryAdapter } from './foundry';
+export { QwenAdapter } from './qwen';
 export { generateImageWithProvider, getProviderForModel, getServerApiKey } from './providers';

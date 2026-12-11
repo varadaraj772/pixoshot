@@ -38,6 +38,8 @@ const SERVER_KEY_ENV: Record<ProviderId, string> = {
   ideogram: 'IDEOGRAM_API_KEY',
   luma: 'LUMA_API_KEY',
   kling: 'KLING_API_KEY',
+  foundry: 'FOUNDRY_API_KEY',
+  qwen: 'DASHSCOPE_API_KEY',
 };
 
 function allowServerFallback(): boolean {

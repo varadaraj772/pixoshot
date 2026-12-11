@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import type { ByokPayload, ConfiguredProvidersMap, ProviderId } from '../../types/providers';
 
 export const BYOK_COOKIE_NAME = 'pixoshot_byok';
-export const ALLOWED_BYOK_PROVIDERS: readonly ProviderId[] = ['gemini', 'bfl', 'openai', 'xai', 'bytedance', 'fal', 'ideogram', 'luma', 'kling'];
+export const ALLOWED_BYOK_PROVIDERS: readonly ProviderId[] = ['gemini', 'bfl', 'openai', 'xai', 'bytedance', 'fal', 'ideogram', 'luma', 'kling', 'foundry', 'qwen'];
 
 export function isProviderId(value: string): value is ProviderId {
   return (ALLOWED_BYOK_PROVIDERS as readonly string[]).includes(value);
@@ -71,5 +71,7 @@ export function configuredMapFromPayload(payload: ByokPayload): ConfiguredProvid
     ideogram: Boolean(payload?.ideogram),
     luma: Boolean(payload?.luma),
     kling: Boolean(payload?.kling),
+    foundry: Boolean(payload?.foundry),
+    qwen: Boolean(payload?.qwen),
   };
 }

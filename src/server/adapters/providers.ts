@@ -18,6 +18,8 @@ export function getServerApiKey(provider: string): string | null {
     ideogram: 'IDEOGRAM_API_KEY',
     luma: 'LUMA_API_KEY',
     kling: 'KLING_API_KEY',
+    foundry: 'FOUNDRY_API_KEY',
+    qwen: 'DASHSCOPE_API_KEY',
   };
   const name = envVar[provider];
   if (!name) return null;

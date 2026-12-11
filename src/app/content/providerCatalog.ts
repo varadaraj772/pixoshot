@@ -278,10 +278,44 @@ export const CATALOG: CatalogProvider[] = [
     limits: ['Concurrency is per account and model, with no requests per second limit'],
     sources: [{ label: 'Kling API docs', url: 'https://kling.ai/document-api' }],
   },
+  {
+    id: 'foundry',
+    name: 'Microsoft Foundry (MAI-Image)',
+    blurb: 'MAI-Image 2.7 on your own Azure resource. Needs your endpoint and key. Experimental until tested with a live key.',
+    experimental: true,
+    tldr: 'MAI-Image 2.7 on Azure Foundry takes up to 5 images per edit. Azure shows no readable price, but fal lists $0.043 for a 1K edit and $0.013 for Flash.',
+    bestFor: 'Teams that already run Azure and want MAI-Image on their own resource.',
+    choose: ['Pick Foundry if your company already bills through Azure.', 'Pick the fal route for a published price and no Azure setup.'],
+    keyGuide: '/guides/get-microsoft-foundry-mai-api-key',
+    models: [
+      { name: 'MAI-Image 2.7 (Foundry)', studioId: 'mai-image-2.7-foundry', price: 'Azure price not readable. fal lists tokens at $5 text in, $8 image in, $34 image out per 1M.', refs: 'Up to 5 images', sizes: 'Follows the model default', features: ['Edits with references'] },
+      { name: 'MAI-Image 2.7 Flash (Foundry)', studioId: 'mai-image-2.7-flash-foundry', price: 'Azure price not readable. fal lists $1.75, $2.50 and $10 per 1M.', refs: 'Up to 5 images', sizes: 'Follows the model default', features: ['Fast and cheap'] },
+    ],
+    platform: ['Preview on Foundry', 'Deployment name must match the model name', 'Pixoshot only calls hosts ending in .services.ai.azure.com'],
+    limits: ['Rate limits are per deployment tier'],
+    sources: [{ label: 'Foundry docs', url: 'https://learn.microsoft.com/azure/ai-foundry/' }],
+  },
+  {
+    id: 'qwen',
+    name: 'Alibaba Qwen-Image (Model Studio)',
+    blurb: 'Qwen-Image 2.0 edits with up to 3 images through your Model Studio workspace. Experimental until tested with a live key.',
+    experimental: true,
+    tldr: 'Qwen-Image 2.0 costs about $0.035 per image and the Pro tier $0.075 in Singapore, and needs your workspace endpoint and key.',
+    bestFor: 'Cheap edits and Chinese-language prompts.',
+    choose: ['Pick Qwen-Image 2.0 for everyday edits.', 'Pick Pro for higher quality at about double the price.'],
+    keyGuide: '/guides/get-qwen-image-api-key',
+    models: [
+      { name: 'Qwen-Image 2.0', studioId: 'qwen-image-2.0', price: 'About $0.035 per image in Singapore. Edit price is not listed separately.', refs: 'Up to 3 images', sizes: 'Output follows the last image', features: ['PNG output'] },
+      { name: 'Qwen-Image 2.0 Pro', studioId: 'qwen-image-2.0-pro', price: 'About $0.075 per image in Singapore.', refs: 'Up to 3 images', sizes: 'Output follows the last image', features: ['Higher quality tier'] },
+    ],
+    platform: ['Singapore and Beijing use separate keys and endpoints', 'Pixoshot only calls hosts ending in .maas.aliyuncs.com'],
+    limits: ['120 requests per minute on qwen-image-2.0'],
+    sources: [{ label: 'Model Studio API key docs', url: 'https://www.alibabacloud.com/help/en/model-studio/get-api-key' }],
+  },
 ];
 
 export const PROVIDER_COVERAGE_NOTE =
-  'Microsoft Foundry and Alibaba Qwen-Image need a per-account endpoint, so Pixoshot reaches Microsoft MAI through fal for now.';
+  'Foundry and Qwen-Image ask for your own endpoint in Settings because every account has its own host.';
 
 export function getCatalogProvider(id: string): CatalogProvider | undefined {
   return CATALOG.find((p) => p.id === id);

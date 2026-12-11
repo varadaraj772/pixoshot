@@ -8,6 +8,7 @@ import {
   encryptByokPayload,
   isProviderId,
 } from '../../lib/byokCookie';
+import { needsEndpoint, packCredential, validateEndpoint } from '@/server/adapters/endpoint';
 
 const cookieOptions = () => ({
   httpOnly: true,
@@ -45,9 +46,18 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ success: false, detail: 'API key is required' }, { status: 400 });
   }
 
+  let stored = apiKey;
+  if (needsEndpoint(provider)) {
+    try {
+      stored = packCredential(validateEndpoint(provider, String(record.endpoint || '')), apiKey);
+    } catch (error) {
+      return NextResponse.json({ success: false, detail: error instanceof Error ? error.message : 'Invalid endpoint' }, { status: 400 });
+    }
+  }
+
   const store = await cookies();
   const current = decryptByokPayload(store.get(BYOK_COOKIE_NAME)?.value || '');
-  const next = { ...current, [provider]: apiKey };
+  const next = { ...current, [provider]: stored };
   const response = NextResponse.json({
     success: true,
     configured: configuredMapFromPayload(next),
