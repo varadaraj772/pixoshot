@@ -1,5 +1,6 @@
 import { CHECKER_SPECS, EXTRA_PLATFORMS } from '../content/checkerSpecs';
 import { GUIDES, GUIDE_TOPICS, guidePath } from '../content/guides';
+import { CATALOG } from '../content/providerCatalog';
 import { GITHUB_URL, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, absoluteUrl } from '../lib/site';
 
 export const dynamic = 'force-static';
@@ -17,6 +18,8 @@ export function GET(): Response {
     `- [Amazon image checker](${absoluteUrl('/tools/amazon-image-checker')}): Free browser-based check for Amazon main image rules`,
     `- [Shopify image checker](${absoluteUrl('/tools/shopify-image-checker')}): Free browser-based check for Shopify product image size and weight`,
     ...EXTRA_PLATFORMS.map((key) => `- [${CHECKER_SPECS[key].name} image checker](${absoluteUrl(CHECKER_SPECS[key].path)}): Free browser-based ${CHECKER_SPECS[key].name} image size and file check`),
+    `- [Providers](${absoluteUrl('/providers')}): Compare models, reference limits, sizes and list prices across Google, OpenAI, Black Forest Labs, xAI, ByteDance and fal.ai`,
+    ...CATALOG.map((p) => `- [${p.name}](${absoluteUrl(`/providers/${p.id}`)}): ${p.blurb}`),
     '',
     `- [About](${absoluteUrl('/about')}): What Pixoshot is, what it stores, how to contribute`,
     `- [Full text for LLMs](${absoluteUrl('/llms-full.txt')}): All guides and tool FAQs in one file`,

@@ -19,6 +19,7 @@ export function MarketingHeader({ tone = 'light' }: { tone?: Tone }) {
           <Link href="/generate" className={dark ? 'hover:text-white' : 'hover:text-zinc-950'}>Studio</Link>
           <Link href="/tools" className={dark ? 'hover:text-white' : 'hover:text-zinc-950'}>Free image checkers</Link>
           <Link href="/nano-banana-3" className={dark ? 'hover:text-white' : 'hover:text-zinc-950'}>Nano Banana 3</Link>
+          <Link href="/providers" className={dark ? 'hover:text-white' : 'hover:text-zinc-950'}>Providers</Link>
           <Link href="/guides" className={dark ? 'hover:text-white' : 'hover:text-zinc-950'}>Guides</Link>
         </nav>
         <div className="flex items-center gap-2">
@@ -48,6 +49,7 @@ export function MarketingFooter({ tone = 'light' }: { tone?: Tone }) {
           <Link href="/tools" className={dark ? 'hover:text-white' : 'hover:text-zinc-950'}>Image checkers</Link>
           <Link href="/nano-banana-3" className={dark ? 'hover:text-white' : 'hover:text-zinc-950'}>Nano Banana 3</Link>
           <Link href="/nano-banana-3-harness" className={dark ? 'hover:text-white' : 'hover:text-zinc-950'}>Harness</Link>
+          <Link href="/providers" className={dark ? 'hover:text-white' : 'hover:text-zinc-950'}>Providers</Link>
           <Link href="/guides" className={dark ? 'hover:text-white' : 'hover:text-zinc-950'}>Guides</Link>
           <Link href="/about" className={dark ? 'hover:text-white' : 'hover:text-zinc-950'}>About</Link>
           <Link href="/privacy" className={dark ? 'hover:text-white' : 'hover:text-zinc-950'}>Privacy</Link>
