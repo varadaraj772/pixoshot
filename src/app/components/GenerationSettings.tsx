@@ -663,6 +663,61 @@ const GenerationSettings = ({
           </div>
         )}
 
+        {activeModel?.options && activeModel.options.length > 0 && (
+          <div className="rounded-lg border border-zinc-200 bg-white p-3">
+            <p className="text-sm font-medium text-zinc-800">
+              {activeModel.name} options
+              {activeModel.status === 'experimental' && (
+                <span className="ml-2 font-mono text-xs text-amber-600">experimental</span>
+              )}
+            </p>
+            <div className="mt-3 space-y-3">
+              {activeModel.options.map((option) => {
+                const current = advancedOptions.modelOptions?.[option.id] ?? option.default;
+                const set = (value: string | number | boolean) =>
+                  onOptionsChange({ modelOptions: { ...(advancedOptions.modelOptions || {}), [option.id]: value } });
+                const id = `model-option-${option.id}`;
+                if (option.type === 'toggle') {
+                  return (
+                    <label key={option.id} htmlFor={id} className="flex min-h-10 cursor-pointer items-start gap-3 rounded-lg border border-zinc-200 p-3">
+                      <input id={id} type="checkbox" checked={Boolean(current)} onChange={(event) => set(event.target.checked)} className="mt-0.5 h-4 w-4 rounded border-zinc-300" />
+                      <span>
+                        <span className="block text-sm font-medium text-zinc-900">{option.label}</span>
+                        {option.help && <span className="block text-xs text-zinc-500">{option.help}</span>}
+                      </span>
+                    </label>
+                  );
+                }
+                return (
+                  <div key={option.id}>
+                    <label htmlFor={id} className="mb-1 block text-xs font-semibold text-zinc-600">{option.label}</label>
+                    {option.type === 'select' ? (
+                      <select id={id} value={String(current ?? '')} onChange={(event) => set(event.target.value)} className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900">
+                        {option.default === undefined && <option value="">Model default</option>}
+                        {option.choices?.map((choice) => (
+                          <option key={choice.value} value={choice.value}>{choice.label}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        id={id}
+                        type={option.type === 'number' ? 'number' : 'text'}
+                        value={current === undefined ? '' : String(current)}
+                        min={option.min}
+                        max={option.max}
+                        step={option.step}
+                        onChange={(event) => set(option.type === 'number' ? Number(event.target.value) : event.target.value)}
+                        className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900"
+                      />
+                    )}
+                    {option.help && <p className="mt-1 text-xs text-zinc-500">{option.help}</p>}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {!isDeterministic && (
           <div className="rounded-lg border border-zinc-200 bg-white">
             <button
@@ -695,7 +750,7 @@ const GenerationSettings = ({
                     <select
                       value={model}
                       disabled={modelsLoading || selectableModels.length === 0}
-                      onChange={(event) => onOptionsChange({ model: event.target.value as ImageModelId })}
+                      onChange={(event) => onOptionsChange({ model: event.target.value as ImageModelId, modelOptions: {} })}
                       className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 disabled:bg-zinc-50 disabled:text-zinc-500"
                     >
                       {selectableModels.length === 0 ? (

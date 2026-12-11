@@ -7,12 +7,67 @@ import { ByteDanceAdapter } from './bytedance';
 import { FalAdapter } from './fal';
 import type {
   ModelAdapter,
+  ModelOption,
   ModelDefinition,
   ProviderId,
   PublicModelDefinition,
 } from './types';
 
 type Dims = Record<string, Record<string, number[]>>;
+
+const OPENAI_OPTIONS: ModelOption[] = [
+  {
+    id: 'quality',
+    label: 'Quality',
+    type: 'select',
+    default: 'high',
+    choices: [
+      { value: 'auto', label: 'Auto' },
+      { value: 'low', label: 'Low (fastest)' },
+      { value: 'medium', label: 'Medium' },
+      { value: 'high', label: 'High' },
+      { value: 'xhigh', label: 'Extra high' },
+      { value: 'max', label: 'Max' },
+    ],
+    help: 'Higher quality costs more tokens and takes longer. The same label can differ between models.',
+  },
+  {
+    id: 'output_format',
+    label: 'Output format',
+    type: 'select',
+    default: 'png',
+    choices: [
+      { value: 'png', label: 'PNG' },
+      { value: 'jpeg', label: 'JPEG' },
+      { value: 'webp', label: 'WebP' },
+    ],
+  },
+  {
+    id: 'moderation',
+    label: 'Moderation',
+    type: 'select',
+    default: 'auto',
+    choices: [
+      { value: 'auto', label: 'Auto' },
+      { value: 'low', label: 'Low (less restrictive)' },
+    ],
+  },
+];
+
+const OPENAI_26_OPTIONS: ModelOption[] = [
+  ...OPENAI_OPTIONS,
+  {
+    id: 'complexity',
+    label: 'Complexity',
+    type: 'select',
+    choices: [
+      { value: 'low', label: 'Low' },
+      { value: 'medium', label: 'Medium' },
+      { value: 'high', label: 'High' },
+    ],
+    help: 'GPT Image 2.6 only. How much work the model spends on a detailed scene. Separate from quality.',
+  },
+];
 
 // OpenAI GPT Image 2+ accepts ratios between 1:3 and 3:1.
 const OPENAI_RATIOS = ['1:1', '4:5', '5:4', '3:4', '4:3', '2:3', '3:2', '9:16', '16:9', '21:9'];
@@ -87,6 +142,7 @@ function defineModel(
   return {
     capabilities: [],
     max_reference_images: null,
+    options: [],
     supports_transparency: false,
     supports_image_editing: true,
     supports_multi_turn: false,
@@ -180,6 +236,7 @@ export const MODEL_REGISTRY: Record<string, ModelDefinition> = {
     supported_resolutions: ['1K', '2K'],
     supported_aspect_ratios: OPENAI_RATIOS,
     max_reference_images: 15,
+    options: OPENAI_26_OPTIONS,
     supports_transparency: true,
   }),
   'gpt-image-2.6-flare': defineModel({
@@ -192,6 +249,7 @@ export const MODEL_REGISTRY: Record<string, ModelDefinition> = {
     supported_resolutions: ['1K', '2K'],
     supported_aspect_ratios: OPENAI_RATIOS,
     max_reference_images: 15,
+    options: OPENAI_26_OPTIONS,
     supports_transparency: true,
   }),
   'gpt-image-2.5-sunburst': defineModel({
@@ -204,6 +262,7 @@ export const MODEL_REGISTRY: Record<string, ModelDefinition> = {
     supported_resolutions: ['1K', '2K'],
     supported_aspect_ratios: OPENAI_RATIOS,
     max_reference_images: 15,
+    options: OPENAI_OPTIONS,
   }),
   'gpt-image-2.5-flare': defineModel({
     id: 'gpt-image-2.5-flare',
@@ -215,6 +274,7 @@ export const MODEL_REGISTRY: Record<string, ModelDefinition> = {
     supported_resolutions: ['1K', '2K'],
     supported_aspect_ratios: OPENAI_RATIOS,
     max_reference_images: 15,
+    options: OPENAI_OPTIONS,
   }),
   'gpt-image-2': defineModel({
     id: 'gpt-image-2',

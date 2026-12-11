@@ -10,6 +10,8 @@ import {
   ByteDanceAdapter,
   FalAdapter,
   seedreamSize,
+  sanitizeModelOptions,
+  ModelOptionsError,
   ProviderAdapterError,
   getAdapterForModel,
   resolveModel,
@@ -505,5 +507,38 @@ describe('xAI, ByteDance and fal adapters', () => {
     const err = await promise;
     vi.useRealTimers();
     expect(err).toBeInstanceOf(Error);
+  });
+});
+
+describe('model options', () => {
+  it('keeps declared, valid options and drops unknown keys', () => {
+    const model = resolveModel('gpt-image-2.6-sunburst');
+    expect(sanitizeModelOptions(model, JSON.stringify({ quality: 'xhigh', output_format: 'webp', bogus: 1 }))).toEqual({
+      quality: 'xhigh',
+      output_format: 'webp',
+    });
+    expect(sanitizeModelOptions(model, '')).toEqual({});
+  });
+
+  it('rejects invalid values and undeclared options per model', () => {
+    const model = resolveModel('gpt-image-2.6-sunburst');
+    expect(() => sanitizeModelOptions(model, { quality: 'ultra' })).toThrow(ModelOptionsError);
+    expect(() => sanitizeModelOptions(model, 'not json')).toThrow(ModelOptionsError);
+    // complexity exists only on 2.6
+    expect(sanitizeModelOptions(resolveModel('gpt-image-2.5-flare'), { complexity: 'high' })).toEqual({});
+  });
+
+  it('passes OpenAI options through to the request', async () => {
+    fetchMock.mockImplementation(async () => json({ data: [{ b64_json: b64(new Uint8Array([1])) }] }));
+    const result = await new OpenAIAdapter().generate({
+      model: resolveModel('gpt-image-2.6-flare'),
+      apiKey: 'k',
+      prompt: 'p',
+      imageBytes: new Uint8Array([1]),
+      options: { quality: 'xhigh', output_format: 'jpeg', moderation: 'low', complexity: 'medium' },
+    });
+    const body = JSON.parse((fetchMock.mock.calls.at(-1)![1] as { body: string }).body) as Record<string, unknown>;
+    expect(body).toMatchObject({ quality: 'xhigh', output_format: 'jpeg', moderation: 'low', complexity: 'medium' });
+    expect(result.assets[0]!.mimeType).toBe('image/jpeg');
   });
 });

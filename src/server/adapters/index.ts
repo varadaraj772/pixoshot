@@ -1,5 +1,6 @@
 /** Centralized model registry and provider adapter package. */
 export * from './types';
+export { sanitizeModelOptions, ModelOptionsError } from './options';
 export {
   DEFAULT_MODEL_ID,
   MODEL_ALIASES,

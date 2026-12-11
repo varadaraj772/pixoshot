@@ -32,6 +32,7 @@ const defaultAdvancedOptions: AdvancedStudioOptions = {
   infographicAccent: '#0f172a',
   thinkingLevel: '',
   grounding: false,
+  modelOptions: {},
 };
 
 export interface StudioContextValue {

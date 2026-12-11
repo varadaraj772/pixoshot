@@ -4,6 +4,21 @@ export type ModelStatus = 'available' | 'experimental' | 'deprecated' | 'unavail
 
 export type ImageModelId = string;
 
+export type OptionValue = string | number | boolean;
+
+/** A control a model exposes beyond the common prompt, size and quality. Rendered by the studio from this schema. */
+export interface ModelOption {
+  id: string;
+  label: string;
+  type: 'select' | 'toggle' | 'number' | 'text';
+  choices?: { value: string; label: string }[];
+  default?: OptionValue;
+  min?: number;
+  max?: number;
+  step?: number;
+  help?: string;
+}
+
 export interface ModelDefinition {
   id: string;
   provider: ProviderId;
@@ -14,6 +29,7 @@ export interface ModelDefinition {
   supported_resolutions: string[];
   supported_aspect_ratios: string[];
   max_reference_images?: number | null;
+  options?: ModelOption[];
   supports_transparency: boolean;
   supports_image_editing: boolean;
   supports_multi_turn: boolean;

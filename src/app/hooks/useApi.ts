@@ -156,6 +156,9 @@ export const useApi = (): UseApiReturn => {
         if (options.grounding) {
           formData.append('grounding', 'true');
         }
+        if (options.model_options && Object.keys(options.model_options).length > 0) {
+          formData.append('model_options', JSON.stringify(options.model_options));
+        }
 
         const response = await fetch(`${getApiBaseUrl()}/api/generate`, {
           method: 'POST',

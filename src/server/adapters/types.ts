@@ -28,6 +28,21 @@ export class ProviderAdapterError extends Error {
 }
 
 /** Authoritative metadata for a single registered image model (snake_case matches the public API). */
+export type OptionValue = string | number | boolean;
+
+/** A control a model exposes beyond the common prompt, size and quality. Rendered by the studio from this schema. */
+export interface ModelOption {
+  id: string;
+  label: string;
+  type: 'select' | 'toggle' | 'number' | 'text';
+  choices?: { value: string; label: string }[];
+  default?: OptionValue;
+  min?: number;
+  max?: number;
+  step?: number;
+  help?: string;
+}
+
 export interface ModelDefinition {
   id: string;
   provider: ProviderId;
@@ -38,6 +53,7 @@ export interface ModelDefinition {
   supported_resolutions: string[];
   supported_aspect_ratios: string[];
   max_reference_images: number | null;
+  options: ModelOption[];
   supports_transparency: boolean;
   supports_image_editing: boolean;
   supports_multi_turn: boolean;
@@ -77,6 +93,8 @@ export interface GenerationRequest {
   aspectRatio?: string; // default 1:1
   resolution?: string; // default 1K
   quality?: string; // default high
+  /** Validated model-specific options, keyed by ModelOption.id. */
+  options?: Record<string, OptionValue>;
   outputMimeType?: string | null;
   /** Gemini thinking level for Nano Banana 3 (default: model default). */
   thinkingLevel?: 'minimal' | 'medium' | 'high' | null;

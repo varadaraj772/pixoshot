@@ -33,6 +33,8 @@ export interface AdvancedStudioOptions {
   /** Empty string = model default. */
   thinkingLevel: ThinkingLevel | '';
   grounding: boolean;
+  /** Model-specific options keyed by ModelOption.id. Reset when the model changes. */
+  modelOptions: Record<string, string | number | boolean>;
 }
 
 export interface GenerateImagesOptions {
@@ -52,6 +54,7 @@ export interface GenerateImagesOptions {
   infographic_accent?: string;
   thinking_level?: ThinkingLevel;
   grounding?: boolean;
+  model_options?: Record<string, string | number | boolean>;
 }
 
 export interface BatchProgressState {

@@ -4,8 +4,11 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import {
   DEFAULT_MODEL_ID,
+  ModelOptionsError,
   ProviderAdapterError,
   getTargetDimensions,
+  sanitizeModelOptions,
+  type OptionValue,
 } from '@/server/adapters';
 import {
   HttpError,
@@ -145,6 +148,13 @@ export async function POST(request: Request): Promise<NextResponse> {
       quality,
     });
 
+    let modelOptions: Record<string, OptionValue> = {};
+    try {
+      modelOptions = sanitizeModelOptions(definition, form.get('model_options'));
+    } catch (err) {
+      if (err instanceof ModelOptionsError) throw new HttpError(400, err.message);
+      throw err;
+    }
     const thinkingLevel = parseThinkingLevel(form);
     const grounding = parseBool(form.get('grounding'));
     const images: GeneratedImage[] = [];
@@ -161,6 +171,7 @@ export async function POST(request: Request): Promise<NextResponse> {
             aspectRatio,
             resolution,
             quality,
+            options: modelOptions,
             thinkingLevel,
             grounding,
           });

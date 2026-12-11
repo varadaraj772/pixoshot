@@ -86,6 +86,17 @@ const MARKETPLACE_PRESETS = new Set<string>([
 ]);
 
 /** Model resolution a preset is generated at. */
+/** Only send options the selected model declares, so stale values from another model are dropped. */
+const modelOptionValues = (
+  model: { options?: { id: string }[] } | undefined,
+  values: Record<string, string | number | boolean> | undefined,
+): Record<string, string | number | boolean> | undefined => {
+  if (!model?.options?.length || !values) return undefined;
+  const allowed = new Set(model.options.map((option) => option.id));
+  const picked = Object.fromEntries(Object.entries(values).filter(([key]) => allowed.has(key)));
+  return Object.keys(picked).length > 0 ? picked : undefined;
+};
+
 const presetResolution = (preset: string, supported: readonly string[]): string => {
   const wanted = getOutputPreset(preset)?.resolution ?? '2K';
   return supported.includes(wanted) ? wanted : supported.includes('2K') ? '2K' : '1K';
@@ -327,6 +338,7 @@ const GeneratePageClient = () => {
                 ? { thinking_level: advancedOptions.thinkingLevel }
                 : {}),
               ...(supportsControls && advancedOptions.grounding ? { grounding: true } : {}),
+              ...(modelOptionValues(activeModel, advancedOptions.modelOptions) ? { model_options: modelOptionValues(activeModel, advancedOptions.modelOptions) } : {}),
             };
 
             const inputFiles = chunk.map((item) => item.file);

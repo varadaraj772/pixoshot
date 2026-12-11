@@ -44,7 +44,9 @@ export class OpenAIAdapter extends ModelAdapter {
 
   async generate(request: GenerationRequest): Promise<GenerationResult> {
     const size = openAISize(request.aspectRatio ?? '1:1', request.resolution ?? '1K');
-    const quality = ['low', 'medium', 'high'].includes(request.quality ?? '') ? request.quality! : 'high';
+    const optionQuality = typeof request.options?.quality === 'string' ? request.options.quality : '';
+    const quality = optionQuality || (['low', 'medium', 'high'].includes(request.quality ?? '') ? request.quality! : 'high');
+    const outputFormat = ['png', 'jpeg', 'webp'].includes(String(request.options?.output_format)) ? String(request.options?.output_format) : 'png';
     const mimeType = request.mimeType || 'image/jpeg';
     const toDataUrl = (bytes: Uint8Array, type: string) => ({ image_url: `data:${type};base64,${b64encode(bytes)}` });
 
@@ -61,10 +63,13 @@ export class OpenAIAdapter extends ModelAdapter {
       size,
       quality,
       n: 1,
-      output_format: 'png',
+      output_format: outputFormat,
     };
+    if (typeof request.options?.moderation === 'string') body.moderation = request.options.moderation;
+    if (typeof request.options?.complexity === 'string') body.complexity = request.options.complexity;
     if (request.transparentBackground && request.model.supports_transparency) {
       body.background = 'transparent';
+      if (outputFormat === 'jpeg') body.output_format = 'png';
     }
 
     let response: Response;
@@ -113,7 +118,7 @@ export class OpenAIAdapter extends ModelAdapter {
     }
 
     return {
-      assets: [{ data: b64decode(first.b64_json), mimeType: 'image/png' }],
+      assets: [{ data: b64decode(first.b64_json), mimeType: `image/${body.output_format === 'jpeg' ? 'jpeg' : body.output_format === 'webp' ? 'webp' : 'png'}` }],
       provider: this.provider,
       modelId: request.model.id,
       apiModelId: request.model.api_model_id,
