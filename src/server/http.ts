@@ -32,6 +32,9 @@ const SERVER_KEY_ENV: Record<ProviderId, string> = {
   gemini: 'GOOGLE_AI_API_KEY',
   openai: 'OPENAI_API_KEY',
   bfl: 'BFL_API_KEY',
+  xai: 'XAI_API_KEY',
+  bytedance: 'BYTEPLUS_API_KEY',
+  fal: 'FAL_KEY',
 };
 
 function allowServerFallback(): boolean {

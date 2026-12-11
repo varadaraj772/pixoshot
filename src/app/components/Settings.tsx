@@ -11,6 +11,7 @@ import {
 import { PROVIDER_DOCS } from '../content/providerDocs';
 import { useStudio } from '../contexts/StudioContext';
 import {
+  EMPTY_CONFIGURED,
   PROVIDER_KEY_CONFIG,
   clearProviderKey,
   fetchConfiguredProviders,
@@ -22,11 +23,7 @@ const Settings = () => {
   const { clearGeneratedImages } = useStudio();
   const [selectedProvider, setSelectedProvider] = useState<ProviderId>('gemini');
   const [apiKeyInput, setApiKeyInput] = useState('');
-  const [configuredKeys, setConfiguredKeys] = useState<ConfiguredProvidersMap>({
-    gemini: false,
-    bfl: false,
-    openai: false,
-  });
+  const [configuredKeys, setConfiguredKeys] = useState<ConfiguredProvidersMap>({ ...EMPTY_CONFIGURED });
   const [showApiKey, setShowApiKey] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
 

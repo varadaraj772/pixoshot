@@ -24,12 +24,33 @@ export const PROVIDER_KEY_CONFIG: readonly ProviderKeyConfigItem[] = [
     placeholder: 'Paste your OpenAI API key',
     legacyKey: 'pixoshot_openai_api_key',
   },
+  {
+    id: 'xai',
+    label: 'xAI (Grok Imagine)',
+    placeholder: 'Paste your xAI API key',
+    legacyKey: 'pixoshot_xai_api_key',
+  },
+  {
+    id: 'bytedance',
+    label: 'ByteDance (Seedream)',
+    placeholder: 'Paste your BytePlus ModelArk API key',
+    legacyKey: 'pixoshot_bytedance_api_key',
+  },
+  {
+    id: 'fal',
+    label: 'fal.ai (MAI, Ideogram, FLUX 3.1, Kling, Luma)',
+    placeholder: 'Paste your fal key',
+    legacyKey: 'pixoshot_fal_api_key',
+  },
 ];
 
-const EMPTY_CONFIGURED: ConfiguredProvidersMap = {
+export const EMPTY_CONFIGURED: ConfiguredProvidersMap = {
   gemini: false,
   bfl: false,
   openai: false,
+  xai: false,
+  bytedance: false,
+  fal: false,
 };
 
 export const getProviderForModel = (
@@ -40,6 +61,9 @@ export const getProviderForModel = (
   if (match) return match.provider;
   if (model.startsWith('flux-')) return 'bfl';
   if (model.startsWith('gpt-')) return 'openai';
+  if (model.startsWith('grok-')) return 'xai';
+  if (model.startsWith('seedream')) return 'bytedance';
+  if (model.startsWith('fal-')) return 'fal';
   return 'gemini';
 };
 

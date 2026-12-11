@@ -1,6 +1,6 @@
 /** Base contracts for Pixoshot's centralized model registry and provider adapters. */
 
-export type ProviderId = 'gemini' | 'openai' | 'bfl';
+export type ProviderId = 'gemini' | 'bfl' | 'openai' | 'xai' | 'bytedance' | 'fal';
 export type ModelStatus = 'available' | 'experimental' | 'deprecated' | 'unavailable';
 
 export class ProviderAdapterError extends Error {

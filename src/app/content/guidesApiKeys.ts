@@ -15,7 +15,7 @@ export const API_KEY_GUIDES: Guide[] = [
       'What an AI image API key is, which provider to pick (Gemini, OpenAI or Black Forest Labs), what it costs, and how to keep it safe. Step-by-step guides linked.',
     heading: 'AI image API keys explained',
     answer:
-      'An API key is a secret code that lets an app call an AI model on your account, so you pay the provider directly per image instead of a subscription. Pixoshot supports three: a Google Gemini key for Nano Banana 3 and Nano Banana Pro, an OpenAI key for the GPT Image 2.6 and 2.5 models, and a Black Forest Labs key for FLUX.2 Pro.',
+      'An API key is a secret code that lets an app call an AI model on your account, so you pay the provider directly per image instead of a subscription. Pixoshot supports six: Google Gemini (Nano Banana 3 and Pro), OpenAI (GPT Image 2.6 and 2.5), Black Forest Labs (FLUX.2 Pro), xAI (Grok Imagine), ByteDance (Seedream) and fal.ai, one key that covers MAI-Image, FLUX 3.1, Ideogram, Kling and Luma.',
     sections: [
       {
         heading: 'Which key do you need?',
@@ -25,6 +25,9 @@ export const API_KEY_GUIDES: Guide[] = [
             ['Google Gemini', 'Nano Banana 3, Nano Banana Pro, Nano Banana 2', 'aistudio.google.com/apikey', 'Paid Google Cloud project (no free tier for image models), pay per image'],
             ['OpenAI', 'GPT Image 2.6 and 2.5 (Sunburst, Flare)', 'platform.openai.com/api-keys', 'API credit, priced per token'],
             ['Black Forest Labs', 'FLUX.2 Pro', 'dashboard.bfl.ai', 'Credits, priced per megapixel'],
+            ['xAI', 'Grok Imagine 2.0 (experimental)', 'console.x.ai', 'Pay per image'],
+            ['ByteDance BytePlus', 'Seedream 5.5 (experimental)', 'BytePlus ModelArk console', 'Pay per image'],
+            ['fal.ai', 'MAI-Image 2.7, FLUX 3.1, Ideogram 4.6, Kling 4, Luma Uni-1 (experimental)', 'fal.ai/dashboard/keys', 'Prepaid credits, per request'],
           ],
         },
         paragraphs: ['You only need one key to start. For the newest model and the most product-photo controls, begin with Gemini and Nano Banana 3.', CONFIRM],
@@ -53,7 +56,7 @@ export const API_KEY_GUIDES: Guide[] = [
       { q: 'How does Pixoshot protect my key?', a: 'The key is encrypted into an httpOnly cookie on your own deployment and is never readable by page scripts or stored in a database.' },
     ],
     cta: { label: 'Add your API key', href: '/settings' },
-    related: ['get-nano-banana-3-api-key', 'get-openai-api-key-for-image-generation', 'get-flux-2-pro-api-key-bfl', 'nano-banana-3-pricing'],
+    related: ['get-nano-banana-3-api-key', 'get-openai-api-key-for-image-generation', 'get-flux-2-pro-api-key-bfl', 'get-fal-api-key', 'nano-banana-3-pricing'],
     sources: [
       { label: 'Google AI Studio API keys', url: 'https://aistudio.google.com/apikey' },
       { label: 'OpenAI API keys', url: 'https://platform.openai.com/api-keys' },
@@ -189,6 +192,119 @@ export const API_KEY_GUIDES: Guide[] = [
     sources: [
       { label: 'Black Forest Labs docs', url: 'https://docs.bfl.ai' },
       { label: 'BFL dashboard', url: 'https://dashboard.bfl.ai' },
+    ],
+    updated: UPDATED,
+  },
+  {
+    slug: 'get-xai-grok-imagine-api-key',
+    topic: 'API keys',
+    title: 'How to Get an xAI API Key for Grok Imagine (2026)',
+    description:
+      'Create an xAI API key for Grok Imagine image editing: open the xAI console, add billing, create a key and add it to Pixoshot.',
+    heading: 'How to get an xAI API key for Grok Imagine',
+    answer:
+      'Open the xAI console at console.x.ai, sign in, add billing or credits if asked, open the API keys page and create a key. Copy it and paste it into Pixoshot Settings under xAI. xAI lists Grok Imagine at about two to four cents per generated image.',
+    steps: [
+      { name: 'Open the xAI console', text: 'Go to console.x.ai and sign in or create an account.' },
+      { name: 'Add billing', text: 'Add credits or a payment method if the console asks for it.' },
+      { name: 'Create an API key', text: 'Open the API keys page and create a new key. Copy it.' },
+      { name: 'Paste it into Pixoshot', text: 'Open Settings, choose xAI, paste the key and save. Pick Grok Imagine 2.0 in the studio.' },
+    ],
+    sections: [
+      {
+        heading: 'Good to know',
+        bullets: [
+          'Grok Imagine accepts up to five source images for an edit.',
+          'This integration is experimental in Pixoshot. It follows xAI’s documentation but has not been tested against the live API.',
+          'Edits bill the input image as well as the output.',
+        ],
+      },
+      { heading: 'Keeping the key safe', paragraphs: [SAFETY, CONFIRM] },
+    ],
+    faqs: [
+      { q: 'Where do I get an xAI API key?', a: 'In the xAI console at console.x.ai, on the API keys page.' },
+      { q: 'How much does Grok Imagine cost?', a: 'xAI lists about $0.02 or $0.04 per generated image depending on the model. Check the xAI docs for current rates.' },
+    ],
+    cta: { label: 'Open Settings and add the key', href: '/settings' },
+    related: ['ai-image-api-keys-explained', 'get-fal-api-key'],
+    sources: [
+      { label: 'xAI image generation docs', url: 'https://docs.x.ai/docs/guides/image-generations' },
+      { label: 'xAI console', url: 'https://console.x.ai' },
+    ],
+    updated: UPDATED,
+  },
+  {
+    slug: 'get-seedream-api-key-byteplus',
+    topic: 'API keys',
+    title: 'How to Get a Seedream API Key from BytePlus ModelArk (2026)',
+    description:
+      'Get a ByteDance Seedream API key: create a BytePlus account, activate Seedream in ModelArk, create an API key and add it to Pixoshot.',
+    heading: 'How to get a Seedream API key',
+    answer:
+      'Create a BytePlus account, open the ModelArk console, activate the Seedream model, then open API Key Management and create a key. Copy it and paste it into Pixoshot Settings under ByteDance. Seedream accepts up to ten reference images and supports transparent backgrounds.',
+    steps: [
+      { name: 'Open BytePlus ModelArk', text: 'Sign in to BytePlus and open the ModelArk console.' },
+      { name: 'Activate the model', text: 'Activate Seedream on the model activation page. Some accounts use an endpoint ID instead of the model name.' },
+      { name: 'Create an API key', text: 'Open API Key Management and create a key. Copy it.' },
+      { name: 'Paste it into Pixoshot', text: 'Open Settings, choose ByteDance, paste the key and save. Pick Seedream 5.5 in the studio.' },
+    ],
+    sections: [
+      {
+        heading: 'Good to know',
+        bullets: [
+          'Seedream 5.5 accepts up to ten reference images and outputs up to about eight megapixels.',
+          'Availability and the exact model name can differ by account and region.',
+          'This integration is experimental in Pixoshot and has not been tested against the live API.',
+        ],
+      },
+      { heading: 'Keeping the key safe', paragraphs: [SAFETY, CONFIRM] },
+    ],
+    faqs: [
+      { q: 'Where do I get a Seedream API key?', a: 'In the BytePlus ModelArk console, under API Key Management, after activating the model.' },
+      { q: 'Does Seedream support transparent backgrounds?', a: 'BytePlus documents a transparent background option for Seedream 5.5 with PNG output.' },
+    ],
+    cta: { label: 'Open Settings and add the key', href: '/settings' },
+    related: ['ai-image-api-keys-explained', 'get-fal-api-key'],
+    sources: [
+      { label: 'BytePlus ModelArk image generation API', url: 'https://docs.byteplus.com/docs/en/modelark/image-generation-api' },
+    ],
+    updated: UPDATED,
+  },
+  {
+    slug: 'get-fal-api-key',
+    topic: 'API keys',
+    title: 'How to Get a fal.ai API Key for MAI-Image, FLUX 3.1, Ideogram and Kling (2026)',
+    description:
+      'Get one fal.ai API key to use MAI-Image 2.7, FLUX 3.1, Ideogram 4.6, Kling Image 4.0 and Luma Uni-1 in Pixoshot. Steps, billing and notes.',
+    heading: 'How to get a fal.ai API key',
+    answer:
+      'Sign in to fal.ai, add credits, open the API keys page in the dashboard and create a key. Paste it into Pixoshot Settings under fal.ai. One fal key unlocks many hosted image models, including MAI-Image 2.7, FLUX 3.1, Ideogram 4.6, Kling Image 4.0 and Luma Uni-1.',
+    steps: [
+      { name: 'Create a fal account', text: 'Sign in at fal.ai.' },
+      { name: 'Add credits', text: 'fal uses prepaid credits. Add some in the billing section.' },
+      { name: 'Create an API key', text: 'Open fal.ai/dashboard/keys and create a key. Copy it right away.' },
+      { name: 'Paste it into Pixoshot', text: 'Open Settings, choose fal.ai, paste the key and save. Pick a fal model in the studio.' },
+    ],
+    sections: [
+      {
+        heading: 'Good to know',
+        bullets: [
+          'One key covers every fal model, which is the easiest way to try several providers.',
+          'Each model has its own price. Check the model page on fal.ai.',
+          'These models are experimental in Pixoshot because fal inputs differ slightly between models and have not been tested live.',
+        ],
+      },
+      { heading: 'Keeping the key safe', paragraphs: [SAFETY, CONFIRM] },
+    ],
+    faqs: [
+      { q: 'Why use fal instead of each provider directly?', a: 'One account and one key for many models, with no separate Azure, BytePlus or Ideogram setup.' },
+      { q: 'Is fal free?', a: 'No. fal uses prepaid credits charged per request.' },
+    ],
+    cta: { label: 'Open Settings and add the key', href: '/settings' },
+    related: ['ai-image-api-keys-explained', 'get-xai-grok-imagine-api-key'],
+    sources: [
+      { label: 'fal quickstart', url: 'https://fal.ai/docs/model-apis/quickstart' },
+      { label: 'fal API keys', url: 'https://fal.ai/dashboard/keys' },
     ],
     updated: UPDATED,
   },

@@ -2,6 +2,9 @@
 import { BFLAdapter } from './bfl';
 import { GeminiAdapter } from './gemini';
 import { OpenAIAdapter } from './openai';
+import { XAIAdapter } from './xai';
+import { ByteDanceAdapter } from './bytedance';
+import { FalAdapter } from './fal';
 import type {
   ModelAdapter,
   ModelDefinition,
@@ -13,6 +16,10 @@ type Dims = Record<string, Record<string, number[]>>;
 
 // OpenAI GPT Image 2+ accepts ratios between 1:3 and 3:1.
 const OPENAI_RATIOS = ['1:1', '4:5', '5:4', '3:4', '4:3', '2:3', '3:2', '9:16', '16:9', '21:9'];
+
+const XAI_RATIOS = ['1:1', '4:5', '3:4', '2:3', '9:16', '16:9', '3:2', '4:3'];
+const SEEDREAM_RATIOS = ['1:1', '4:5', '5:4', '3:4', '4:3', '2:3', '3:2', '9:16', '16:9', '21:9'];
+const FAL_RATIOS = ['1:1', '4:5', '5:4', '3:4', '4:3', '2:3', '3:2', '9:16', '16:9'];
 
 const GEMINI_STANDARD_RATIOS = ['1:1', '4:5', '9:16', '3:4', '2:3', '16:9', '3:2', '4:3'];
 
@@ -221,6 +228,103 @@ export const MODEL_REGISTRY: Record<string, ModelDefinition> = {
     max_reference_images: 15,
     status: 'deprecated',
   }),
+  'grok-imagine-image-2': defineModel({
+    id: 'grok-imagine-image-2',
+    provider: 'xai',
+    api_model_id: 'grok-imagine-image-2.0',
+    name: 'Grok Imagine 2.0',
+    description: 'xAI, up to 5 images (experimental)',
+    capabilities: ['image_generation', 'image_editing'],
+    supported_resolutions: ['1K'],
+    supported_aspect_ratios: XAI_RATIOS,
+    max_reference_images: 4,
+    status: 'experimental',
+  }),
+  'seedream-5.5': defineModel({
+    id: 'seedream-5.5',
+    provider: 'bytedance',
+    api_model_id: 'Seedream-5.5',
+    name: 'Seedream 5.5',
+    description: 'ByteDance, 10 references, 1K/2K (experimental)',
+    capabilities: ['image_generation', 'image_editing', 'transparency'],
+    supported_resolutions: ['1K', '2K'],
+    supported_aspect_ratios: SEEDREAM_RATIOS,
+    max_reference_images: 9,
+    supports_transparency: true,
+    status: 'experimental',
+  }),
+  'fal-mai-image-2.7': defineModel({
+    id: 'fal-mai-image-2.7',
+    provider: 'fal',
+    api_model_id: 'microsoft/mai-image-2.7/edit',
+    name: 'MAI-Image 2.7 (via fal)',
+    description: 'Microsoft, top-ranked editor, up to 5 images (experimental)',
+    capabilities: ['image_generation', 'image_editing'],
+    supported_resolutions: ['1K', '2K'],
+    supported_aspect_ratios: FAL_RATIOS,
+    max_reference_images: 4,
+    status: 'experimental',
+  }),
+  'fal-mai-image-2.7-flash': defineModel({
+    id: 'fal-mai-image-2.7-flash',
+    provider: 'fal',
+    api_model_id: 'microsoft/mai-image-2.7/flash/edit',
+    name: 'MAI-Image 2.7 Flash (via fal)',
+    description: 'Microsoft, fast and cheap (experimental)',
+    capabilities: ['image_generation', 'image_editing'],
+    supported_resolutions: ['1K', '2K'],
+    supported_aspect_ratios: FAL_RATIOS,
+    max_reference_images: 4,
+    status: 'experimental',
+  }),
+  'fal-flux-3.1': defineModel({
+    id: 'fal-flux-3.1',
+    provider: 'fal',
+    api_model_id: 'blackforestlabs/flux-3.1/edit-image',
+    name: 'FLUX 3.1 (via fal)',
+    description: 'Black Forest Labs, up to 10 references (experimental)',
+    capabilities: ['image_generation', 'image_editing'],
+    supported_resolutions: ['1K', '2K'],
+    supported_aspect_ratios: FAL_RATIOS,
+    max_reference_images: 9,
+    status: 'experimental',
+  }),
+  'fal-ideogram-4.6': defineModel({
+    id: 'fal-ideogram-4.6',
+    provider: 'fal',
+    api_model_id: 'ideogram/v4.6/edit',
+    name: 'Ideogram 4.6 (via fal)',
+    description: 'Best for packaging text (experimental)',
+    capabilities: ['image_generation', 'image_editing'],
+    supported_resolutions: ['1K', '2K'],
+    supported_aspect_ratios: FAL_RATIOS,
+    max_reference_images: 3,
+    status: 'experimental',
+  }),
+  'fal-kling-4': defineModel({
+    id: 'fal-kling-4',
+    provider: 'fal',
+    api_model_id: 'kling/v4/image-to-image',
+    name: 'Kling Image 4.0 (via fal)',
+    description: 'Kuaishou, up to 10 references (experimental)',
+    capabilities: ['image_generation', 'image_editing'],
+    supported_resolutions: ['1K', '2K'],
+    supported_aspect_ratios: FAL_RATIOS,
+    max_reference_images: 9,
+    status: 'experimental',
+  }),
+  'fal-luma-uni-1': defineModel({
+    id: 'fal-luma-uni-1',
+    provider: 'fal',
+    api_model_id: 'luma/agent/uni-1/v1/edit',
+    name: 'Luma Uni-1 (via fal)',
+    description: 'Luma, reference-based edits (experimental)',
+    capabilities: ['image_generation', 'image_editing'],
+    supported_resolutions: ['1K', '2K'],
+    supported_aspect_ratios: FAL_RATIOS,
+    max_reference_images: 7,
+    status: 'experimental',
+  }),
 };
 
 export const MODEL_ALIASES: Record<string, string> = {
@@ -235,6 +339,9 @@ const ADAPTERS: Record<ProviderId, ModelAdapter> = {
   gemini: new GeminiAdapter(),
   openai: new OpenAIAdapter(),
   bfl: new BFLAdapter(),
+  xai: new XAIAdapter(),
+  bytedance: new ByteDanceAdapter(),
+  fal: new FalAdapter(),
 };
 
 /** Resolve an internal model ID or alias to its authoritative ModelDefinition. Throws Error on failure. */

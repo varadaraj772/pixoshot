@@ -13,4 +13,7 @@ export {
 export { GeminiAdapter, setSvgSanitizer } from './gemini';
 export { OpenAIAdapter, openAISize } from './openai';
 export { BFLAdapter } from './bfl';
+export { XAIAdapter } from './xai';
+export { ByteDanceAdapter, seedreamSize } from './bytedance';
+export { FalAdapter } from './fal';
 export { generateImageWithProvider, getProviderForModel, getServerApiKey } from './providers';

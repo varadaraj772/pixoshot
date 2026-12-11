@@ -25,7 +25,7 @@ import EditingSessionPanel from '../../components/editor/EditingSessionPanel';
 
 import { useApi } from '../../hooks/useApi';
 import { useStudio } from '../../contexts/StudioContext';
-import { fetchConfiguredProviders } from '../../lib/providerKeys';
+import { EMPTY_CONFIGURED, fetchConfiguredProviders } from '../../lib/providerKeys';
 import { estimateImageCostUsd } from '../../lib/pricing';
 import { LISTING_PACK, OUTPUT_PRESETS, SOCIAL_PACK, getOutputPreset } from '../../lib/presets';
 import type { PackId } from '../../components/GenerationSettings';
@@ -125,11 +125,7 @@ const GeneratePageClient = () => {
   const [showPreview, setShowPreview] = useState(false);
   const [previewImage, setPreviewImage] = useState<GeneratedImageRecord | null>(null);
   const [controlsOpen, setControlsOpen] = useState(true);
-  const [configuredProviders, setConfiguredProviders] = useState<ConfiguredProvidersMap>({
-    gemini: false,
-    bfl: false,
-    openai: false,
-  });
+  const [configuredProviders, setConfiguredProviders] = useState<ConfiguredProvidersMap>({ ...EMPTY_CONFIGURED });
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [searchQuery, setSearchQuery] = useState('');
   const [favoritesOnly, setFavoritesOnly] = useState(false);

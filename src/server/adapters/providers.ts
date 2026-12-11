@@ -12,6 +12,9 @@ export function getServerApiKey(provider: string): string | null {
     gemini: 'GOOGLE_AI_API_KEY',
     openai: 'OPENAI_API_KEY',
     bfl: 'BFL_API_KEY',
+    xai: 'XAI_API_KEY',
+    bytedance: 'BYTEPLUS_API_KEY',
+    fal: 'FAL_KEY',
   };
   const name = envVar[provider];
   if (!name) return null;

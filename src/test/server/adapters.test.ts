@@ -6,6 +6,10 @@ import {
   GeminiAdapter,
   OpenAIAdapter,
   openAISize,
+  XAIAdapter,
+  ByteDanceAdapter,
+  FalAdapter,
+  seedreamSize,
   ProviderAdapterError,
   getAdapterForModel,
   resolveModel,
@@ -422,5 +426,84 @@ describe('BFLAdapter', () => {
         imageBytes: new Uint8Array([1]),
       }),
     ).rejects.toThrow(/Request Moderated/);
+  });
+});
+
+describe('xAI, ByteDance and fal adapters', () => {
+  const base = { apiKey: 'k', prompt: 'p', imageBytes: new TextEncoder().encode('in'), mimeType: 'image/png' };
+
+  it('sends an xAI edit and decodes base64', async () => {
+    fetchMock.mockResolvedValueOnce(json({ data: [{ b64_json: b64('img') }] }));
+    const result = await new XAIAdapter().generate({ ...base, model: resolveModel('grok-imagine-image-2'), aspectRatio: '4:5' });
+    expect(Buffer.from(result.assets[0]!.data).toString()).toBe('img');
+    const [url, init] = fetchMock.mock.calls[0] as [string, { headers: Record<string, string> }];
+    expect(url).toBe('https://api.x.ai/v1/images/edits');
+    expect(init.headers.Authorization).toBe('Bearer k');
+    const body = bodyOf(fetchMock.mock.calls[0]!);
+    expect(body.model).toBe('grok-imagine-image-2.0');
+    expect(body.aspect_ratio).toBe('4:5');
+    expect((body.image as { url: string }).url.startsWith('data:image/png;base64,')).toBe(true);
+  });
+
+  it('maps xAI errors', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('no', { status: 401 }));
+    const err = (await new XAIAdapter().generate({ ...base, model: resolveModel('grok-imagine-image-2') }).catch((e: unknown) => e)) as ProviderAdapterError;
+    expect(err.statusCode).toBe(401);
+  });
+
+  it('sends a Seedream request and decodes base64', async () => {
+    fetchMock.mockResolvedValueOnce(json({ data: [{ b64_json: b64('seed') }] }));
+    const result = await new ByteDanceAdapter().generate({
+      ...base,
+      model: resolveModel('seedream-5.5'),
+      aspectRatio: '1:1',
+      resolution: '2K',
+      transparentBackground: true,
+      referenceImages: [{ data: new Uint8Array([1]), mimeType: 'image/png' }],
+    });
+    expect(Buffer.from(result.assets[0]!.data).toString()).toBe('seed');
+    const body = bodyOf(fetchMock.mock.calls[0]!);
+    expect(body.model).toBe('Seedream-5.5');
+    expect(body.size).toBe('2048x2048');
+    expect(body.background).toBe('transparent');
+    expect(Array.isArray(body.image)).toBe(true);
+  });
+
+  it('computes valid Seedream sizes', () => {
+    for (const ratio of ['1:1', '4:5', '9:16', '16:9', '21:9']) {
+      const [w, h] = seedreamSize(ratio, '2K').split('x').map(Number) as [number, number];
+      expect(w * h).toBeGreaterThanOrEqual(921_600);
+      expect(w * h).toBeLessThanOrEqual(8_294_400);
+    }
+  });
+
+  it('runs the fal queue flow and downloads the result', async () => {
+    fetchMock
+      .mockResolvedValueOnce(json({ request_id: 'r', status_url: 'https://queue.fal.run/s', response_url: 'https://queue.fal.run/r' }))
+      .mockResolvedValueOnce(json({ status: 'COMPLETED' }))
+      .mockResolvedValueOnce(json({ images: [{ url: 'https://v3.fal.media/out.png' }] }))
+      .mockResolvedValueOnce(new Response(new Uint8Array([9, 9]), { headers: { 'content-type': 'image/png' } }));
+    vi.useFakeTimers();
+    const promise = new FalAdapter().generate({ ...base, model: resolveModel('fal-mai-image-2.7') });
+    await vi.runAllTimersAsync();
+    const result = await promise;
+    vi.useRealTimers();
+    expect(Array.from(result.assets[0]!.data)).toEqual([9, 9]);
+    const [url, init] = fetchMock.mock.calls[0] as [string, { headers: Record<string, string> }];
+    expect(url).toBe('https://queue.fal.run/microsoft/mai-image-2.7/edit');
+    expect(init.headers.Authorization).toBe('Key k');
+  });
+
+  it('refuses unsafe provider image URLs', async () => {
+    fetchMock
+      .mockResolvedValueOnce(json({ status_url: 'https://queue.fal.run/s', response_url: 'https://queue.fal.run/r' }))
+      .mockResolvedValueOnce(json({ status: 'COMPLETED' }))
+      .mockResolvedValueOnce(json({ images: [{ url: 'http://169.254.169.254/latest' }] }));
+    vi.useFakeTimers();
+    const promise = new FalAdapter().generate({ ...base, model: resolveModel('fal-flux-3.1') }).catch((e: unknown) => e);
+    await vi.runAllTimersAsync();
+    const err = await promise;
+    vi.useRealTimers();
+    expect(err).toBeInstanceOf(Error);
   });
 });

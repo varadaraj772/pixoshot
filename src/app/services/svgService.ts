@@ -1,3 +1,4 @@
+import type { ProviderId } from '../../types/providers';
 import { db } from '../lib/dexie';
 import { getApiBaseUrl } from '../lib/config';
 import { SessionApiError } from './sessionService';
@@ -339,7 +340,7 @@ export async function renderSvgToPngBlob(
 export async function generateSvgLayers(params: {
   sessionId: string;
   modelId: string;
-  providerId: 'gemini' | 'openai' | 'bfl';
+  providerId: ProviderId;
   resolution: '1K' | '2K';
   aspectRatio: string;
   prompt?: string;

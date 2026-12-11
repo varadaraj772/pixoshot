@@ -18,7 +18,7 @@ describe('MODEL_REGISTRY', () => {
       expect(model.id).toBe(key);
       expect(seen.has(model.id)).toBe(false);
       seen.add(model.id);
-      expect(['gemini', 'openai', 'bfl']).toContain(model.provider);
+      expect(['gemini', 'openai', 'bfl', 'xai', 'bytedance', 'fal']).toContain(model.provider);
       expect(model.api_model_id).toBeTruthy();
       expect(model.name).toBeTruthy();
       expect(model.supported_resolutions.length).toBeGreaterThanOrEqual(1);
