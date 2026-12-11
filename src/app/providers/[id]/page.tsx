@@ -2,8 +2,22 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { MarketingFooter, MarketingHeader } from '../../components/layout/MarketingChrome';
-import { JsonLd, breadcrumbSchema } from '../../components/seo/JsonLd';
-import { CATALOG, CATALOG_CHECKED, getCatalogProvider } from '../../content/providerCatalog';
+import { JsonLd, breadcrumbSchema, faqSchema } from '../../components/seo/JsonLd';
+import { CATALOG, CATALOG_CHECKED, getCatalogProvider, type CatalogProvider } from '../../content/providerCatalog';
+import { PROVIDER_DOCS } from '../../content/providerDocs';
+import { absoluteUrl } from '../../lib/site';
+
+function buildFaq(p: CatalogProvider): { q: string; a: string }[] {
+  const doc = PROVIDER_DOCS[p.id];
+  const cheapest = p.models[0]!;
+  return [
+    { q: `How much does ${p.name} cost for product photos?`, a: `${p.models.map((m) => `${m.name}: ${m.price}`).join(' ')} Prices were read from the provider on ${CATALOG_CHECKED} and change often, so confirm in the provider console.` },
+    { q: `How do I get a ${p.name} API key?`, a: `${doc.steps.join(' ')} The full steps are in the Pixoshot key guide.` },
+    { q: `How many reference images does ${p.name} accept?`, a: p.models.map((m) => `${m.name}: ${m.refs}.`).join(' ') },
+    { q: `What is ${p.name} best for?`, a: `${p.bestFor} ${p.tldr}` },
+    { q: `Can I use ${p.name} in Pixoshot for free?`, a: `Pixoshot is free and open source. You pay ${p.name} directly with your own key, and the key is stored encrypted in an httpOnly cookie, never in a database. ${cheapest.name} is available in the studio${cheapest.studioId ? ` as ${cheapest.studioId}` : ''}.` },
+  ];
+}
 
 export function generateStaticParams() {
   return CATALOG.map((p) => ({ id: p.id }));
@@ -22,6 +36,18 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function ProviderPage({ params }: { params: Promise<{ id: string }> }) {
   const provider = getCatalogProvider((await params).id);
   if (!provider) notFound();
+  const faq = buildFaq(provider);
+  const doc = PROVIDER_DOCS[provider.id];
+  const url = absoluteUrl(`/providers/${provider.id}`);
+  const others = CATALOG.filter((p) => p.id !== provider.id);
+  const toc = [
+    ['answer', 'Short answer'],
+    ['models', 'Models and prices'],
+    ['key', 'Get an API key'],
+    ['notes', 'Platform notes'],
+    ['faq', 'FAQ'],
+    ['sources', 'Sources'],
+  ];
   return (
     <main className="theme-dark min-h-screen bg-zinc-50 text-zinc-900">
       <JsonLd
@@ -31,20 +57,52 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
             { name: 'Providers', path: '/providers' },
             { name: provider.name, path: `/providers/${provider.id}` },
           ]),
+          faqSchema(faq),
+          {
+            '@type': 'WebPage',
+            '@id': url,
+            url,
+            name: `${provider.name} for product photos`,
+            description: provider.tldr,
+            dateModified: CATALOG_CHECKED,
+            isPartOf: { '@type': 'WebSite', url: absoluteUrl('/') },
+            mainEntity: {
+              '@type': 'ItemList',
+              itemListElement: provider.models.map((m, i) => ({ '@type': 'ListItem', position: i + 1, name: m.name, description: `${m.price} ${m.refs}.` })),
+            },
+          },
+          {
+            '@type': 'HowTo',
+            name: `How to get a ${provider.name} API key`,
+            step: doc.steps.map((text, i) => ({ '@type': 'HowToStep', position: i + 1, text })),
+          },
         ]}
       />
       <MarketingHeader />
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
         <Link href="/providers" className="text-sm text-emerald-700 hover:underline">All providers</Link>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">{provider.name}</h1>
-        <p className="mt-3 text-base text-zinc-600">{provider.blurb}</p>
+        <h1 className="mt-3 text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">{provider.name} for product photos</h1>
+        <p className="mt-2 text-xs text-zinc-500">By Pixoshot. Facts checked against official docs on {CATALOG_CHECKED}.</p>
+
+        <nav aria-label="On this page" className="mt-6 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+          {toc.map(([id, label]) => <a key={id} href={`#${id}`} className="text-emerald-700 hover:underline">{label}</a>)}
+        </nav>
+
+        <section id="answer" className="mt-8 rounded-xl border border-emerald-600/30 bg-white p-5">
+          <h2 className="text-lg font-bold text-zinc-950">Short answer</h2>
+          <p className="mt-2 text-base text-zinc-800">{provider.tldr}</p>
+          <p className="mt-2 text-sm text-zinc-600">Best for: {provider.bestFor}</p>
+          <Link href="/generate" className="mt-4 inline-flex min-h-10 items-center rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-500">
+            Open the studio with this provider
+          </Link>
+        </section>
         {provider.experimental && (
           <p className="mt-4 rounded-lg border border-amber-300/40 bg-amber-50 p-3 text-sm text-amber-900">
             Experimental in Pixoshot: the integration follows the official docs but has not been tested with a live key yet.
           </p>
         )}
 
-        <h2 className="mt-10 text-xl font-bold tracking-tight text-zinc-950">Models and prices</h2>
+        <h2 id="models" className="mt-10 scroll-mt-20 text-xl font-bold tracking-tight text-zinc-950">Models and prices</h2>
         <div className="mt-4 space-y-4">
           {provider.models.map((m) => (
             <section key={m.name} className="rounded-xl border border-zinc-200 bg-white p-5">
@@ -61,23 +119,44 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
           ))}
         </div>
 
-        <h2 className="mt-10 text-xl font-bold tracking-tight text-zinc-950">Platform notes</h2>
+        <h2 id="key" className="mt-10 scroll-mt-20 text-xl font-bold tracking-tight text-zinc-950">How to get a {provider.name} API key</h2>
+        <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-zinc-700">
+          {doc.steps.map((step) => <li key={step}>{step}</li>)}
+        </ol>
+        <p className="mt-3 text-sm text-zinc-700">
+          <a href={doc.keyUrl} target="_blank" rel="noopener noreferrer" className="text-emerald-700 hover:underline">{doc.keyUrlLabel}</a>. Read the{' '}
+          <Link href={provider.keyGuide} className="text-emerald-700 hover:underline">full key guide</Link>, then paste the key in Settings. It is stored encrypted in an httpOnly cookie, never in our database.
+        </p>
+
+        <h2 id="notes" className="mt-10 scroll-mt-20 text-xl font-bold tracking-tight text-zinc-950">Platform notes and limits</h2>
         <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-zinc-700">
           {[...provider.platform, ...provider.limits].map((line) => <li key={line}>{line}</li>)}
         </ul>
 
-        <h2 className="mt-10 text-xl font-bold tracking-tight text-zinc-950">Get a key</h2>
-        <p className="mt-3 text-sm text-zinc-700">
-          Follow the <Link href={provider.keyGuide} className="text-emerald-700 hover:underline">step-by-step key guide</Link>, then paste the key in Settings. It is stored encrypted in your browser session cookie, never in our database.
-        </p>
+        <h2 id="faq" className="mt-10 scroll-mt-20 text-xl font-bold tracking-tight text-zinc-950">Frequently asked questions</h2>
+        <div className="mt-3 space-y-3">
+          {faq.map((item) => (
+            <details key={item.q} className="rounded-xl border border-zinc-200 bg-white p-4">
+              <summary className="cursor-pointer text-sm font-semibold text-zinc-950">{item.q}</summary>
+              <p className="mt-2 text-sm text-zinc-700">{item.a}</p>
+            </details>
+          ))}
+        </div>
 
-        <h2 className="mt-10 text-xl font-bold tracking-tight text-zinc-950">Sources</h2>
+        <h2 id="sources" className="mt-10 scroll-mt-20 text-xl font-bold tracking-tight text-zinc-950">Sources</h2>
         <ul className="mt-3 space-y-1 text-sm">
           {provider.sources.map((s) => (
             <li key={s.url}><a href={s.url} rel="noopener noreferrer" target="_blank" className="text-emerald-700 hover:underline">{s.label}</a></li>
           ))}
         </ul>
         <p className="mt-4 text-xs text-zinc-500">Checked {CATALOG_CHECKED}. Prices change often. Confirm in the provider console before large batches.</p>
+
+        <h2 className="mt-10 text-xl font-bold tracking-tight text-zinc-950">Compare other providers</h2>
+        <ul className="mt-3 flex flex-wrap gap-2 text-sm">
+          {others.map((p) => (
+            <li key={p.id}><Link href={`/providers/${p.id}`} className="inline-flex min-h-10 items-center rounded-lg border border-zinc-200 bg-white px-3 text-zinc-800 hover:border-zinc-400">{p.name}</Link></li>
+          ))}
+        </ul>
       </div>
       <MarketingFooter />
     </main>
