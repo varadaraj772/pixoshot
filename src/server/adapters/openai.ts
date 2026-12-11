@@ -1,5 +1,5 @@
 /** OpenAI Images API provider adapter. */
-import { b64decode, errorMessage, isTimeoutError, toBlob } from './http';
+import { b64decode, b64encode, errorMessage, isTimeoutError } from './http';
 import {
   ModelAdapter,
   ProviderAdapterError,
@@ -7,34 +7,72 @@ import {
   type GenerationResult,
 } from './types';
 
-const OPENAI_SIZE_BY_ASPECT_RATIO: Record<string, string> = {
-  '1:1': '1024x1024',
-  '3:2': '1536x1024',
-  '2:3': '1024x1536',
-};
+/** The edits endpoint accepts up to 16 input images for GPT Image models. */
+const MAX_INPUT_IMAGES = 16;
+const MIN_PIXELS = 655_360;
+const MAX_PIXELS = 8_294_400;
+const MAX_EDGE = 3840;
+const TARGET_AREA: Record<string, number> = { '1K': 1024 * 1024, '2K': 2048 * 2048 };
+
+/**
+ * GPT Image 2 and newer accept any WIDTHxHEIGHT where both edges are multiples of 16, neither
+ * edge exceeds 3840, the ratio is between 1:3 and 3:1 and the pixel count is 655,360 to 8,294,400.
+ * Outputs above 2560x1440 are labelled experimental, so 1K and 2K stay below that area.
+ */
+export function openAISize(aspectRatio = '1:1', resolution = '1K'): string {
+  const [rw, rh] = aspectRatio.split(':').map(Number);
+  const ratio = rw && rh ? rw / rh : 1;
+  const area = TARGET_AREA[resolution.toUpperCase()] ?? TARGET_AREA['1K']!;
+  const snap = (value: number) => Math.max(16, Math.round(value / 16) * 16);
+  let width = snap(Math.sqrt(area * ratio));
+  let height = snap(Math.sqrt(area / ratio));
+  width = Math.min(width, MAX_EDGE);
+  height = Math.min(height, MAX_EDGE);
+  while (width * height < MIN_PIXELS) {
+    width += 16;
+    height += 16;
+  }
+  while (width * height > MAX_PIXELS) {
+    width -= 16;
+    height -= 16;
+  }
+  return `${width}x${height}`;
+}
 
 export class OpenAIAdapter extends ModelAdapter {
   readonly provider = 'openai' as const;
 
   async generate(request: GenerationRequest): Promise<GenerationResult> {
-    const size = OPENAI_SIZE_BY_ASPECT_RATIO[request.aspectRatio ?? '1:1'] ?? '1024x1024';
+    const size = openAISize(request.aspectRatio ?? '1:1', request.resolution ?? '1K');
     const quality = ['low', 'medium', 'high'].includes(request.quality ?? '') ? request.quality! : 'high';
     const mimeType = request.mimeType || 'image/jpeg';
-    const ext = mimeType.includes('png') ? 'png' : 'jpg';
+    const toDataUrl = (bytes: Uint8Array, type: string) => ({ image_url: `data:${type};base64,${b64encode(bytes)}` });
 
-    const form = new FormData();
-    form.append('model', request.model.api_model_id);
-    form.append('prompt', request.prompt);
-    form.append('size', size);
-    form.append('quality', quality);
-    form.append('image[]', toBlob(request.imageBytes ?? new Uint8Array(), mimeType), `product.${ext}`);
+    const images = [toDataUrl(request.imageBytes ?? new Uint8Array(), mimeType)];
+    for (const ref of request.referenceImages ?? []) {
+      if (images.length >= MAX_INPUT_IMAGES) break;
+      images.push(toDataUrl(ref.data, ref.mimeType || 'image/png'));
+    }
+
+    const body: Record<string, unknown> = {
+      model: request.model.api_model_id,
+      prompt: request.prompt,
+      images,
+      size,
+      quality,
+      n: 1,
+      output_format: 'png',
+    };
+    if (request.transparentBackground && request.model.supports_transparency) {
+      body.background = 'transparent';
+    }
 
     let response: Response;
     try {
       response = await fetch('https://api.openai.com/v1/images/edits', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${request.apiKey}` },
-        body: form,
+        headers: { Authorization: `Bearer ${request.apiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
         signal: AbortSignal.timeout(120_000),
       });
     } catch (err) {

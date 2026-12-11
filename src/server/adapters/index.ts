@@ -11,6 +11,6 @@ export {
   resolveModel,
 } from './registry';
 export { GeminiAdapter, setSvgSanitizer } from './gemini';
-export { OpenAIAdapter } from './openai';
+export { OpenAIAdapter, openAISize } from './openai';
 export { BFLAdapter } from './bfl';
 export { generateImageWithProvider, getProviderForModel, getServerApiKey } from './providers';

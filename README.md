@@ -12,7 +12,7 @@ Open-source, bring-your-own-key AI studio that turns raw product photos into mar
 - **Nano Banana 3 harness:** 1K to 8K output, 14 aspect ratios, thinking levels, Google Search grounding, native upscaling, per-request cost estimates, and automatic output verification (exact size, file weight, product fill, pure-white border) for every white-background and fixed-size preset.
 - **Free checkers:** in-browser Amazon and Shopify image compliance checkers.
 - **Export:** platform-ready ZIP with per-image filenames.
-- **Multi-provider:** Gemini, OpenAI (`gpt-image-2`) and Black Forest Labs (`flux-2-pro`) through a common adapter layer.
+- **Multi-provider:** Gemini, OpenAI (`gpt-image-2.6-sunburst`, `-flare` and the 2.5 pair) and Black Forest Labs (`flux-2-pro`) through a common adapter layer.
 - **Local-first:** your gallery stays in the browser (IndexedDB). You supply your own API keys.
 
 ## Stack

@@ -32,7 +32,7 @@ export const INTENT_GUIDES: Guide[] = [
           'Free and open source (MIT). You pay the model provider directly, a few cents per image.',
           'Marketplace presets for Amazon, Shopify, eBay, Walmart and Etsy, plus social sizes.',
           'One-click listing pack: main, lifestyle, infographic and hero from one photo.',
-          'Runs on Nano Banana 3, Nano Banana Pro, FLUX.2 Pro or GPT Image 2 with your own key.',
+          'Runs on Nano Banana 3, Nano Banana Pro, FLUX.2 Pro or GPT Image 2.6 with your own key.',
           'Images stay in your browser. Nothing is stored on a server.',
         ],
         paragraphs: [

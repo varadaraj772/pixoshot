@@ -251,7 +251,7 @@ export const NANO_BANANA_GUIDES: Guide[] = [
         bullets: [
           'Use Nano Banana 3 for edits, cut-outs, layered output, exact colours and 8K.',
           'An older model can still be enough for simple, single-pass scenes.',
-          'Pixoshot supports Nano Banana 3 and keeps the earlier Gemini image models, OpenAI GPT Image 2 and FLUX.2 Pro available in the same studio.',
+          'Pixoshot supports Nano Banana 3 and keeps the earlier Gemini image models, OpenAI GPT Image 2.6 and 2.5 and FLUX.2 Pro available in the same studio.',
         ],
       },
     ],

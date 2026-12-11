@@ -11,6 +11,9 @@ import type {
 
 type Dims = Record<string, Record<string, number[]>>;
 
+// OpenAI GPT Image 2+ accepts ratios between 1:3 and 3:1.
+const OPENAI_RATIOS = ['1:1', '4:5', '5:4', '3:4', '4:3', '2:3', '3:2', '9:16', '16:9', '21:9'];
+
 const GEMINI_STANDARD_RATIOS = ['1:1', '4:5', '9:16', '3:4', '2:3', '16:9', '3:2', '4:3'];
 
 // Nano Banana 3 documents 14 aspect-ratio presets (1:8 to 8:1).
@@ -160,23 +163,70 @@ export const MODEL_REGISTRY: Record<string, ModelDefinition> = {
     supported_aspect_ratios: GEMINI_STANDARD_RATIOS,
     max_reference_images: 1,
   }),
+  'gpt-image-2.6-sunburst': defineModel({
+    id: 'gpt-image-2.6-sunburst',
+    provider: 'openai',
+    api_model_id: 'gpt-image-2.6-sunburst',
+    name: 'GPT Image 2.6 Sunburst',
+    description: 'OpenAI latest, best for detailed edits, 1K/2K',
+    capabilities: ['image_generation', 'image_editing', 'transparency'],
+    supported_resolutions: ['1K', '2K'],
+    supported_aspect_ratios: OPENAI_RATIOS,
+    max_reference_images: 15,
+    supports_transparency: true,
+  }),
+  'gpt-image-2.6-flare': defineModel({
+    id: 'gpt-image-2.6-flare',
+    provider: 'openai',
+    api_model_id: 'gpt-image-2.6-flare',
+    name: 'GPT Image 2.6 Flare',
+    description: 'OpenAI latest, fastest, 1K/2K',
+    capabilities: ['image_generation', 'image_editing', 'transparency'],
+    supported_resolutions: ['1K', '2K'],
+    supported_aspect_ratios: OPENAI_RATIOS,
+    max_reference_images: 15,
+    supports_transparency: true,
+  }),
+  'gpt-image-2.5-sunburst': defineModel({
+    id: 'gpt-image-2.5-sunburst',
+    provider: 'openai',
+    api_model_id: 'gpt-image-2.5-sunburst',
+    name: 'GPT Image 2.5 Sunburst',
+    description: 'OpenAI, highest quality of the 2.5 family, 1K/2K',
+    capabilities: ['image_generation', 'image_editing'],
+    supported_resolutions: ['1K', '2K'],
+    supported_aspect_ratios: OPENAI_RATIOS,
+    max_reference_images: 15,
+  }),
+  'gpt-image-2.5-flare': defineModel({
+    id: 'gpt-image-2.5-flare',
+    provider: 'openai',
+    api_model_id: 'gpt-image-2.5-flare',
+    name: 'GPT Image 2.5 Flare',
+    description: 'OpenAI, fast, 1K/2K',
+    capabilities: ['image_generation', 'image_editing'],
+    supported_resolutions: ['1K', '2K'],
+    supported_aspect_ratios: OPENAI_RATIOS,
+    max_reference_images: 15,
+  }),
   'gpt-image-2': defineModel({
     id: 'gpt-image-2',
     provider: 'openai',
     api_model_id: 'gpt-image-2',
-    name: 'GPT Image 2',
-    description: 'OpenAI, 1K',
+    name: 'GPT Image 2 (Deprecated)',
+    description: 'Deprecated by OpenAI. Use GPT Image 2.6.',
     capabilities: ['image_generation', 'image_editing'],
-    supported_resolutions: ['1K'],
-    supported_aspect_ratios: ['1:1', '3:2', '2:3'],
-    max_reference_images: 1,
+    supported_resolutions: ['1K', '2K'],
+    supported_aspect_ratios: OPENAI_RATIOS,
+    max_reference_images: 15,
+    status: 'deprecated',
   }),
 };
 
 export const MODEL_ALIASES: Record<string, string> = {
   'gemini-nano-banana-3': 'nano-banana-3',
-  // OpenAI shut down gpt-image-1 on 2026-10-23. Saved settings that still name it use gpt-image-2.
-  'gpt-image-1': 'gpt-image-2',
+  // OpenAI shut down gpt-image-1 on 2026-10-23. Saved settings that still name it use the current default.
+  'gpt-image-1': 'gpt-image-2.6-sunburst',
 };
 
 export const DEFAULT_MODEL_ID = 'nano-banana-3';

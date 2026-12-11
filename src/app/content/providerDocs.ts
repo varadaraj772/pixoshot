@@ -59,7 +59,7 @@ export const PROVIDER_DOCS: Record<ProviderId, ProviderDoc> = {
   openai: {
     id: 'openai',
     name: 'OpenAI',
-    models: ['GPT Image 2'],
+    models: ['GPT Image 2.6 Sunburst', 'GPT Image 2.6 Flare', 'GPT Image 2.5 Sunburst', 'GPT Image 2.5 Flare'],
     keyUrl: 'https://platform.openai.com/api-keys',
     keyUrlLabel: 'Open OpenAI API keys',
     steps: [

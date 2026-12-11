@@ -5,6 +5,7 @@ import {
   BFLAdapter,
   GeminiAdapter,
   OpenAIAdapter,
+  openAISize,
   ProviderAdapterError,
   getAdapterForModel,
   resolveModel,
@@ -46,7 +47,8 @@ describe('adapter selection', () => {
   it.each([
     ['nano-banana-3', GeminiAdapter],
     ['gemini-3-pro-image-preview', GeminiAdapter],
-    ['gpt-image-2', OpenAIAdapter],
+    ['gpt-image-2.6-sunburst', OpenAIAdapter],
+    ['gpt-image-2.5-flare', OpenAIAdapter],
     ['flux-2-pro', BFLAdapter],
   ])('%s -> adapter class', (id, cls) => {
     expect(getAdapterForModel(id).adapter).toBeInstanceOf(cls);
@@ -309,41 +311,74 @@ describe('GeminiAdapter', () => {
 });
 
 describe('OpenAIAdapter', () => {
-  it('sends multipart edit request and decodes response', async () => {
+  it('sends a JSON edit request and decodes the response', async () => {
     const fakeImg = new TextEncoder().encode('fake-openai-png');
     fetchMock.mockResolvedValueOnce(json({ data: [{ b64_json: b64(fakeImg) }] }));
     const result = await new OpenAIAdapter().generate({
-      model: resolveModel('gpt-image-2'),
+      model: resolveModel('gpt-image-2.6-sunburst'),
       apiKey: 'test-openai-key',
       prompt: 'clean white studio',
       imageBytes: new TextEncoder().encode('input'),
+      referenceImages: [{ data: new TextEncoder().encode('ref'), mimeType: 'image/png' }],
       aspectRatio: '3:2',
+      resolution: '1K',
       quality: 'high',
     });
     expect(result.provider).toBe('openai');
     expect(Buffer.from(result.assets[0]!.data)).toEqual(Buffer.from(fakeImg));
     expect(result.assets[0]!.mimeType).toBe('image/png');
 
-    const [url, init] = fetchMock.mock.calls[0] as [string, { headers: Record<string, string>; body: FormData }];
+    const [url, init] = fetchMock.mock.calls[0] as [string, { headers: Record<string, string>; body: string }];
     expect(url).toBe('https://api.openai.com/v1/images/edits');
     expect(init.headers.Authorization).toBe('Bearer test-openai-key');
-    expect(init.body.get('size')).toBe('1536x1024');
-    expect(init.body.get('model')).toBe('gpt-image-2');
-    expect(init.body.get('quality')).toBe('high');
-    expect(init.body.get('image[]')).toBeInstanceOf(Blob);
+    const body = JSON.parse(init.body) as Record<string, unknown> & { images: { image_url: string }[] };
+    expect(body.model).toBe('gpt-image-2.6-sunburst');
+    expect(body.quality).toBe('high');
+    expect(body.input_fidelity).toBeUndefined();
+    expect(body.size).toMatch(/^\d+x\d+$/);
+    expect(body.images).toHaveLength(2);
+    expect(body.images[0]!.image_url.startsWith('data:image/jpeg;base64,')).toBe(true);
+  });
+
+  it('requests transparency only on models that support it', async () => {
+    fetchMock.mockImplementation(async () => json({ data: [{ b64_json: b64(new Uint8Array([1])) }] }));
+    const base = { apiKey: 'k', prompt: 'p', imageBytes: new Uint8Array([1]), transparentBackground: true };
+    await new OpenAIAdapter().generate({ ...base, model: resolveModel('gpt-image-2.6-flare') });
+    await new OpenAIAdapter().generate({ ...base, model: resolveModel('gpt-image-2.5-flare') });
+    const bodies = fetchMock.mock.calls.slice(-2).map((c) => JSON.parse((c[1] as { body: string }).body) as Record<string, unknown>);
+    expect(bodies[0]!.background).toBe('transparent');
+    expect(bodies[1]!.background).toBeUndefined();
+  });
+
+  it('computes valid OpenAI sizes', () => {
+    for (const ratio of ['1:1', '4:5', '9:16', '16:9', '21:9', '2:3']) {
+      for (const res of ['1K', '2K']) {
+        const [w, h] = openAISize(ratio, res).split('x').map(Number) as [number, number];
+        expect(w % 16).toBe(0);
+        expect(h % 16).toBe(0);
+        expect(w * h).toBeGreaterThanOrEqual(655_360);
+        expect(w * h).toBeLessThanOrEqual(8_294_400);
+        expect(Math.max(w, h)).toBeLessThanOrEqual(3840);
+      }
+    }
+    expect(openAISize('1:1', '1K')).toBe('1024x1024');
+  });
+
+  it('maps the retired gpt-image-1 id to the current default', () => {
+    expect(resolveModel('gpt-image-1').id).toBe('gpt-image-2.6-sunburst');
   });
 
   it('maps HTTP errors', async () => {
     fetchMock.mockResolvedValueOnce(new Response('nope', { status: 403 }));
     const err = (await new OpenAIAdapter()
-      .generate({ model: resolveModel('gpt-image-2'), apiKey: 'k', prompt: 'p', imageBytes: new Uint8Array([1]) })
+      .generate({ model: resolveModel('gpt-image-2.6-sunburst'), apiKey: 'k', prompt: 'p', imageBytes: new Uint8Array([1]) })
       .catch((e: unknown) => e)) as ProviderAdapterError;
     expect(err.statusCode).toBe(401);
     expect(err.retryable).toBe(false);
 
     fetchMock.mockResolvedValueOnce(new Response('busy', { status: 503 }));
     const err2 = (await new OpenAIAdapter()
-      .generate({ model: resolveModel('gpt-image-2'), apiKey: 'k', prompt: 'p', imageBytes: new Uint8Array([1]) })
+      .generate({ model: resolveModel('gpt-image-2.6-sunburst'), apiKey: 'k', prompt: 'p', imageBytes: new Uint8Array([1]) })
       .catch((e: unknown) => e)) as ProviderAdapterError;
     expect(err2.statusCode).toBe(502);
     expect(err2.retryable).toBe(true);

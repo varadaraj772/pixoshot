@@ -15,7 +15,7 @@ export const API_KEY_GUIDES: Guide[] = [
       'What an AI image API key is, which provider to pick (Gemini, OpenAI or Black Forest Labs), what it costs, and how to keep it safe. Step-by-step guides linked.',
     heading: 'AI image API keys explained',
     answer:
-      'An API key is a secret code that lets an app call an AI model on your account, so you pay the provider directly per image instead of a subscription. Pixoshot supports three: a Google Gemini key for Nano Banana 3 and Nano Banana Pro, an OpenAI key for GPT Image 2, and a Black Forest Labs key for FLUX.2 Pro.',
+      'An API key is a secret code that lets an app call an AI model on your account, so you pay the provider directly per image instead of a subscription. Pixoshot supports three: a Google Gemini key for Nano Banana 3 and Nano Banana Pro, an OpenAI key for the GPT Image 2.6 and 2.5 models, and a Black Forest Labs key for FLUX.2 Pro.',
     sections: [
       {
         heading: 'Which key do you need?',
@@ -23,7 +23,7 @@ export const API_KEY_GUIDES: Guide[] = [
           headers: ['Provider', 'Models in Pixoshot', 'Where to get the key', 'Billing'],
           rows: [
             ['Google Gemini', 'Nano Banana 3, Nano Banana Pro, Nano Banana 2', 'aistudio.google.com/apikey', 'Paid Google Cloud project (no free tier for image models), pay per image'],
-            ['OpenAI', 'GPT Image 2', 'platform.openai.com/api-keys', 'API credit, priced per token'],
+            ['OpenAI', 'GPT Image 2.6 and 2.5 (Sunburst, Flare)', 'platform.openai.com/api-keys', 'API credit, priced per token'],
             ['Black Forest Labs', 'FLUX.2 Pro', 'dashboard.bfl.ai', 'Credits, priced per megapixel'],
           ],
         },
@@ -112,12 +112,12 @@ export const API_KEY_GUIDES: Guide[] = [
   {
     slug: 'get-openai-api-key-for-image-generation',
     topic: 'API keys',
-    title: 'How to Get an OpenAI API Key for Image Generation (GPT Image 2, 2026)',
+    title: 'How to Get an OpenAI API Key for Image Generation (GPT Image 2.6 and 2.5, 2026)',
     description:
       'Create an OpenAI API key for GPT Image models: sign in to the API platform, add billing, verify your organization if asked, create a secret key and add it to Pixoshot.',
     heading: 'How to get an OpenAI API key for image generation',
     answer:
-      'Sign in to the OpenAI API platform at platform.openai.com, add a payment method and credit, open the API keys page and choose Create new secret key. Copy it right away because it is shown once. OpenAI may also ask you to complete API Organization Verification before using GPT Image models. Pixoshot uses GPT Image 2, because OpenAI shut down GPT Image 1 on October 23, 2026. Then paste the key into Pixoshot Settings.',
+      'Sign in to the OpenAI API platform at platform.openai.com, add a payment method and credit, open the API keys page and choose Create new secret key. Copy it right away because it is shown once. OpenAI may also ask you to complete API Organization Verification before using GPT Image models. Pixoshot offers GPT Image 2.6 and 2.5 in Sunburst (best quality) and Flare (fastest) versions, because OpenAI shut down GPT Image 1 on October 23, 2026. Then paste the key into Pixoshot Settings.',
     steps: [
       { name: 'Sign in to the API platform', text: 'Go to platform.openai.com. This is separate from a ChatGPT subscription.' },
       { name: 'Add billing', text: 'Add a payment method and some credit in the billing section.' },
@@ -140,7 +140,7 @@ export const API_KEY_GUIDES: Guide[] = [
     faqs: [
       { q: 'Does ChatGPT Plus include an API key?', a: 'No. The API is billed separately from ChatGPT plans.' },
       { q: 'Why is the image model rejected on my account?', a: 'OpenAI may require API Organization Verification, or your account has no credit. Check both in the developer console.' },
-      { q: 'What happened to GPT Image 1?', a: 'OpenAI’s docs say gpt-image-1 was shut down on October 23, 2026. Pixoshot now uses GPT Image 2, and older saved settings switch to it automatically.' },
+      { q: 'What happened to GPT Image 1?', a: 'OpenAI’s docs say gpt-image-1 was shut down on October 23, 2026. Pixoshot now offers GPT Image 2.6 and 2.5, and older saved settings switch to GPT Image 2.6 Sunburst automatically.' },
       { q: 'How much do OpenAI image models cost?', a: 'They are priced per token, so cost depends on image size and quality. See the OpenAI pricing page for current rates.' },
     ],
     cta: { label: 'Open Settings and add the key', href: '/settings' },
