@@ -171,3 +171,11 @@ html[data-theme="light"] .theme-native-dark .shadow-black\/60 { --tw-shadow-colo
 .theme-toggle:hover { background: rgb(255 255 255 / 0.14); color: #ffffff; }
 html[data-theme="light"] .theme-toggle { border-color: #d4d4d8; background: #ffffff; color: #3f3f46; }
 html[data-theme="light"] .theme-toggle:hover { background: #f4f4f5; color: #09090b; }
+
+/* Links inside running text must be distinguishable without relying on colour alone. */
+.theme-dark p a:not([class*="bg-"]),
+.theme-dark li > a:not([class*="bg-"]):not([class*="border"]) { text-decoration: underline; text-underline-offset: 2px; }
+
+/* Theme-dark remaps zinc text colours, so dark text on emerald buttons turned white. Keep it dark. */
+html:not([data-theme="light"]) .theme-dark a.bg-emerald-400,
+html:not([data-theme="light"]) .theme-dark button.bg-emerald-400 { color: #052e16; }

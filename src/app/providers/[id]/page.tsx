@@ -93,7 +93,7 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
           <h2 className="text-lg font-bold text-zinc-950">Short answer</h2>
           <p className="mt-2 text-base text-zinc-800">{provider.tldr}</p>
           <p className="mt-2 text-sm text-zinc-600">Best for: {provider.bestFor}</p>
-          <Link href="/generate" className="mt-4 inline-flex min-h-10 items-center rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-500">
+          <Link href="/generate" className="mt-4 inline-flex min-h-10 items-center rounded-lg bg-emerald-400 px-4 text-sm font-semibold text-zinc-950 hover:bg-emerald-300">
             Open the studio with this provider
           </Link>
         </section>

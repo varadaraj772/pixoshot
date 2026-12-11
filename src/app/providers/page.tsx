@@ -58,11 +58,11 @@ export default function ProvidersPage() {
           ))}
         </div>
 
-        <div className="mt-10 rounded-xl border border-zinc-200 bg-white p-5 text-sm text-zinc-600">
+        <p className="mt-10 rounded-xl border border-zinc-200 bg-white p-5 text-sm text-zinc-600">
           Selling on a marketplace? The studio also has presets and free checkers for{' '}
           <Link href="/tools" className="text-emerald-700 hover:underline">Amazon, Shopify, eBay, Walmart, Etsy, Instagram and Pinterest</Link>, and a{' '}
           <Link href="/nano-banana-3-harness" className="text-emerald-700 hover:underline">harness</Link> that validates every output.
-        </div>
+        </p>
       </div>
       <MarketingFooter />
     </main>

@@ -166,7 +166,7 @@ const Settings = () => {
             <button
               type="button"
               onClick={() => setShowApiKey((value) => !value)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-zinc-600 hover:text-zinc-950"
+              className="absolute right-1 top-1/2 inline-flex min-h-8 min-w-12 -translate-y-1/2 items-center justify-center text-xs font-semibold text-zinc-600 hover:text-zinc-950"
             >
               {showApiKey ? 'Hide' : 'Show'}
             </button>
