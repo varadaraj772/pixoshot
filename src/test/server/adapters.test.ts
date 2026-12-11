@@ -582,3 +582,57 @@ describe('fal per-model request bodies', () => {
     expect(buildFalBody(req('fal-mai-image-2.7'), imgs)).toMatchObject({ image_urls: imgs, resolution: '2K' });
   });
 });
+
+describe('direct Ideogram, Luma and Kling adapters', () => {
+  const base = { apiKey: 'k', prompt: 'p', imageBytes: new TextEncoder().encode('in'), mimeType: 'image/png' };
+
+  it('sends an Ideogram multipart edit and downloads the result', async () => {
+    const { IdeogramAdapter } = await import('../../server/adapters/ideogram');
+    fetchMock
+      .mockResolvedValueOnce(json({ data: [{ url: 'https://ideogram.ai/out.png', is_image_safe: true }] }))
+      .mockResolvedValueOnce(new Response(new Uint8Array([1, 2]), { headers: { 'content-type': 'image/png' } }));
+    const result = await new IdeogramAdapter().generate({ ...base, model: resolveModel('ideogram-4.6-edit'), options: { quality: 'high' } });
+    const [url, init] = fetchMock.mock.calls[0]! as [string, { headers: Record<string, string>; body: FormData }];
+    expect(url).toBe('https://api.ideogram.ai/v2/image/precise-edit/ideogram-4-6');
+    expect(init.headers['Api-Key']).toBe('k');
+    expect(init.body.get('quality')).toBe('high');
+    expect(init.body.get('prompt')).toBe('p');
+    expect(result.assets[0]!.data.length).toBe(2);
+  });
+
+  it('polls Luma until completed', async () => {
+    vi.useFakeTimers();
+    const { LumaAdapter } = await import('../../server/adapters/luma');
+    fetchMock
+      .mockResolvedValueOnce(json({ id: 'g1', state: 'queued' }))
+      .mockResolvedValueOnce(json({ state: 'processing' }))
+      .mockResolvedValueOnce(json({ state: 'completed', output: [{ url: 'https://cdn.luma.ai/o.png' }] }))
+      .mockResolvedValueOnce(new Response(new Uint8Array([9]), { headers: { 'content-type': 'image/png' } }));
+    const pending = new LumaAdapter().generate({ ...base, model: resolveModel('luma-uni-1') });
+    await vi.runAllTimersAsync();
+    const result = await pending;
+    vi.useRealTimers();
+    const body = bodyOf(fetchMock.mock.calls[0]!);
+    expect(body.type).toBe('image_edit');
+    expect(body.model).toBe('uni-1');
+    expect(result.assets[0]!.data[0]).toBe(9);
+  });
+
+  it('submits and polls Kling', async () => {
+    vi.useFakeTimers();
+    const { KlingAdapter } = await import('../../server/adapters/kling');
+    fetchMock
+      .mockResolvedValueOnce(json({ code: 0, data: { id: 't1', status: 'submitted' } }))
+      .mockResolvedValueOnce(json({ data: [{ status: 'succeeded', outputs: [{ url: 'https://cdn.kling.ai/o.png' }] }] }))
+      .mockResolvedValueOnce(new Response(new Uint8Array([7]), { headers: { 'content-type': 'image/png' } }));
+    const pending = new KlingAdapter().generate({ ...base, model: resolveModel('kling-4'), resolution: '4K', aspectRatio: '4:3' });
+    await vi.runAllTimersAsync();
+    const result = await pending;
+    vi.useRealTimers();
+    const body = bodyOf(fetchMock.mock.calls[0]!) as { settings: Record<string, unknown>; contents: Array<Record<string, unknown>> };
+    expect(String(fetchMock.mock.calls[0]![0])).toContain('/image-generation/kling-4.0');
+    expect(body.settings).toMatchObject({ resolution: '4k', aspect_ratio: '4:3', n: 1 });
+    expect(body.contents[1]).toMatchObject({ type: 'refer_image', id: 'Image1' });
+    expect(result.assets[0]!.data[0]).toBe(7);
+  });
+});

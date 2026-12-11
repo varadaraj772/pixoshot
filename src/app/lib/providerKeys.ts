@@ -42,6 +42,24 @@ export const PROVIDER_KEY_CONFIG: readonly ProviderKeyConfigItem[] = [
     placeholder: 'Paste your fal key',
     legacyKey: 'pixoshot_fal_api_key',
   },
+  {
+    id: 'ideogram',
+    label: 'Ideogram (direct)',
+    placeholder: 'Paste your Ideogram API key',
+    legacyKey: 'pixoshot_ideogram_api_key',
+  },
+  {
+    id: 'luma',
+    label: 'Luma (direct)',
+    placeholder: 'Paste your Luma API key',
+    legacyKey: 'pixoshot_luma_api_key',
+  },
+  {
+    id: 'kling',
+    label: 'Kling (direct)',
+    placeholder: 'Paste your Kling API key',
+    legacyKey: 'pixoshot_kling_api_key',
+  },
 ];
 
 export const EMPTY_CONFIGURED: ConfiguredProvidersMap = {
@@ -51,6 +69,9 @@ export const EMPTY_CONFIGURED: ConfiguredProvidersMap = {
   xai: false,
   bytedance: false,
   fal: false,
+  ideogram: false,
+  luma: false,
+  kling: false,
 };
 
 export const getProviderForModel = (
@@ -64,6 +85,9 @@ export const getProviderForModel = (
   if (model.startsWith('grok-')) return 'xai';
   if (model.startsWith('seedream')) return 'bytedance';
   if (model.startsWith('fal-')) return 'fal';
+  if (model.startsWith('ideogram')) return 'ideogram';
+  if (model.startsWith('luma')) return 'luma';
+  if (model.startsWith('kling')) return 'kling';
   return 'gemini';
 };
 

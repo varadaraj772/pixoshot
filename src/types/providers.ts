@@ -1,4 +1,4 @@
-export type ProviderId = 'gemini' | 'bfl' | 'openai' | 'xai' | 'bytedance' | 'fal';
+export type ProviderId = 'gemini' | 'bfl' | 'openai' | 'xai' | 'bytedance' | 'fal' | 'ideogram' | 'luma' | 'kling';
 
 export type ModelStatus = 'available' | 'experimental' | 'deprecated' | 'unavailable';
 

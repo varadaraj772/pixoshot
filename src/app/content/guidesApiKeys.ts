@@ -308,4 +308,121 @@ export const API_KEY_GUIDES: Guide[] = [
     ],
     updated: UPDATED,
   },
+  {
+    slug: 'get-ideogram-api-key',
+    topic: 'API keys',
+    title: 'How to Get an Ideogram API Key for Precise Edit (2026)',
+    description:
+      'Create an Ideogram API key, buy prepaid credits and use Ideogram 4.6 Precise Edit in Pixoshot. Steps, billing and notes.',
+    heading: 'How to get an Ideogram API key',
+    answer:
+      'Sign in to ideogram.ai, open Settings, then API, create a key and copy it, because it is shown once. Add prepaid credits, then paste the key into Pixoshot Settings under Ideogram.',
+    steps: [
+      { name: 'Sign in to Ideogram', text: 'Open ideogram.ai and sign in.' },
+      { name: 'Open the API settings', text: 'Use the avatar menu, then Settings, then API.' },
+      { name: 'Create a key', text: 'Choose Create key and copy it at once. It is shown only once.' },
+      { name: 'Add credits', text: 'Ideogram API usage is prepaid. Credits start at $10.' },
+      { name: 'Paste it into Pixoshot', text: 'Open Settings, choose Ideogram (direct), paste the key and save.' },
+    ],
+    sections: [
+      {
+        heading: 'Good to know',
+        bullets: [
+          'Image URLs from the API expire after 24 hours, and Pixoshot downloads the result immediately.',
+          'The default limit is 10 images in progress per organization.',
+          'The direct edit price is not published as a table. Ideogram offers a dry run that returns a price quote without billing.',
+          'Experimental in Pixoshot: not yet tested against the live API.',
+        ],
+      },
+      { heading: 'Keeping the key safe', paragraphs: [SAFETY, CONFIRM] },
+    ],
+    faqs: [
+      { q: 'Can I use Ideogram through fal instead?', a: 'Yes. A fal key reaches Ideogram 4.6 as well, with fal pricing.' },
+      { q: 'Is the Ideogram API free?', a: 'No. Usage draws down prepaid credits.' },
+    ],
+    cta: { label: 'Open Settings and add the key', href: '/settings' },
+    related: ['ai-image-api-keys-explained', 'get-fal-api-key'],
+    sources: [
+      { label: 'Ideogram API docs', url: 'https://developer.ideogram.ai' },
+      { label: 'Ideogram', url: 'https://ideogram.ai' },
+    ],
+    updated: UPDATED,
+  },
+  {
+    slug: 'get-luma-api-key',
+    topic: 'API keys',
+    title: 'How to Get a Luma API Key for Uni-1 Image Edits (2026)',
+    description:
+      'Create a Luma Agents API key and use Uni-1 and Uni-1 Max image edits in Pixoshot. Steps, billing and notes.',
+    heading: 'How to get a Luma API key',
+    answer:
+      'Create an account at platform.lumalabs.ai, generate an API key in the developer dashboard and copy it, because it is shown once. Paste it into Pixoshot Settings under Luma.',
+    steps: [
+      { name: 'Create a Luma platform account', text: 'Open platform.lumalabs.ai and sign up.' },
+      { name: 'Generate a key', text: 'Create an API key in the developer dashboard and copy it. It is shown once.' },
+      { name: 'Set up billing', text: 'Pay as you go has no minimum spend. Auto reload can be configured in the dashboard.' },
+      { name: 'Paste it into Pixoshot', text: 'Open Settings, choose Luma (direct), paste the key and save.' },
+    ],
+    sections: [
+      {
+        heading: 'Good to know',
+        bullets: [
+          'Edits are billed in credits: 15 for Uni-1 and 35 for Uni-1 Max, plus 1 per extra reference. The dollar value of a credit depends on your plan.',
+          'Edit output is 2K and follows the source image shape.',
+          'Result links are valid for one hour, and Pixoshot downloads at once.',
+          'Experimental in Pixoshot: not yet tested against the live API.',
+        ],
+      },
+      { heading: 'Keeping the key safe', paragraphs: [SAFETY, CONFIRM] },
+    ],
+    faqs: [
+      { q: 'Can I use Luma through fal instead?', a: 'Yes. fal lists Luma Uni-1 edit at $0.042 plus $0.003 per image.' },
+      { q: 'Does the aspect ratio setting apply?', a: 'No. For edits the output follows the source image.' },
+    ],
+    cta: { label: 'Open Settings and add the key', href: '/settings' },
+    related: ['ai-image-api-keys-explained', 'get-fal-api-key'],
+    sources: [
+      { label: 'Luma Agents API docs', url: 'https://docs.agents.lumalabs.ai' },
+      { label: 'Luma platform', url: 'https://platform.lumalabs.ai' },
+    ],
+    updated: UPDATED,
+  },
+  {
+    slug: 'get-kling-api-key',
+    topic: 'API keys',
+    title: 'How to Get a Kling API Key for Kling Image 4.0 (2026)',
+    description:
+      'Create a Kling API key and use Kling Image 4.0 at 2K and 4K in Pixoshot. Steps, billing and notes.',
+    heading: 'How to get a Kling API key',
+    answer:
+      'Sign in to the Kling AI console, create an API key and copy it, because it is shown once. Add credit or a resource pack, then paste the key into Pixoshot Settings under Kling.',
+    steps: [
+      { name: 'Open the Kling AI console', text: 'Sign in at kling.ai and open the API console.' },
+      { name: 'Create an API key', text: 'Choose Create a new API key and copy it. It is shown once. You can restrict it to an IP address.' },
+      { name: 'Add balance', text: 'Kling bills from balances and resource packs.' },
+      { name: 'Paste it into Pixoshot', text: 'Open Settings, choose Kling (direct), paste the key and save.' },
+    ],
+    sections: [
+      {
+        heading: 'Good to know',
+        bullets: [
+          'Image 4.0 costs $0.063 at 2K, $0.094 at 4K and $0.157 at 8K, plus $0.003 per reference image. Pixoshot offers 2K and 4K.',
+          'Result URLs are kept for 30 days.',
+          'Experimental in Pixoshot: not yet tested against the live API.',
+        ],
+      },
+      { heading: 'Keeping the key safe', paragraphs: [SAFETY, CONFIRM] },
+    ],
+    faqs: [
+      { q: 'Can I use Kling through fal instead?', a: 'Yes. fal lists the same per image prices.' },
+      { q: 'Which host does Pixoshot call?', a: 'The Singapore host, api-singapore.klingai.com.' },
+    ],
+    cta: { label: 'Open Settings and add the key', href: '/settings' },
+    related: ['ai-image-api-keys-explained', 'get-fal-api-key'],
+    sources: [
+      { label: 'Kling API docs', url: 'https://kling.ai/document-api' },
+      { label: 'Kling AI', url: 'https://kling.ai' },
+    ],
+    updated: UPDATED,
+  },
 ];

@@ -35,6 +35,9 @@ const SERVER_KEY_ENV: Record<ProviderId, string> = {
   xai: 'XAI_API_KEY',
   bytedance: 'BYTEPLUS_API_KEY',
   fal: 'FAL_KEY',
+  ideogram: 'IDEOGRAM_API_KEY',
+  luma: 'LUMA_API_KEY',
+  kling: 'KLING_API_KEY',
 };
 
 function allowServerFallback(): boolean {

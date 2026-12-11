@@ -229,10 +229,59 @@ export const CATALOG: CatalogProvider[] = [
       { label: 'fal model catalog', url: 'https://fal.ai/models' },
     ],
   },
+  {
+    id: 'ideogram',
+    name: 'Ideogram (direct API)',
+    blurb: 'Ideogram 4.6 Precise Edit keeps the source size and takes up to 4 reference images. Experimental until tested with a live key.',
+    experimental: true,
+    tldr: 'Ideogram 4.6 Precise Edit is available through the direct Ideogram API with prepaid credits from $10, or through fal at $0.008 to $0.22 per image.',
+    bestFor: 'Targeted edits and images with text in them.',
+    choose: ['Pick the direct API if you already hold Ideogram credits.', 'Pick the fal route if you want one key for many vendors and a published price table.'],
+    keyGuide: '/guides/get-ideogram-api-key',
+    models: [
+      { name: 'Ideogram 4.6 Precise Edit (direct)', studioId: 'ideogram-4.6-edit', price: 'Direct edit pricing is not published as a table. Use the dry run price quote. On fal: $0.008 very low, $0.03 low, $0.06 medium, $0.22 high.', refs: 'Up to 4 references', sizes: 'Output matches the source, capped at 16.7MP', features: ['Quality levels', 'Mask edits (API only)', 'Seed'] },
+    ],
+    platform: ['Prepaid credits from $10, balance cap $2,000', 'Result URLs expire after 24 hours', 'Default concurrency is 10 images in progress'],
+    limits: ['Pixoshot sends no mask yet'],
+    sources: [{ label: 'Ideogram API docs', url: 'https://developer.ideogram.ai' }],
+  },
+  {
+    id: 'luma',
+    name: 'Luma (direct API)',
+    blurb: 'Luma Uni-1 and Uni-1 Max edit one source image with up to 8 references at 2K. Experimental until tested with a live key.',
+    experimental: true,
+    tldr: 'Luma Uni-1 edits cost 15 credits and Uni-1 Max 35 credits, plus 1 credit per extra reference. The dollar value of a credit depends on your plan.',
+    bestFor: 'Simple one-image edits that keep the source shape.',
+    choose: ['Pick Uni-1 for everyday edits.', 'Pick Uni-1 Max when you want the higher quality tier.', 'Through fal the same models are $0.042 and $0.102 plus $0.003 per image, which is easier to compare.'],
+    keyGuide: '/guides/get-luma-api-key',
+    models: [
+      { name: 'Luma Uni-1 (direct)', studioId: 'luma-uni-1', price: '15 credits per edit plus 1 per extra reference. Dollar value depends on your plan.', refs: 'Up to 8 references', sizes: '2K, follows the source', features: ['Manga style (API only)'] },
+      { name: 'Luma Uni-1 Max (direct)', studioId: 'luma-uni-1-max', price: '35 credits per edit plus 1 per extra reference.', refs: 'Up to 8 references', sizes: '2K, follows the source', features: ['Higher quality tier'] },
+    ],
+    platform: ['Result links are valid for 1 hour', 'Pay as you go has no minimum spend', 'The aspect ratio setting is ignored for edits'],
+    limits: ['Rate and concurrency limits depend on your plan'],
+    sources: [{ label: 'Luma Agents API docs', url: 'https://docs.agents.lumalabs.ai' }],
+  },
+  {
+    id: 'kling',
+    name: 'Kling (direct API)',
+    blurb: 'Kling Image 4.0 takes up to 10 images and outputs 2K or 4K. Experimental until tested with a live key.',
+    experimental: true,
+    tldr: 'Kling Image 4.0 costs $0.063 per 2K image and $0.094 per 4K image, plus $0.003 per reference, billed from your Kling balance.',
+    bestFor: 'High-resolution edits and series of related images.',
+    choose: ['Pick 2K for most listings.', 'Pick 4K when you need to crop or zoom.', 'Series mode exists in the API but is not exposed in the studio yet.'],
+    keyGuide: '/guides/get-kling-api-key',
+    models: [
+      { name: 'Kling Image 4.0 (direct)', studioId: 'kling-4', price: '$0.063 (2K), $0.094 (4K), $0.157 (8K), plus $0.003 per reference image.', refs: 'Up to 10 images', sizes: '2K, 4K (8K in the API)', features: ['Series mode (API only)', 'Elements'] },
+    ],
+    platform: ['Result URLs are kept for 30 days', 'Singapore host: api-singapore.klingai.com'],
+    limits: ['Concurrency is per account and model, with no requests per second limit'],
+    sources: [{ label: 'Kling API docs', url: 'https://kling.ai/document-api' }],
+  },
 ];
 
 export const PROVIDER_COVERAGE_NOTE =
-  'Direct access also exists for Ideogram, Luma, Kling, Microsoft Foundry and Alibaba Qwen-Image. Pixoshot reaches them through fal today.';
+  'Microsoft Foundry and Alibaba Qwen-Image need a per-account endpoint, so Pixoshot reaches Microsoft MAI through fal for now.';
 
 export function getCatalogProvider(id: string): CatalogProvider | undefined {
   return CATALOG.find((p) => p.id === id);

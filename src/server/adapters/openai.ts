@@ -65,11 +65,17 @@ export class OpenAIAdapter extends ModelAdapter {
       n: 1,
       output_format: outputFormat,
     };
+    if (typeof request.options?.output_compression === 'number' && (body.output_format === 'jpeg' || body.output_format === 'webp')) {
+      body.output_compression = request.options.output_compression;
+    }
     if (typeof request.options?.moderation === 'string') body.moderation = request.options.moderation;
     if (typeof request.options?.complexity === 'string') body.complexity = request.options.complexity;
     if (request.transparentBackground && request.model.supports_transparency) {
       body.background = 'transparent';
-      if (outputFormat === 'jpeg') body.output_format = 'png';
+      if (outputFormat === 'jpeg') {
+        body.output_format = 'png';
+        delete body.output_compression;
+      }
     }
 
     let response: Response;

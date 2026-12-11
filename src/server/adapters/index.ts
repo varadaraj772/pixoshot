@@ -17,4 +17,7 @@ export { BFLAdapter } from './bfl';
 export { XAIAdapter } from './xai';
 export { ByteDanceAdapter, seedreamSize } from './bytedance';
 export { FalAdapter } from './fal';
+export { IdeogramAdapter } from './ideogram';
+export { LumaAdapter } from './luma';
+export { KlingAdapter } from './kling';
 export { generateImageWithProvider, getProviderForModel, getServerApiKey } from './providers';

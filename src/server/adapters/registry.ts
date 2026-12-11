@@ -1,5 +1,8 @@
 /** Authoritative model registry and adapter resolver. */
 import { BFLAdapter } from './bfl';
+import { IdeogramAdapter } from './ideogram';
+import { LumaAdapter } from './luma';
+import { KlingAdapter } from './kling';
 import { GeminiAdapter } from './gemini';
 import { OpenAIAdapter } from './openai';
 import { XAIAdapter } from './xai';
@@ -41,6 +44,15 @@ const OPENAI_OPTIONS: ModelOption[] = [
       { value: 'jpeg', label: 'JPEG' },
       { value: 'webp', label: 'WebP' },
     ],
+  },
+  {
+    id: 'output_compression',
+    label: 'JPEG/WebP compression',
+    type: 'number',
+    min: 0,
+    max: 100,
+    step: 5,
+    help: 'Only used for JPEG and WebP. 100 is least compressed.',
   },
   {
     id: 'moderation',
@@ -438,6 +450,69 @@ export const MODEL_REGISTRY: Record<string, ModelDefinition> = {
     supports_transparency: true,
     status: 'experimental',
   }),
+  'ideogram-4.6-edit': defineModel({
+    id: 'ideogram-4.6-edit',
+    provider: 'ideogram',
+    api_model_id: 'ideogram-4-6',
+    name: 'Ideogram 4.6 Precise Edit',
+    description: 'Ideogram direct API, up to 4 references, output keeps source size (experimental)',
+    capabilities: ['image_generation', 'image_editing'],
+    supported_resolutions: ['1K'],
+    supported_aspect_ratios: ['1:1'],
+    max_reference_images: 4,
+    options: [
+      {
+        id: 'quality',
+        label: 'Quality',
+        type: 'select',
+        default: 'medium',
+        choices: [
+          { value: 'very_low', label: 'Very low' },
+          { value: 'low', label: 'Low' },
+          { value: 'medium', label: 'Medium' },
+          { value: 'high', label: 'High' },
+        ],
+        help: 'Direct pricing is not published for edits. Check the Ideogram dashboard.',
+      },
+    ],
+    status: 'experimental',
+  }),
+  'luma-uni-1': defineModel({
+    id: 'luma-uni-1',
+    provider: 'luma',
+    api_model_id: 'uni-1',
+    name: 'Luma Uni-1',
+    description: 'Luma direct API, up to 8 references, 2K output follows the source (experimental)',
+    capabilities: ['image_generation', 'image_editing'],
+    supported_resolutions: ['2K'],
+    supported_aspect_ratios: ['1:1'],
+    max_reference_images: 8,
+    status: 'experimental',
+  }),
+  'luma-uni-1-max': defineModel({
+    id: 'luma-uni-1-max',
+    provider: 'luma',
+    api_model_id: 'uni-1-max',
+    name: 'Luma Uni-1 Max',
+    description: 'Luma direct API, higher quality tier (experimental)',
+    capabilities: ['image_generation', 'image_editing'],
+    supported_resolutions: ['2K'],
+    supported_aspect_ratios: ['1:1'],
+    max_reference_images: 8,
+    status: 'experimental',
+  }),
+  'kling-4': defineModel({
+    id: 'kling-4',
+    provider: 'kling',
+    api_model_id: 'kling-4.0',
+    name: 'Kling Image 4.0',
+    description: 'Kling direct API, up to 10 images, 2K and 4K (experimental)',
+    capabilities: ['image_generation', 'image_editing'],
+    supported_resolutions: ['2K', '4K'],
+    supported_aspect_ratios: ['1:1', '4:3', '3:4', '3:2', '2:3', '16:9', '9:16', '21:9'],
+    max_reference_images: 9,
+    status: 'experimental',
+  }),
   'fal-mai-image-2.7': defineModel({
     id: 'fal-mai-image-2.7',
     provider: 'fal',
@@ -539,6 +614,9 @@ const ADAPTERS: Record<ProviderId, ModelAdapter> = {
   gemini: new GeminiAdapter(),
   openai: new OpenAIAdapter(),
   bfl: new BFLAdapter(),
+  ideogram: new IdeogramAdapter(),
+  luma: new LumaAdapter(),
+  kling: new KlingAdapter(),
   xai: new XAIAdapter(),
   bytedance: new ByteDanceAdapter(),
   fal: new FalAdapter(),

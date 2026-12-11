@@ -15,6 +15,9 @@ export function getServerApiKey(provider: string): string | null {
     xai: 'XAI_API_KEY',
     bytedance: 'BYTEPLUS_API_KEY',
     fal: 'FAL_KEY',
+    ideogram: 'IDEOGRAM_API_KEY',
+    luma: 'LUMA_API_KEY',
+    kling: 'KLING_API_KEY',
   };
   const name = envVar[provider];
   if (!name) return null;
