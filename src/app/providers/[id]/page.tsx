@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { MarketingFooter, MarketingHeader } from '../../components/layout/MarketingChrome';
 import { JsonLd, breadcrumbSchema, faqSchema } from '../../components/seo/JsonLd';
-import { CATALOG, CATALOG_CHECKED, getCatalogProvider, type CatalogProvider } from '../../content/providerCatalog';
+import { CATALOG, CATALOG_CHECKED, getCatalogProvider, modelSlug, type CatalogProvider } from '../../content/providerCatalog';
 import { PROVIDER_DOCS } from '../../content/providerDocs';
 import { absoluteUrl } from '../../lib/site';
 
@@ -43,6 +43,7 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
   const toc = [
     ['answer', 'Short answer'],
     ['models', 'Models and prices'],
+    ['choose', 'Which model to pick'],
     ['key', 'Get an API key'],
     ['notes', 'Platform notes'],
     ['faq', 'FAQ'],
@@ -106,7 +107,9 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
         <div className="mt-4 space-y-4">
           {provider.models.map((m) => (
             <section key={m.name} className="rounded-xl border border-zinc-200 bg-white p-5">
-              <h3 className="text-base font-semibold text-zinc-950">{m.name}</h3>
+              <h3 className="text-base font-semibold text-zinc-950">
+                {modelSlug(m) ? <Link href={`/providers/${provider.id}/${modelSlug(m)}`} className="hover:underline">{m.name}</Link> : m.name}
+              </h3>
               <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-[8rem_1fr]">
                 <dt className="text-zinc-500">List price</dt><dd className="text-zinc-700">{m.price}</dd>
                 <dt className="text-zinc-500">References</dt><dd className="text-zinc-700">{m.refs}</dd>
@@ -118,6 +121,11 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
             </section>
           ))}
         </div>
+
+        <h2 id="choose" className="mt-10 scroll-mt-20 text-xl font-bold tracking-tight text-zinc-950">Which {provider.name} model should you pick?</h2>
+        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-zinc-700">
+          {provider.choose.map((line) => <li key={line}>{line}</li>)}
+        </ul>
 
         <h2 id="key" className="mt-10 scroll-mt-20 text-xl font-bold tracking-tight text-zinc-950">How to get a {provider.name} API key</h2>
         <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-zinc-700">

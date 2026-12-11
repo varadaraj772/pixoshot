@@ -33,6 +33,8 @@ export interface CatalogProvider {
   /** One-sentence answer shown first, written to be quoted by search and AI answers. */
   tldr: string;
   bestFor: string;
+  /** Plain rules for choosing between this provider's models, derived from the facts above. */
+  choose: string[];
 }
 
 export const CATALOG: CatalogProvider[] = [
@@ -43,6 +45,7 @@ export const CATALOG: CatalogProvider[] = [
     experimental: false,
     tldr: 'Nano Banana 3 is Google’s newest image model, from $0.0336 per 1K image, and it is the default in Pixoshot. It needs a paid, billing-enabled Gemini API key.',
     bestFor: 'Product photos that need edits, transparency, layers or upscaling from one model.',
+    choose: ['Pick Nano Banana 3 when you need transparency, layers, masks or 8K output.', 'Pick Nano Banana 2.1 for the same 1K to 4K prices without the extra tools.', 'Pick Nano Banana 2 Lite only for cheap 1K drafts with up to 3 references.', 'Pick Nano Banana Pro if you prefer its look. It costs more per image than Nano Banana 3.'],
     keyGuide: '/guides/get-nano-banana-3-api-key',
     models: [
       {
@@ -93,6 +96,7 @@ export const CATALOG: CatalogProvider[] = [
     experimental: false,
     tldr: 'GPT Image 2.6 and 2.5 edit product photos through the OpenAI API and are billed by tokens. You need an OpenAI API key with billing set up.',
     bestFor: 'Detailed edits, text in images and transparent PNG or WebP cutouts.',
+    choose: ['Pick GPT Image 2.6 for transparent cutouts and the complexity setting.', 'Pick GPT Image 2.5 if you want the xhigh and max quality levels or batch pricing.', 'Flare is the faster variant and Sunburst is the detailed-edit variant, according to how the studio labels them.'],
     keyGuide: '/guides/get-openai-api-key-for-image-generation',
     models: [
       {
@@ -126,6 +130,7 @@ export const CATALOG: CatalogProvider[] = [
     experimental: false,
     tldr: 'Black Forest Labs sells FLUX 3.1, FLUX 3 and FLUX.2 through prepaid credits at 1 credit per $0.01, from about $0.008 per image on FLUX 3 Klein.',
     bestFor: 'Photorealism, many reference images and cheap fast drafts.',
+    choose: ['Pick FLUX 3.1 for the newest model, mask input and fast or quality mode.', 'Pick FLUX 3 Klein for the cheapest drafts, from $0.008 per image.', 'Pick FLUX.2 Flex when you need to tune steps and guidance, for example for text.', 'Pick FLUX.2 Max or Pro when you want FLUX.2 realism with up to 8 reference images.'],
     keyGuide: '/guides/get-flux-2-pro-api-key-bfl',
     models: [
       { name: 'FLUX 3.1 Image', studioId: 'flux-3.1-image', price: 'Quality mode: $0.030 (1MP), $0.042 (2MP), $0.060 (4MP). Fast mode about half. Launch discounts run through 2026-12-31.', refs: 'Up to 10 images', sizes: '1MP to 16MP', features: ['Fast or quality mode', 'Web grounding', 'Bounding boxes', 'Mask input'] },
@@ -151,6 +156,7 @@ export const CATALOG: CatalogProvider[] = [
     experimental: true,
     tldr: 'Grok Imagine 2.0 edits with up to 5 source images from $0.04 per 1K image, and needs an xAI console key with credits.',
     bestFor: 'Quick edits and multi-image prompts at a low price.',
+    choose: ['Pick Grok Imagine 2.0 for edits with up to 5 source images and a quality setting.', 'Grok Imagine 1.0 is cheaper at $0.02 per image but is not wired in the studio.'],
     keyGuide: '/guides/get-xai-grok-imagine-api-key',
     models: [
       {
@@ -177,6 +183,7 @@ export const CATALOG: CatalogProvider[] = [
     experimental: true,
     tldr: 'Seedream 5.5 on BytePlus costs $0.020 to $0.079 per image depending on size, takes 10 references and can output transparent PNGs.',
     bestFor: 'Transparent cutouts, layers and cheap high-resolution output.',
+    choose: ['Pick Seedream 5.5 for transparent output, 10 references and layer decomposition.', 'Seedream 4.5 and 5.0 Pro exist on BytePlus but are not wired in the studio yet.'],
     keyGuide: '/guides/get-seedream-api-key-byteplus',
     models: [
       {
@@ -204,6 +211,7 @@ export const CATALOG: CatalogProvider[] = [
     experimental: true,
     tldr: 'fal.ai gives one API key for many hosted models, including MAI-Image 2.7, FLUX 3.1, Ideogram 4.6, Kling Image 4.0 and Luma Uni-1, on prepaid credits.',
     bestFor: 'Trying several vendors without opening several accounts.',
+    choose: ['Pick MAI-Image 2.7 Flash for cheap, fast edits.', 'Pick FLUX 3.1 on fal if you want it without a separate BFL account.', 'Pick Ideogram 4.6 for mask-based edits and text in images.', 'Pick Kling Image 4.0 for series of related images at 2K and above.', 'Pick Luma Uni-1 for simple one-image edits that keep the source size.'],
     keyGuide: '/guides/get-fal-api-key',
     models: [
       { name: 'MAI-Image 2.7', studioId: 'fal-mai-image-2.7', price: 'Tokens: $5 per 1M text in, $8 per 1M image in, $34 per 1M image out. About $0.043 for a 1K edit.', refs: 'Up to 5 images', sizes: '1K, 2K', features: ['Transparency'] },
@@ -228,4 +236,14 @@ export const PROVIDER_COVERAGE_NOTE =
 
 export function getCatalogProvider(id: string): CatalogProvider | undefined {
   return CATALOG.find((p) => p.id === id);
+}
+
+export function modelSlug(m: CatalogModel): string | null {
+  return m.studioId ? m.studioId.replace(/\./g, '-') : null;
+}
+
+export function getCatalogModel(providerId: string, slug: string): { provider: CatalogProvider; model: CatalogModel } | undefined {
+  const provider = getCatalogProvider(providerId);
+  const model = provider?.models.find((m) => modelSlug(m) === slug);
+  return provider && model ? { provider, model } : undefined;
 }
