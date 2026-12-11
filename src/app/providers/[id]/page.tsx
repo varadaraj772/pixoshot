@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { MarketingFooter, MarketingHeader } from '../../components/layout/MarketingChrome';
 import { JsonLd, breadcrumbSchema, faqSchema } from '../../components/seo/JsonLd';
-import { CATALOG, CATALOG_CHECKED, getCatalogProvider, modelSlug, type CatalogProvider } from '../../content/providerCatalog';
+import { CATALOG, CATALOG_CHECKED, CATALOG_STALE_AFTER_DAYS, catalogAgeDays, getCatalogProvider, modelSlug, type CatalogProvider } from '../../content/providerCatalog';
 import { PROVIDER_DOCS } from '../../content/providerDocs';
 import { absoluteUrl } from '../../lib/site';
 
@@ -97,6 +97,11 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
             Open the studio with this provider
           </Link>
         </section>
+        {catalogAgeDays() > CATALOG_STALE_AFTER_DAYS && (
+          <p className="mt-4 rounded-lg border border-amber-300/40 bg-amber-50 p-3 text-sm text-amber-900">
+            These prices were last checked {catalogAgeDays()} days ago and may be out of date.
+          </p>
+        )}
         {provider.experimental && (
           <p className="mt-4 rounded-lg border border-amber-300/40 bg-amber-50 p-3 text-sm text-amber-900">
             Experimental in Pixoshot: the integration follows the official docs but has not been tested with a live key yet.

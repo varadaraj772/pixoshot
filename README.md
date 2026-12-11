@@ -8,7 +8,7 @@ Open-source, bring-your-own-key AI studio that turns raw product photos into mar
 - **Social and ad presets:** Instagram Feed (1080x1350), Story/Reel (1080x1920), Pinterest Pin (1000x1500) and a 21:9 web banner, each cropped to its exact size.
 - **One-click packs:** a marketplace listing pack and a social pack, one click per photo, exported as a ZIP. Marketplace rules change, so confirm current requirements in your seller dashboard.
 - **Editing:** multi-turn editing sessions, product reference profiles, before/after slider, mask-based edits.
-- **Layers:** layer decomposition and editable SVG layering.
+- **Layers:** layer decomposition (Nano Banana 3 and Seedream 5.5) and editable SVG layering.
 - **Nano Banana 3 harness:** 1K to 8K output, 14 aspect ratios, thinking levels, Google Search grounding, native upscaling, per-request cost estimates, and automatic output verification (exact size, file weight, product fill, pure-white border) for every white-background and fixed-size preset.
 - **Free checkers:** in-browser image compliance checkers for Amazon, Shopify, eBay, Walmart, Etsy, Instagram and Pinterest.
 - **Export:** platform-ready ZIP with per-image filenames.
@@ -32,7 +32,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open http://localhost:3000. Add a provider API key (Gemini, OpenAI, BFL, xAI, BytePlus, Ideogram, Luma, Kling or fal) in Settings, upload a product photo and pick a preset. Keys are stored in an encrypted httpOnly cookie; set `BYOK_COOKIE_SECRET` in production.
+Open http://localhost:3000. Add a provider API key (Gemini, OpenAI, BFL, xAI, BytePlus, Ideogram, Luma, Kling, Foundry, Qwen or fal) in Settings, upload a product photo and pick a preset. Keys are stored in an encrypted httpOnly cookie; set `BYOK_COOKIE_SECRET` in production.
 
 ## Providers and status
 
@@ -41,11 +41,13 @@ Open http://localhost:3000. Add a provider API key (Gemini, OpenAI, BFL, xAI, By
 | Google Gemini | Nano Banana 3, 2.1, 2 Lite, Pro | Tested path, default |
 | OpenAI | GPT Image 2.6 and 2.5 (Sunburst, Flare) | Follows official docs, mocked tests |
 | Black Forest Labs | FLUX 3.1, 3, 3 Klein, FLUX.2 Pro, Max, Flex, Klein | Follows official docs, mocked tests |
-| xAI, ByteDance, Ideogram, Luma, Kling, fal.ai | See `/providers` | Experimental, not yet tried with a live key |
+| xAI, ByteDance, Ideogram, Luma, Kling, Microsoft Foundry, Alibaba Qwen-Image, fal.ai | See `/providers` | Experimental, not yet tried with a live key |
 
 Prices and limits in the catalog were read from official docs and carry a checked date. They change often, so confirm them in each provider console. The catalog lives in `src/app/content/providerCatalog.ts`. Add a provider by writing an adapter in `src/server/adapters/`, registering models in `registry.ts` and adding catalog and key-guide entries.
 
-Not built yet: OpenAI masks, SVG and GIF output, Seedream layer decomposition, Gemini segmentation tasks, and providers that need a per-account endpoint (Microsoft Foundry, Alibaba Qwen-Image).
+Providers with a per-account host (Microsoft Foundry, Alibaba Qwen-Image) ask for an endpoint in Settings. It is checked against an allow-list of the provider's own domains before any request, so your key is never sent elsewhere.
+
+Not built yet: OpenAI masks, SVG and GIF output, and Gemini segmentation tasks.
 
 ## Tests
 

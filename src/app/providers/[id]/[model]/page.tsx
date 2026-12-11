@@ -48,6 +48,15 @@ export default async function ModelPage({ params }: { params: Params }) {
             { name: model.name, path },
           ]),
           faqSchema(faq),
+          ...(model.fromUsd !== undefined
+            ? [{
+                '@type': 'Product',
+                name: model.name,
+                brand: { '@type': 'Organization', name: provider.name },
+                description: `${model.name} image model. ${model.features.join(', ')}.`,
+                offers: { '@type': 'Offer', price: String(model.fromUsd), priceCurrency: 'USD', description: 'Lowest published list price per image' },
+              }]
+            : []),
           { '@type': 'WebPage', '@id': absoluteUrl(path), url: absoluteUrl(path), name: `${model.name} for product photos`, description: model.price, dateModified: CATALOG_CHECKED },
         ]}
       />

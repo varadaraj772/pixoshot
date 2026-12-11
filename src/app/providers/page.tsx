@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { MarketingFooter, MarketingHeader } from '../components/layout/MarketingChrome';
 import { JsonLd, breadcrumbSchema } from '../components/seo/JsonLd';
-import { CATALOG, CATALOG_CHECKED, PROVIDER_COVERAGE_NOTE } from '../content/providerCatalog';
+import { CATALOG, CATALOG_CHECKED, CATALOG_STALE_AFTER_DAYS, PROVIDER_COVERAGE_NOTE, catalogAgeDays } from '../content/providerCatalog';
+import ProviderTable from './ProviderTable';
 
 export const metadata: Metadata = {
   title: 'AI Image Model Providers: Features, Prices and Key Guides',
@@ -23,32 +24,28 @@ export default function ProvidersPage() {
           Prices were read from official pages on {CATALOG_CHECKED}. Confirm them in the provider console before large batches.
         </p>
 
-        <div className="mt-8 overflow-x-auto rounded-xl border border-zinc-200 bg-white">
-          <table className="w-full min-w-[720px] text-left text-sm">
-            <thead className="border-b border-zinc-200 text-xs uppercase tracking-wide text-zinc-500">
-              <tr>
-                <th className="p-3">Model</th>
-                <th className="p-3">Provider</th>
-                <th className="p-3">References</th>
-                <th className="p-3">Sizes</th>
-                <th className="p-3">List price</th>
-              </tr>
-            </thead>
-            <tbody>
-              {CATALOG.flatMap((p) =>
-                p.models.map((m) => (
-                  <tr key={`${p.id}-${m.name}`} className="border-b border-zinc-100 align-top last:border-0">
-                    <td className="p-3 font-medium text-zinc-950">{m.name}</td>
-                    <td className="p-3"><Link href={`/providers/${p.id}`} className="text-emerald-700 hover:underline">{p.name}</Link></td>
-                    <td className="p-3 text-zinc-600">{m.refs}</td>
-                    <td className="p-3 text-zinc-600">{m.sizes}</td>
-                    <td className="p-3 text-zinc-600">{m.price}</td>
-                  </tr>
-                )),
-              )}
-            </tbody>
-          </table>
-        </div>
+        <ProviderTable
+          rows={CATALOG.flatMap((p) =>
+            p.models.map((m) => ({
+              providerId: p.id,
+              provider: p.name,
+              model: m.name,
+              refs: m.refs,
+              sizes: m.sizes,
+              price: m.price,
+              maxRefs: m.maxRefs,
+              fromUsd: m.fromUsd,
+              transparency: m.transparency,
+              layers: m.layers,
+              experimental: p.experimental,
+            })),
+          )}
+        />
+        {catalogAgeDays() > CATALOG_STALE_AFTER_DAYS && (
+          <p className="mt-4 rounded-lg border border-amber-300/40 bg-amber-50 p-3 text-sm text-amber-900">
+            These prices were last checked {catalogAgeDays()} days ago and may be out of date. Confirm in each provider console.
+          </p>
+        )}
         <p className="mt-3 text-xs text-zinc-500">{PROVIDER_COVERAGE_NOTE}</p>
 
         <div className="mt-10 grid gap-4 sm:grid-cols-2">

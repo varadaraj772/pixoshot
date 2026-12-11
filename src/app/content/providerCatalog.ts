@@ -16,6 +16,12 @@ export interface CatalogModel {
   sizes: string;
   features: string[];
   note?: string;
+  /** Machine-readable facts used by the filter and structured data. */
+  maxRefs?: number;
+  /** Lowest published per-image price in USD, when the provider publishes one. */
+  fromUsd?: number;
+  transparency?: boolean;
+  layers?: boolean;
 }
 
 export interface CatalogProvider {
@@ -37,7 +43,42 @@ export interface CatalogProvider {
   choose: string[];
 }
 
-export const CATALOG: CatalogProvider[] = [
+const MODEL_FACTS: Record<string, { maxRefs: number; fromUsd?: number; transparency?: boolean; layers?: boolean }> = {
+  "Nano Banana 3": { maxRefs: 14, fromUsd: 0.0336, transparency: true },
+  "Nano Banana 2.1": { maxRefs: 14, fromUsd: 0.0336 },
+  "Nano Banana 2 Lite": { maxRefs: 3, fromUsd: 0.0336 },
+  "Nano Banana Pro": { maxRefs: 14, fromUsd: 0.134 },
+  "GPT Image 2.6 (Sunburst and Flare)": { maxRefs: 16, transparency: true },
+  "GPT Image 2.5 (Sunburst and Flare)": { maxRefs: 16 },
+  "FLUX 3.1 Image": { maxRefs: 10, fromUsd: 0.03 },
+  "FLUX 3 Image": { maxRefs: 10, fromUsd: 0.041 },
+  "FLUX 3 Image Klein": { maxRefs: 10, fromUsd: 0.008 },
+  "FLUX.2 Pro": { maxRefs: 8, fromUsd: 0.03 },
+  "FLUX.2 Max": { maxRefs: 8, fromUsd: 0.07 },
+  "FLUX.2 Flex": { maxRefs: 8, fromUsd: 0.05 },
+  "FLUX.2 Klein 9B and 4B": { maxRefs: 4, fromUsd: 0.014 },
+  "Grok Imagine 2.0": { maxRefs: 5, fromUsd: 0.04 },
+  "Grok Imagine (1.0)": { maxRefs: 3, fromUsd: 0.02 },
+  "Seedream 5.5": { maxRefs: 10, fromUsd: 0.02, transparency: true, layers: true },
+  "Seedream 5.0 Pro": { maxRefs: 10, fromUsd: 0.045, layers: true },
+  "Seedream 4.5": { maxRefs: 14, fromUsd: 0.04 },
+  "MAI-Image 2.7": { maxRefs: 5, fromUsd: 0.043, transparency: true },
+  "MAI-Image 2.7 Flash": { maxRefs: 5, fromUsd: 0.013, transparency: true },
+  "FLUX 3.1 on fal": { maxRefs: 10, fromUsd: 0.03 },
+  "Ideogram 4.6 edit": { maxRefs: 4, fromUsd: 0.008, transparency: true },
+  "Kling Image 4.0": { maxRefs: 10, fromUsd: 0.063 },
+  "Luma Uni-1 edit": { maxRefs: 8, fromUsd: 0.042 },
+  "Ideogram 4.6 Precise Edit (direct)": { maxRefs: 4 },
+  "Luma Uni-1 (direct)": { maxRefs: 8 },
+  "Luma Uni-1 Max (direct)": { maxRefs: 8 },
+  "Kling Image 4.0 (direct)": { maxRefs: 10, fromUsd: 0.063 },
+  "MAI-Image 2.7 (Foundry)": { maxRefs: 5 },
+  "MAI-Image 2.7 Flash (Foundry)": { maxRefs: 5 },
+  "Qwen-Image 2.0": { maxRefs: 3, fromUsd: 0.035 },
+  "Qwen-Image 2.0 Pro": { maxRefs: 3, fromUsd: 0.075 },
+};
+
+const CATALOG_SOURCE: CatalogProvider[] = [
   {
     id: 'gemini',
     name: 'Google Gemini (Nano Banana)',
@@ -313,6 +354,18 @@ export const CATALOG: CatalogProvider[] = [
     sources: [{ label: 'Model Studio API key docs', url: 'https://www.alibabacloud.com/help/en/model-studio/get-api-key' }],
   },
 ];
+
+export const CATALOG: CatalogProvider[] = CATALOG_SOURCE.map((provider) => ({
+  ...provider,
+  models: provider.models.map((model) => ({ ...model, ...MODEL_FACTS[model.name] })),
+}));
+
+/** Days since the catalog facts were last checked, measured at build time. */
+export function catalogAgeDays(now: Date = new Date()): number {
+  return Math.floor((now.getTime() - new Date(`${CATALOG_CHECKED}T00:00:00Z`).getTime()) / 86_400_000);
+}
+
+export const CATALOG_STALE_AFTER_DAYS = 30;
 
 export const PROVIDER_COVERAGE_NOTE =
   'Foundry and Qwen-Image ask for your own endpoint in Settings because every account has its own host.';
