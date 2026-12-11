@@ -569,3 +569,16 @@ describe('model options', () => {
     expect(result.assets[0]!.mimeType).toBe('image/jpeg');
   });
 });
+
+describe('fal per-model request bodies', () => {
+  const imgs = ['data:a', 'data:b'];
+  const req = (id: string, extra = {}) => ({ model: resolveModel(id), apiKey: 'k', prompt: 'p', aspectRatio: '4:5', resolution: '2K', ...extra });
+  it('uses the right fields per family', async () => {
+    const { buildFalBody } = await import('../../server/adapters/fal');
+    expect(buildFalBody(req('fal-ideogram-4.6'), imgs)).toMatchObject({ image_url: 'data:a', reference_image_urls: ['data:b'], quality: 'medium' });
+    expect(buildFalBody(req('fal-luma-uni-1'), imgs)).toMatchObject({ image_url: 'data:a', reference_image_urls: ['data:b'] });
+    expect(buildFalBody(req('fal-flux-3.1'), imgs)).toMatchObject({ image_urls: imgs, aspect_ratio: '4:5', resolution: '2k' });
+    expect(buildFalBody(req('fal-kling-4'), imgs)).toMatchObject({ resolution: '2K', aspect_ratio: '4:5' });
+    expect(buildFalBody(req('fal-mai-image-2.7'), imgs)).toMatchObject({ image_urls: imgs, resolution: '2K' });
+  });
+});

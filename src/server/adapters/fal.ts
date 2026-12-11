@@ -7,6 +7,47 @@ const POLL_DEADLINE_MS = 180_000;
 const POLL_INTERVAL_MS = 1_500;
 const MAX_INPUT_IMAGES = 10;
 
+/** fal schemas differ per model, so each family gets its own body (verified against fal schema pages, 2026-12-11). */
+export function buildFalBody(request: GenerationRequest, imageUrls: string[]): Record<string, unknown> {
+  const id = request.model.api_model_id;
+  const ratio = request.aspectRatio ?? '1:1';
+  const res = (request.resolution ?? '1K').toUpperCase();
+  const body: Record<string, unknown> = { prompt: request.prompt };
+  const opts = request.options ?? {};
+
+  if (id.startsWith('microsoft/mai-image')) {
+    body.image_urls = imageUrls.slice(0, 5);
+    body.resolution = res === '2K' ? '2K' : '1K';
+    body.output_format = 'png';
+    if (request.transparentBackground) body.background = 'transparent';
+  } else if (id.startsWith('blackforestlabs/flux-3.1')) {
+    body.image_urls = imageUrls;
+    body.aspect_ratio = ratio;
+    body.resolution = res.toLowerCase();
+    body.output_format = 'png';
+  } else if (id.startsWith('ideogram/')) {
+    body.image_url = imageUrls[0];
+    if (imageUrls.length > 1) body.reference_image_urls = imageUrls.slice(1, 4);
+    body.quality = opts.quality ?? 'medium';
+    if (request.transparentBackground) body.background = 'transparent';
+  } else if (id.startsWith('kling/')) {
+    body.image_urls = imageUrls;
+    body.aspect_ratio = ratio;
+    body.resolution = res === '4K' ? '4K' : '2K';
+    body.num_images = 1;
+  } else if (id.startsWith('luma/')) {
+    body.image_url = imageUrls[0];
+    if (imageUrls.length > 1) body.reference_image_urls = imageUrls.slice(1);
+    body.output_format = 'png';
+  } else {
+    body.image_urls = imageUrls;
+    body.aspect_ratio = ratio;
+    body.num_images = 1;
+    body.output_format = 'png';
+  }
+  return body;
+}
+
 interface QueueSubmit {
   request_id?: string;
   status_url?: string;
@@ -39,13 +80,7 @@ export class FalAdapter extends ModelAdapter {
       const submit = await fetch(`https://queue.fal.run/${request.model.api_model_id}`, {
         method: 'POST',
         headers,
-        body: JSON.stringify({
-          prompt: request.prompt,
-          image_urls: imageUrls,
-          aspect_ratio: request.aspectRatio ?? '1:1',
-          num_images: 1,
-          output_format: 'png',
-        }),
+        body: JSON.stringify(buildFalBody(request, imageUrls)),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
       if (!submit.ok) return await fail(submit, 'submit');

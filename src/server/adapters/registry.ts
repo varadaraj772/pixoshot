@@ -484,6 +484,21 @@ export const MODEL_REGISTRY: Record<string, ModelDefinition> = {
     supported_resolutions: ['1K', '2K'],
     supported_aspect_ratios: FAL_RATIOS,
     max_reference_images: 3,
+    options: [
+      {
+        id: 'quality',
+        label: 'Quality',
+        type: 'select',
+        default: 'medium',
+        choices: [
+          { value: 'very_low', label: 'Very low ($0.008)' },
+          { value: 'low', label: 'Low ($0.03)' },
+          { value: 'medium', label: 'Medium ($0.06)' },
+          { value: 'high', label: 'High ($0.22)' },
+        ],
+        help: 'Prices are per image at 2K or below, from fal. Check fal.ai for current rates.',
+      },
+    ],
     status: 'experimental',
   }),
   'fal-kling-4': defineModel({
@@ -493,7 +508,7 @@ export const MODEL_REGISTRY: Record<string, ModelDefinition> = {
     name: 'Kling Image 4.0 (via fal)',
     description: 'Kuaishou, up to 10 references (experimental)',
     capabilities: ['image_generation', 'image_editing'],
-    supported_resolutions: ['1K', '2K'],
+    supported_resolutions: ['2K', '4K'],
     supported_aspect_ratios: FAL_RATIOS,
     max_reference_images: 9,
     status: 'experimental',
