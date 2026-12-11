@@ -636,3 +636,27 @@ describe('direct Ideogram, Luma and Kling adapters', () => {
     expect(result.assets[0]!.data[0]).toBe(7);
   });
 });
+
+describe('Seedream layer decomposition', () => {
+  it('requests layers and returns them ordered by z_index', async () => {
+    const png = async (color: string) =>
+      (await sharp({ create: { width: 8, height: 8, channels: 4, background: color } }).png().toBuffer()).toString('base64');
+    fetchMock.mockResolvedValueOnce(
+      json({ data: [{ b64_json: await png('#ff0000'), z_index: 1, name: 'Product' }, { b64_json: await png('#ffffff'), z_index: 0, name: 'Background' }] }),
+    );
+    const { ByteDanceAdapter } = await import('../../server/adapters/bytedance');
+    const result = await new ByteDanceAdapter().decomposeLayers({
+      model: resolveModel('seedream-5.5'),
+      apiKey: 'k',
+      imageBytes: new TextEncoder().encode('in'),
+      targetLayers: 5,
+    });
+    const body = bodyOf(fetchMock.mock.calls[0]!);
+    expect(body.layer_decomposition).toBe(true);
+    expect(body.layer_decomposition_options).toEqual({ max_images: 5 });
+    expect(body.background).toBeUndefined();
+    expect(result.layers.map((l) => l.name)).toEqual(['Background', 'Product']);
+    expect(result.canvasWidth).toBe(8);
+    expect(result.alignmentGuaranteed).toBe(false);
+  });
+});

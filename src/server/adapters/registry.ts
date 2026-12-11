@@ -448,6 +448,7 @@ export const MODEL_REGISTRY: Record<string, ModelDefinition> = {
     max_reference_images: 9,
     options: SEEDREAM_OPTIONS,
     supports_transparency: true,
+    supports_layer_decomposition: true,
     status: 'experimental',
   }),
   'ideogram-4.6-edit': defineModel({

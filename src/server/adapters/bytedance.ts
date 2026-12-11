@@ -1,6 +1,15 @@
 /** ByteDance Seedream (BytePlus ModelArk) provider adapter. */
 import { b64decode, b64encode, downloadImage, errorMessage, isRetryableStatus, isTimeoutError, mapProviderStatus, sizeForRatio } from './http';
-import { ModelAdapter, ProviderAdapterError, type GenerationRequest, type GenerationResult } from './types';
+import { parseLayerImage } from './imageUtils';
+import {
+  ModelAdapter,
+  ProviderAdapterError,
+  type DecomposedLayer,
+  type DecompositionRequest,
+  type DecompositionResult,
+  type GenerationRequest,
+  type GenerationResult,
+} from './types';
 
 const MAX_INPUT_IMAGES = 10;
 const AREA: Record<string, number> = { '1K': 1024 * 1024, '2K': 2048 * 2048 };
@@ -75,5 +84,93 @@ export class ByteDanceAdapter extends ModelAdapter {
     if (!asset) throw new ProviderAdapterError('Seedream API did not return image data', { provider: 'bytedance', statusCode: 502 });
 
     return { assets: [asset], provider: this.provider, modelId: request.model.id, apiModelId: request.model.api_model_id };
+  }
+
+  /** Seedream layer decomposition: one image in, a base plus up to 99 RGBA layers out (all-or-nothing). */
+  override async decomposeLayers(request: DecompositionRequest): Promise<DecompositionResult> {
+    const body: Record<string, unknown> = {
+      model: request.model.api_model_id,
+      image: `data:${request.mimeType || 'image/png'};base64,${b64encode(request.imageBytes)}`,
+      layer_decomposition: true,
+      layer_decomposition_options: { max_images: Math.min(100, Math.max(2, request.targetLayers ?? 8)) },
+      size: 'auto',
+      response_format: 'b64_json',
+      watermark: false,
+    };
+    if (request.instructions) body.prompt = request.instructions;
+
+    let response: Response;
+    try {
+      response = await fetch('https://ark.ap-southeast.bytepluses.com/api/v3/images/generations', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${request.apiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(240_000),
+      });
+    } catch (err) {
+      throw new ProviderAdapterError(
+        isTimeoutError(err) ? 'Seedream layer request timed out' : `Seedream transport error: ${errorMessage(err)}`,
+        { provider: 'bytedance', statusCode: isTimeoutError(err) ? 504 : 502, retryable: true },
+      );
+    }
+    if (!response.ok) {
+      const text = await response.text().catch(() => '');
+      throw new ProviderAdapterError(`Seedream API error (${response.status}): ${text.slice(0, 300)}`, {
+        provider: 'bytedance',
+        statusCode: mapProviderStatus(response.status),
+        retryable: isRetryableStatus(response.status),
+      });
+    }
+
+    const payload = (await response.json()) as {
+      data?: Array<{ b64_json?: string; url?: string; z_index?: number; name?: string; error?: unknown }>;
+    };
+    const items = (payload.data ?? []).filter((item) => !item.error && (item.b64_json || item.url));
+    if (!items.length) throw new ProviderAdapterError('Seedream did not return any layers', { provider: 'bytedance', statusCode: 502 });
+    items.sort((a, b) => (a.z_index ?? 0) - (b.z_index ?? 0));
+
+    const layers: DecomposedLayer[] = [];
+    for (const [idx, item] of items.entries()) {
+      let bytes: Uint8Array;
+      try {
+        bytes = item.b64_json ? b64decode(item.b64_json) : (await downloadImage(item.url!)).data;
+      } catch (err) {
+        throw new ProviderAdapterError(`Seedream layer ${idx} download failed: ${errorMessage(err)}`, { provider: 'bytedance', statusCode: 502, retryable: true });
+      }
+      const parsed = await parseLayerImage(bytes).catch((err: unknown) => {
+        throw new ProviderAdapterError(`Malformed layer ${idx} returned by Seedream: ${errorMessage(err)}`, { provider: 'bytedance', statusCode: 502 });
+      });
+      layers.push({
+        layerId: `layer_${idx}`,
+        name: item.name || (idx === 0 ? 'Background' : `Layer ${idx}`),
+        order: idx,
+        data: parsed.png,
+        mimeType: 'image/png',
+        metadata: { width: parsed.width, height: parsed.height, hasAlpha: parsed.hasAlpha, offsetX: null, offsetY: null, alignmentMode: 'full_canvas_registered' },
+      });
+    }
+
+    const { width: canvasWidth, height: canvasHeight } = layers[0]!.metadata;
+    const allMatch = layers.every((l) => l.metadata.width === canvasWidth && l.metadata.height === canvasHeight);
+    for (const l of layers) {
+      if (allMatch) {
+        l.metadata.offsetX = 0;
+        l.metadata.offsetY = 0;
+      } else if (l.metadata.width !== canvasWidth || l.metadata.height !== canvasHeight) {
+        l.metadata.alignmentMode = 'unaligned_dimensions';
+      }
+    }
+    return {
+      layers,
+      provider: this.provider,
+      modelId: request.model.id,
+      apiModelId: request.model.api_model_id,
+      canvasWidth,
+      canvasHeight,
+      alignmentGuaranteed: false,
+      alignmentNote: allMatch
+        ? `All ${layers.length} layers share the ${canvasWidth}x${canvasHeight} canvas, but Seedream does not document alignment guarantees.`
+        : 'Seedream returned layers of different sizes without usable offsets, so exact reconstruction is not guaranteed.',
+    };
   }
 }
