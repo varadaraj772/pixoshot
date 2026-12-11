@@ -1,4 +1,5 @@
 /** Kling Image 4.0 direct adapter (Singapore endpoint, Bearer API key). */
+import sharp from 'sharp';
 import { b64encode, downloadImage, errorMessage, isRetryableStatus, isTimeoutError, mapProviderStatus, sleep } from './http';
 import { ModelAdapter, ProviderAdapterError, type GenerationRequest, type GenerationResult } from './types';
 
@@ -11,11 +12,23 @@ export class KlingAdapter extends ModelAdapter {
   readonly provider = 'kling' as const;
 
   async generate(request: GenerationRequest): Promise<GenerationResult> {
-    const images = [request.imageBytes ?? new Uint8Array(), ...(request.referenceImages ?? []).map((r) => r.data)].slice(0, MAX_IMAGES);
+    // Kling documents JPEG and PNG reference images only, so re-encode anything else as PNG.
+    const normalise = async (bytes: Uint8Array): Promise<Uint8Array> => {
+      try {
+        const meta = await sharp(bytes).metadata();
+        if (meta.format === 'png' || meta.format === 'jpeg') return bytes;
+        return new Uint8Array(await sharp(bytes).png().toBuffer());
+      } catch {
+        return bytes;
+      }
+    };
+    const images = await Promise.all(
+      [request.imageBytes ?? new Uint8Array(), ...(request.referenceImages ?? []).map((r) => r.data)].slice(0, MAX_IMAGES).map(normalise),
+    );
     const refs = images.map((bytes, i) => `@Image${i + 1}`);
     const contents: Array<Record<string, unknown>> = [
       { type: 'prompt', text: `Edit ${refs[0]}${refs.length > 1 ? ` using ${refs.slice(1).join(', ')} as references` : ''}. ${request.prompt}` },
-      ...images.map((bytes, i) => ({ type: 'refer_image', base64: b64encode(bytes), id: `Image${i + 1}` })),
+      ...images.map((bytes, i) => ({ type: 'refer_image', url: b64encode(bytes), id: `Image${i + 1}` })),
     ];
     const resolution = (request.resolution ?? '2K').toLowerCase() === '4k' ? '4k' : '2k';
     const body = {

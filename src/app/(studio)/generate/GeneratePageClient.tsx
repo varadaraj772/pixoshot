@@ -602,11 +602,13 @@ const GeneratePageClient = () => {
             ? folder.folder((image.sourceImageName || 'product').replace(/\.[^/.]+$/, '').replace(/[^\w.-]+/g, '_'))
             : folder;
         (skuFolder ?? folder).file(fileName, blob);
-        const qa = image.qa ? (image.qa.passed ? ' [verified]' : ' [needs review]') : '';
+        const qa = image.qa ? (image.qa.passed ? ' [verified]' : ' [needs review]') : ' [not checked]';
         manifest.push(`${fileName} - ${image.preset || image.template || 'image'}${qa}`);
       });
 
       await Promise.all(downloadPromises);
+      const needsReview = filteredImages.filter((image) => image.qa && !image.qa.passed).length;
+      if (needsReview > 0) showToast(`${needsReview} image${needsReview === 1 ? '' : 's'} failed marketplace checks. See README.txt in the ZIP.`, 'info');
       folder.file('README.txt', manifest.join('\n'));
       const content = await zip.generateAsync({ type: 'blob' });
       const url = window.URL.createObjectURL(content);

@@ -122,7 +122,8 @@ const GalleryPageClient = () => {
           const fileName =
             image.exportName || `${image.originalImageName || `pixoshot_${index + 1}`}.${extension}`;
           folder.file(fileName, blob);
-          manifest.push(`${fileName} - ${image.preset || image.template || 'image'}`);
+          const qa = image.qa ? (image.qa.passed ? ' [verified]' : ' [needs review]') : ' [not checked]';
+          manifest.push(`${fileName} - ${image.preset || image.template || 'image'}${qa}`);
         })
       );
       folder.file('README.txt', manifest.join('\n'));

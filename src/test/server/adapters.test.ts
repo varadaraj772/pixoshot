@@ -1,5 +1,6 @@
 // @vitest-environment node
 import sharp from 'sharp';
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BFLAdapter,
@@ -18,13 +19,30 @@ import {
   setSvgSanitizer,
 } from '@/server/adapters';
 
+vi.mock('node:dns/promises', () => ({
+  lookup: vi.fn(async (host: string) =>
+    host === 'sneaky.example.com' ? [{ address: '10.0.0.5', family: 4 }] : [{ address: '93.184.216.34', family: 4 }],
+  ),
+}));
+
 const fetchMock = vi.fn();
+
+/** Advance fake timers until a promise settles, giving real async work (sharp, streams) time to finish. */
+async function settleWithTimers(promise: Promise<unknown>): Promise<void> {
+  let done = false;
+  promise.then(() => (done = true), () => (done = true));
+  for (let i = 0; i < 200 && !done; i += 1) {
+    await vi.advanceTimersByTimeAsync(3000);
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+}
 
 beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   setSvgSanitizer(null);
 });
@@ -510,9 +528,9 @@ describe('xAI, ByteDance and fal adapters', () => {
       .mockResolvedValueOnce(json({ status: 'COMPLETED' }))
       .mockResolvedValueOnce(json({ images: [{ url: 'https://v3.fal.media/out.png' }] }))
       .mockResolvedValueOnce(new Response(new Uint8Array([9, 9]), { headers: { 'content-type': 'image/png' } }));
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const promise = new FalAdapter().generate({ ...base, model: resolveModel('fal-mai-image-2.7') });
-    await vi.runAllTimersAsync();
+    await settleWithTimers(promise);
     const result = await promise;
     vi.useRealTimers();
     expect(Array.from(result.assets[0]!.data)).toEqual([9, 9]);
@@ -526,9 +544,9 @@ describe('xAI, ByteDance and fal adapters', () => {
       .mockResolvedValueOnce(json({ status_url: 'https://queue.fal.run/s', response_url: 'https://queue.fal.run/r' }))
       .mockResolvedValueOnce(json({ status: 'COMPLETED' }))
       .mockResolvedValueOnce(json({ images: [{ url: 'http://169.254.169.254/latest' }] }));
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const promise = new FalAdapter().generate({ ...base, model: resolveModel('fal-flux-3.1') }).catch((e: unknown) => e);
-    await vi.runAllTimersAsync();
+    await settleWithTimers(promise);
     const err = await promise;
     vi.useRealTimers();
     expect(err).toBeInstanceOf(Error);
@@ -601,7 +619,7 @@ describe('direct Ideogram, Luma and Kling adapters', () => {
   });
 
   it('polls Luma until completed', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const { LumaAdapter } = await import('../../server/adapters/luma');
     fetchMock
       .mockResolvedValueOnce(json({ id: 'g1', state: 'queued' }))
@@ -609,7 +627,7 @@ describe('direct Ideogram, Luma and Kling adapters', () => {
       .mockResolvedValueOnce(json({ state: 'completed', output: [{ url: 'https://cdn.luma.ai/o.png' }] }))
       .mockResolvedValueOnce(new Response(new Uint8Array([9]), { headers: { 'content-type': 'image/png' } }));
     const pending = new LumaAdapter().generate({ ...base, model: resolveModel('luma-uni-1') });
-    await vi.runAllTimersAsync();
+    await settleWithTimers(pending);
     const result = await pending;
     vi.useRealTimers();
     const body = bodyOf(fetchMock.mock.calls[0]!);
@@ -619,20 +637,21 @@ describe('direct Ideogram, Luma and Kling adapters', () => {
   });
 
   it('submits and polls Kling', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const { KlingAdapter } = await import('../../server/adapters/kling');
     fetchMock
       .mockResolvedValueOnce(json({ code: 0, data: { id: 't1', status: 'submitted' } }))
       .mockResolvedValueOnce(json({ data: [{ status: 'succeeded', outputs: [{ url: 'https://cdn.kling.ai/o.png' }] }] }))
       .mockResolvedValueOnce(new Response(new Uint8Array([7]), { headers: { 'content-type': 'image/png' } }));
     const pending = new KlingAdapter().generate({ ...base, model: resolveModel('kling-4'), resolution: '4K', aspectRatio: '4:3' });
-    await vi.runAllTimersAsync();
+    await settleWithTimers(pending);
     const result = await pending;
     vi.useRealTimers();
     const body = bodyOf(fetchMock.mock.calls[0]!) as { settings: Record<string, unknown>; contents: Array<Record<string, unknown>> };
     expect(String(fetchMock.mock.calls[0]![0])).toContain('/image-generation/kling-4.0');
     expect(body.settings).toMatchObject({ resolution: '4k', aspect_ratio: '4:3', n: 1 });
-    expect(body.contents[1]).toMatchObject({ type: 'refer_image', id: 'Image1' });
+    expect(body.contents[1]).toMatchObject({ type: 'refer_image', id: 'Image1', url: expect.any(String) });
+    expect(body.contents[1]).not.toHaveProperty('base64');
     expect(result.assets[0]!.data[0]).toBe(7);
   });
 });
@@ -710,5 +729,52 @@ describe('endpoint providers (Foundry and Qwen)', () => {
     const body = bodyOf(fetchMock.mock.calls[0]!) as { input: { messages: Array<{ content: unknown[] }> } };
     expect(body.input.messages[0]!.content).toHaveLength(2);
     expect(result.assets[0]!.data[0]).toBe(4);
+  });
+});
+
+describe('downloadImage hardening', () => {
+  it('flags private addresses', async () => {
+    const { isPrivateAddress } = await import('../../server/adapters/http');
+    for (const bad of ['10.1.2.3', '127.0.0.1', '169.254.169.254', '172.20.0.1', '192.168.1.1', '100.64.0.1', '::1', 'fd00::1', '::ffff:10.0.0.1']) {
+      expect(isPrivateAddress(bad), bad).toBe(true);
+    }
+    for (const ok of ['93.184.216.34', '8.8.8.8', '2606:4700::1111']) expect(isPrivateAddress(ok), ok).toBe(false);
+  });
+
+  it('refuses a public name that resolves to a private address', async () => {
+    const { downloadImage } = await import('../../server/adapters/http');
+    await expect(downloadImage('https://sneaky.example.com/a.png')).rejects.toThrow(/non-public/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('stops streaming once the byte limit is crossed', async () => {
+    const { downloadImage } = await import('../../server/adapters/http');
+    const chunk = new Uint8Array(8 * 1024 * 1024);
+    let sent = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        sent += 1;
+        controller.enqueue(chunk);
+        if (sent > 20) controller.close();
+      },
+    });
+    fetchMock.mockResolvedValueOnce(new Response(body, { headers: { 'content-type': 'image/png' } }));
+    await expect(downloadImage('https://cdn.example.com/huge.png')).rejects.toThrow(/too large/);
+    expect(sent).toBeLessThan(10);
+  });
+});
+
+describe('Ideogram oversized sources', () => {
+  it('scales a source above 4,194,304 pixels before sending', async () => {
+    const { IdeogramAdapter } = await import('../../server/adapters/ideogram');
+    const big = await sharp({ create: { width: 3000, height: 2000, channels: 3, background: '#888' } }).png().toBuffer();
+    fetchMock
+      .mockResolvedValueOnce(json({ data: [{ url: 'https://ideogram.ai/o.png' }] }))
+      .mockResolvedValueOnce(new Response(new Uint8Array([1]), { headers: { 'content-type': 'image/png' } }));
+    await new IdeogramAdapter().generate({ model: resolveModel('ideogram-4.6-edit'), apiKey: 'k', prompt: 'p', imageBytes: new Uint8Array(big), mimeType: 'image/png' });
+    const form = (fetchMock.mock.calls[0]![1] as { body: FormData }).body;
+    const sent = form.get('image') as Blob;
+    const meta = await sharp(Buffer.from(await sent.arrayBuffer())).metadata();
+    expect((meta.width ?? 0) * (meta.height ?? 0)).toBeLessThanOrEqual(4_194_304);
   });
 });

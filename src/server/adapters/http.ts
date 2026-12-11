@@ -1,4 +1,5 @@
 /** Small shared helpers for provider REST calls (internal). */
+import { lookup } from 'node:dns/promises';
 
 export function isTimeoutError(err: unknown): boolean {
   return err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
@@ -48,15 +49,65 @@ export function isSafeRemoteUrl(raw: string): boolean {
   return true;
 }
 
-/** Download an image a provider returned by URL. Provider-controlled, so https only and size capped. */
+/** True for loopback, private, link-local and other non-public IP literals (v4 and v6). */
+export function isPrivateAddress(address: string): boolean {
+  const v4 = address.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+  if (v4) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])];
+    return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || a >= 224;
+  }
+  const v6 = address.toLowerCase();
+  if (v6.startsWith('::ffff:')) return isPrivateAddress(v6.slice(7));
+  return v6 === '::' || v6 === '::1' || v6.startsWith('fc') || v6.startsWith('fd') || v6.startsWith('fe8') || v6.startsWith('fe9') || v6.startsWith('fea') || v6.startsWith('feb');
+}
+
+/** Resolve the hostname and refuse private results, so a public name cannot point inside the network. */
+async function assertPublicHost(url: string): Promise<void> {
+  const host = new URL(url).hostname;
+  const results = await lookup(host, { all: true });
+  if (!results.length || results.some((entry) => isPrivateAddress(entry.address))) {
+    throw new Error('Provider image host resolves to a non-public address');
+  }
+}
+
+/** Read a body with a hard byte cap, aborting as soon as the limit is crossed. */
+async function readCapped(response: Response, limit: number): Promise<Uint8Array> {
+  if (!response.body) {
+    const data = new Uint8Array(await response.arrayBuffer());
+    if (data.byteLength > limit) throw new Error('Provider image is too large');
+    return data;
+  }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > limit) {
+      await reader.cancel().catch(() => {});
+      throw new Error('Provider image is too large');
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out;
+}
+
+/** Download an image a provider returned by URL. Provider-controlled, so https only, public hosts only and size capped while streaming. */
 export async function downloadImage(url: string, timeoutMs = 60_000): Promise<{ data: Uint8Array; mimeType: string }> {
   if (!isSafeRemoteUrl(url)) throw new Error('Provider returned an unsafe image URL');
+  await assertPublicHost(url);
   const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), redirect: 'error' });
   if (!response.ok) throw new Error(`Image download failed (${response.status})`);
   const declared = Number(response.headers.get('content-length') ?? 0);
   if (declared > MAX_DOWNLOAD_BYTES) throw new Error('Provider image is too large');
-  const data = new Uint8Array(await response.arrayBuffer());
-  if (data.byteLength > MAX_DOWNLOAD_BYTES) throw new Error('Provider image is too large');
+  const data = await readCapped(response, MAX_DOWNLOAD_BYTES);
   const type = (response.headers.get('content-type') || '').split(';')[0]!.trim();
   return { data, mimeType: type.startsWith('image/') ? type : 'image/png' };
 }

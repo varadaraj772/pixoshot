@@ -458,7 +458,7 @@ export const MODEL_REGISTRY: Record<string, ModelDefinition> = {
     provider: 'ideogram',
     api_model_id: 'ideogram-4-6',
     name: 'Ideogram 4.6 Precise Edit',
-    description: 'Ideogram direct API, up to 4 references, output keeps source size (experimental)',
+    description: 'Ideogram direct API, up to 4 references, output keeps source size up to 4.19MP (experimental)',
     capabilities: ['image_generation', 'image_editing'],
     supported_resolutions: ['1K'],
     supported_aspect_ratios: ['1:1'],

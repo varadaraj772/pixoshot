@@ -280,7 +280,7 @@ const CATALOG_SOURCE: CatalogProvider[] = [
     choose: ['Pick the direct API if you already hold Ideogram credits.', 'Pick the fal route if you want one key for many vendors and a published price table.'],
     keyGuide: '/guides/get-ideogram-api-key',
     models: [
-      { name: 'Ideogram 4.6 Precise Edit (direct)', studioId: 'ideogram-4.6-edit', price: 'Direct edit pricing is not published as a table. Use the dry run price quote. On fal: $0.008 very low, $0.03 low, $0.06 medium, $0.22 high.', refs: 'Up to 4 references', sizes: 'Output matches the source, capped at 16.7MP', features: ['Quality levels', 'Mask edits (API only)', 'Seed'] },
+      { name: 'Ideogram 4.6 Precise Edit (direct)', studioId: 'ideogram-4.6-edit', price: 'Direct edit pricing is not published as a table. Use the dry run price quote. On fal: $0.008 very low, $0.03 low, $0.06 medium, $0.22 high.', refs: 'Up to 4 references', sizes: 'Matches the source up to 4.19MP, larger sources are scaled down first', features: ['Quality levels', 'Mask edits (API only)', 'Seed'] },
     ],
     platform: ['Prepaid credits from $10, balance cap $2,000', 'Result URLs expire after 24 hours', 'Default concurrency is 10 images in progress'],
     limits: ['Pixoshot sends no mask yet'],
