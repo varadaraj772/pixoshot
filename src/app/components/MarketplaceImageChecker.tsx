@@ -206,7 +206,7 @@ const PLATFORM_CONFIG: Record<MarketplacePlatform, MarketplacePlatformConfig> = 
     otherLabel: 'All image checkers',
     whatChecks: [
       'Main image dimensions (2000x2000 recommended) and zoom (>= 1000px)',
-      'File size under 10MB',
+      'File size under 10MB (a commonly cited cap)',
       'Near-white border (proxy for pure white RGB 255,255,255)',
       'Approximate product fill inside the frame (~85%)',
     ],
@@ -230,7 +230,7 @@ const PLATFORM_CONFIG: Record<MarketplacePlatform, MarketplacePlatformConfig> = 
         label: 'Zoom-eligible',
         detail: result.width >= 1000 && result.height >= 1000 ? 'Yes' : 'No',
         status: statusFor(result.width >= 1000 && result.height >= 1000),
-        help: 'Amazon enables zoom when the longest side is at least 1000px.',
+        help: 'Amazon prefers images larger than 1000px on each side so zoom works.',
       },
       {
         label: 'Square 1:1 ratio',
@@ -242,7 +242,7 @@ const PLATFORM_CONFIG: Record<MarketplacePlatform, MarketplacePlatformConfig> = 
         label: 'File size',
         detail: `${(result.fileSize / (1024 * 1024)).toFixed(1)} MB`,
         status: statusFor(result.fileSize <= 10 * 1024 * 1024),
-        help: 'Amazon requires files under 10MB. JPEG is preferred.',
+        help: 'Amazon prefers JPEG and says to keep files small. 10MB is the commonly cited cap.',
       },
       {
         label: 'White border',

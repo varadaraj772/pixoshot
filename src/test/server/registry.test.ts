@@ -61,7 +61,7 @@ describe('MODEL_REGISTRY', () => {
   it('looks up target dimensions', () => {
     expect(getTargetDimensions('nano-banana-3', '1K', '1:1')).toEqual([1024, 1024]);
     expect(getTargetDimensions('gemini-nano-banana-3', '2K', '16:9')).toEqual([2752, 1536]);
-    expect(getTargetDimensions('gpt-image-1', '1K', '1:1')).toBeNull();
+    expect(getTargetDimensions('gpt-image-2', '1K', '1:1')).toBeNull();
     expect(getTargetDimensions('nope', '1K', '1:1')).toBeNull();
   });
 });

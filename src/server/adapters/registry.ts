@@ -160,11 +160,11 @@ export const MODEL_REGISTRY: Record<string, ModelDefinition> = {
     supported_aspect_ratios: GEMINI_STANDARD_RATIOS,
     max_reference_images: 1,
   }),
-  'gpt-image-1': defineModel({
-    id: 'gpt-image-1',
+  'gpt-image-2': defineModel({
+    id: 'gpt-image-2',
     provider: 'openai',
-    api_model_id: 'gpt-image-1',
-    name: 'GPT Image 1',
+    api_model_id: 'gpt-image-2',
+    name: 'GPT Image 2',
     description: 'OpenAI, 1K',
     capabilities: ['image_generation', 'image_editing'],
     supported_resolutions: ['1K'],
@@ -175,6 +175,8 @@ export const MODEL_REGISTRY: Record<string, ModelDefinition> = {
 
 export const MODEL_ALIASES: Record<string, string> = {
   'gemini-nano-banana-3': 'nano-banana-3',
+  // OpenAI shut down gpt-image-1 on 2026-10-23. Saved settings that still name it use gpt-image-2.
+  'gpt-image-1': 'gpt-image-2',
 };
 
 export const DEFAULT_MODEL_ID = 'nano-banana-3';

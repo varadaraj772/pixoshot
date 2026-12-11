@@ -49,7 +49,7 @@ const faqs = [
   },
   {
     q: 'Which AI image models are supported in Pixoshot?',
-    a: 'Nano Banana 3 (Gemini) is the default and the only model with thinking, grounding and native upscale. Gemini 3.1 Flash Image, Gemini 3 Pro Image, Black Forest Labs FLUX.2 Pro and OpenAI GPT Image 1 are also supported.',
+    a: 'Nano Banana 3 (Gemini) is the default and the only model with thinking, grounding and native upscale. Gemini 3.1 Flash Image, Gemini 3 Pro Image, Black Forest Labs FLUX.2 Pro and OpenAI GPT Image 2 are also supported.',
   },
   {
     q: 'Which platforms and sizes does Pixoshot support?',

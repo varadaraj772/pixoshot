@@ -20,7 +20,7 @@ export const PROVIDER_KEY_CONFIG: readonly ProviderKeyConfigItem[] = [
   },
   {
     id: 'openai',
-    label: 'OpenAI (GPT Image 1)',
+    label: 'OpenAI (GPT Image 2)',
     placeholder: 'Paste your OpenAI API key',
     legacyKey: 'pixoshot_openai_api_key',
   },

@@ -21,10 +21,10 @@ const NB3_MODEL: ModelDefinition = {
 };
 
 const OPENAI_MODEL: ModelDefinition = {
-  id: 'gpt-image-1',
+  id: 'gpt-image-2',
   provider: 'openai',
-  api_model_id: 'gpt-image-1',
-  name: 'GPT Image 1',
+  api_model_id: 'gpt-image-2',
+  name: 'GPT Image 2',
   description: 'OpenAI 1K',
   capabilities: ['image_generation'],
   supported_resolutions: ['1K'],

@@ -14,7 +14,7 @@ export const NANO_BANANA_GUIDES: Guide[] = [
       'Nano Banana 3 is Google’s new image model (launched December 8, 2026): object-level editing, layers, transparency, 8K upscaling and per-image API pricing. Use it free in an open-source studio.',
     heading: 'Nano Banana 3: features, pricing and how to use it',
     answer:
-      'Nano Banana 3 is Google’s image generation and editing model, launched on December 8, 2026. It adds object-level editing, editable layers, transparent backgrounds, exact hex colour control and upscaling to 8K. API pricing is reported at about $0.034 per 1K image up to about $0.34 per 8K image. It is available in the Gemini app, Google Flow and the Gemini API.',
+      'Nano Banana 3 is Google’s image generation and editing model, launched on December 8, 2026. It adds object-level editing, editable layers, transparent backgrounds, exact hex colour control and upscaling to 8K. Google’s API pricing runs from $0.0336 per 1K image up to $0.3402 per 8K image. It is available in the Gemini app, Google Flow and the Gemini API.',
     sections: [
       {
         heading: 'What is new in Nano Banana 3',
@@ -31,7 +31,7 @@ export const NANO_BANANA_GUIDES: Guide[] = [
       {
         heading: 'Nano Banana 3 API pricing per image',
         table: {
-          headers: ['Output size', 'Reported price per image'],
+          headers: ['Output size', 'Price per image (Google pricing page)'],
           rows: [
             ['1K', 'About $0.0336'],
             ['2K', 'About $0.0504'],
@@ -49,7 +49,7 @@ export const NANO_BANANA_GUIDES: Guide[] = [
         bullets: [
           'The Gemini app and Google Search, with limits that vary by plan.',
           'Google Flow, for layered editing.',
-          'The Gemini API, billed per image. Several outlets report the API has no free tier.',
+          'The Gemini API, billed per image. Google’s pricing page shows no free tier for the API.',
           'Google AI Pro and Ultra subscribers also get it in Google Pics, Docs, Slides and Drive, as reported at launch.',
           'Pixoshot, a free open-source studio where you bring your own Gemini API key.',
         ],
@@ -58,7 +58,7 @@ export const NANO_BANANA_GUIDES: Guide[] = [
         heading: 'Using Nano Banana 3 for product photography',
         paragraphs: [
           'Product photos need the product to stay exactly the same while the scene changes. Nano Banana 3’s consistency and object-level editing suit that job, and its transparency and layer features make cut-outs and text overlays practical.',
-          'Pixoshot wraps the model for sellers: one click turns a phone photo into an Amazon main image, a lifestyle scene, an infographic and a Shopify hero, each cropped to its exact size and checked. It also exposes thinking level, Google Search grounding, up to 14 reference images, 14 aspect ratios, mask editing, layer decomposition, SVG layering and 2K, 4K or 8K upscaling.',
+          'Pixoshot wraps the model for sellers: one click turns a phone photo into an Amazon main image, a lifestyle scene, an infographic and a Shopify hero, each cropped to its exact size and checked. It also exposes thinking level, Google Search grounding, up to 14 reference images (10 objects plus 4 characters), 14 aspect ratios, mask editing, layer decomposition, SVG layering and 2K, 4K or 8K upscaling.',
         ],
       },
       {
@@ -78,13 +78,18 @@ export const NANO_BANANA_GUIDES: Guide[] = [
     faqs: [
       { q: 'What is Nano Banana 3?', a: 'Nano Banana 3 is Google’s image generation and editing model, launched on December 8, 2026. It focuses on precise object-level editing, editable layers, transparent backgrounds, exact colour control and 8K upscaling.' },
       { q: 'When was Nano Banana 3 released?', a: 'Google launched Nano Banana 3 on December 8, 2026, according to launch coverage. It rolled out across the Gemini app, Google Search, Google Flow and the Gemini API.' },
-      { q: 'How much does Nano Banana 3 cost?', a: 'Reported API prices are about $0.0336 for a 1K image, $0.0504 for 2K, $0.113 for 4K and $0.34 for 8K. Batch requests are reported at about half price. Check Google’s pricing page for current figures.' },
-      { q: 'Is Nano Banana 3 free?', a: 'Consumer access in the Gemini app is reported to be free with plan-dependent limits. The Gemini API is billed per image, and several outlets report no free API tier. Pixoshot itself is free and open source, but you pay Google for the images you generate.' },
+      { q: 'How much does Nano Banana 3 cost?', a: 'Google’s pricing page lists $0.0336 for a 1K image, $0.0504 for 2K, $0.113 for 4K and $0.3402 for 8K. Batch requests are half price. Check the pricing page for current figures.' },
+      { q: 'Is Nano Banana 3 free?', a: 'Consumer access in the Gemini app is reported to be free with plan-dependent limits. The Gemini API is billed per image, and Google’s pricing page shows no free API tier. Pixoshot itself is free and open source, but you pay Google for the images you generate.' },
       { q: 'Can Nano Banana 3 make transparent backgrounds and layers?', a: 'Yes. Launch coverage describes transparent backgrounds, splitting an image into background, object and text layers, and layered SVG output. Pixoshot exposes mask editing, layer decomposition and SVG layering.' },
       { q: 'Can I use Nano Banana 3 for Amazon and Shopify product photos?', a: 'Yes. Pixoshot uses Nano Banana 3 to create Amazon main images on pure white, Shopify heroes, lifestyle scenes and infographics, then crops each to the exact size and checks it.' },
     ],
     cta: { label: 'Try Nano Banana 3 in the studio', href: '/generate' },
     related: ['nano-banana-3-pricing', 'nano-banana-3-prompts-product-photography', 'nano-banana-3-harness', 'nano-banana-3-vs-nano-banana-pro'],
+    sources: [
+      { label: 'Google blog: Nano Banana 3', url: 'https://blog.google/innovation-and-ai/models-and-research/gemini-models/nano-banana-3/' },
+      { label: 'Gemini API model page', url: 'https://aistudio.google.com/docs/models/gemini-nano-banana-3' },
+      { label: 'Gemini API image generation docs', url: 'https://aistudio.google.com/docs/image-generation' },
+    ],
     updated: UPDATED,
   },
   {
@@ -95,7 +100,7 @@ export const NANO_BANANA_GUIDES: Guide[] = [
       'Nano Banana 3 API pricing from 1K to 8K, plus what a four-image listing pack costs per product and for 100 SKUs. Updated December 2026.',
     heading: 'Nano Banana 3 API pricing and what a listing costs',
     answer:
-      'Nano Banana 3 is reported at about $0.0336 per 1K image, $0.0504 per 2K, $0.113 per 4K and $0.34 per 8K through the Gemini API, with batch requests at roughly half price. At 2K, a four-image listing pack costs about $0.20 per product, so 100 products cost about $20.',
+      'Google lists Nano Banana 3 at $0.0336 per 1K image, $0.0504 per 2K, $0.113 per 4K and $0.3402 per 8K through the Gemini API, with batch requests at half price. At 2K, a four-image listing pack costs about $0.20 per product, so 100 products cost about $20.',
     sections: [
       {
         heading: 'Price per image',
@@ -139,11 +144,15 @@ export const NANO_BANANA_GUIDES: Guide[] = [
     ],
     faqs: [
       { q: 'How much is a Nano Banana 3 image?', a: 'About $0.0336 at 1K, $0.0504 at 2K, $0.113 at 4K and $0.34 at 8K, per launch coverage of the Gemini API.' },
-      { q: 'Is there a free tier for the Nano Banana 3 API?', a: 'Several outlets report that the API has no free tier, while consumer access in the Gemini app has free, limited use. Confirm in Google’s pricing page.' },
+      { q: 'Is there a free tier for the Nano Banana 3 API?', a: 'No. Google’s changelog says Nano Banana 3 is on the paid tier with no free tier, and the pricing page shows the free tier as not available. Consumer access in the Gemini app has plan-dependent limits.' },
       { q: 'Does Pixoshot add any fee?', a: 'No. Pixoshot is free and open source. You pay only Google for the images you generate with your own key.' },
     ],
     cta: { label: 'Estimate your cost in the studio', href: '/generate' },
     related: ['nano-banana-3', 'nano-banana-3-free'],
+    sources: [
+      { label: 'Gemini API pricing', url: 'https://aistudio.google.com/docs/pricing' },
+      { label: 'Gemini API changelog', url: 'https://aistudio.google.com/docs/changelog' },
+    ],
     updated: UPDATED,
   },
   {
@@ -242,7 +251,7 @@ export const NANO_BANANA_GUIDES: Guide[] = [
         bullets: [
           'Use Nano Banana 3 for edits, cut-outs, layered output, exact colours and 8K.',
           'An older model can still be enough for simple, single-pass scenes.',
-          'Pixoshot supports Nano Banana 3 and keeps the earlier Gemini image models, OpenAI GPT Image 1 and FLUX.2 Pro available in the same studio.',
+          'Pixoshot supports Nano Banana 3 and keeps the earlier Gemini image models, OpenAI GPT Image 2 and FLUX.2 Pro available in the same studio.',
         ],
       },
     ],
@@ -262,7 +271,7 @@ export const NANO_BANANA_GUIDES: Guide[] = [
       'Is Nano Banana 3 free? Consumer access, the paid Gemini API and a free open-source studio, with the real cost of a product listing.',
     heading: 'Is Nano Banana 3 free?',
     answer:
-      'Partly. Consumer access in the Gemini app is reported to be free with plan-dependent limits, while the Gemini API is billed per image and several outlets report no free API tier. Pixoshot is free and open source, so you pay only Google for the images you generate, about $0.05 each at 2K.',
+      'Partly. Consumer access in the Gemini app is reported to be free with plan-dependent limits, while the Gemini API is billed per image and Google lists no free API tier. Pixoshot is free and open source, so you pay only Google for the images you generate, about $0.05 each at 2K.',
     sections: [
       {
         heading: 'Your options',
@@ -285,7 +294,7 @@ export const NANO_BANANA_GUIDES: Guide[] = [
       },
     ],
     faqs: [
-      { q: 'Can I use the Nano Banana 3 API for free?', a: 'Several outlets report there is no free tier for the API. Check Google AI Studio and the pricing page for your account.' },
+      { q: 'Can I use the Nano Banana 3 API for free?', a: 'No. Google lists Nano Banana 3 as paid tier only for the API. Pixoshot is free, but you pay Google per image.' },
       { q: 'Is Pixoshot really free?', a: 'Yes. It is MIT-licensed and has no fees. You bring your own API key and pay your provider directly.' },
     ],
     cta: { label: 'Open the free studio', href: '/generate' },

@@ -36,7 +36,10 @@ const baseHeaders = securityHeaders.filter((h) => h.key !== 'Content-Security-Po
 const nextConfig: NextConfig = {
   reactCompiler: true,
   async redirects() {
-    return [{ source: '/guides/nano-banana-3-harness', destination: '/nano-banana-3-harness', permanent: true }];
+    return [
+      { source: '/guides/nano-banana-3-harness', destination: '/nano-banana-3-harness', permanent: true },
+      { source: '/guides/get-openai-api-key-gpt-image-1', destination: '/guides/get-openai-api-key-for-image-generation', permanent: true },
+    ];
   },
   async headers() {
     return [

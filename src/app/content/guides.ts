@@ -39,7 +39,7 @@ const CORE_GUIDES: Guide[] = [
       'Amazon main image requirements: pure white RGB(255,255,255) background, ~85% product fill, 1000px minimum for zoom, 2000x2000 recommended. Free checker included.',
     heading: 'Amazon main image requirements',
     answer:
-      'An Amazon main image must show only the product on a pure white background, RGB(255,255,255), with the product filling about 85% of the frame. The longest side must be at least 1000 pixels to enable zoom, and 2000x2000 pixels is the common target. Use JPEG or PNG, and no text, logos or props.',
+      'Amazon says product shots should be on a white background, RGB(255,255,255), with the product filling 85% or more of the frame. Images should be 500 to 10,000 pixels on the longest side, and larger than 1,000 pixels on each side is preferred so zoom works. JPEG is preferred, and TIFF, PNG and non-animated GIF are accepted. 2000x2000 is a common target.',
     sections: [
       {
         heading: 'Amazon main image specifications at a glance',
@@ -47,11 +47,13 @@ const CORE_GUIDES: Guide[] = [
           headers: ['Requirement', 'Value'],
           rows: [
             ['Background', 'Pure white, RGB(255,255,255)'],
-            ['Product fill', 'About 85% of the image frame'],
-            ['Minimum size for zoom', '1000 px on the longest side'],
-            ['Commonly recommended size', '2000 x 2000 px, 1:1 square'],
-            ['File formats', 'JPEG (preferred), PNG, TIFF, GIF'],
-            ['Content', 'Only the product: no text, logos, watermarks, borders or props'],
+            ['Product fill', '85% or more of the frame'],
+            ['Allowed size range', '500 to 10,000 px on the longest side'],
+            ['Preferred for zoom', 'Larger than 1,000 px on each side'],
+            ['Commonly used target', '2000 x 2000 px, 1:1 square (a common seller target, not an Amazon figure)'],
+            ['File formats', 'JPEG (preferred), TIFF, PNG, non-animated GIF'],
+            ['File size', 'Amazon’s seller blog states no cap and says to keep files as small as quality allows. Third-party guides cite 10 MB.'],
+            ['Content', 'Only the product is the widely repeated rule: no text, logos, watermarks or props (not stated on the pages we could read)'],
           ],
         },
       },
@@ -79,19 +81,30 @@ const CORE_GUIDES: Guide[] = [
           'Requirements can differ by category and change over time, so confirm the rules for your category in Amazon Seller Central.',
         ],
       },
+      {
+        heading: 'AI-generated images on Amazon',
+        paragraphs: [
+          'Amazon staff say the usual image rules apply whether or not AI is involved, and that light AI retouching is treated like normal photo editing. The main image must still accurately show your real product on pure white.',
+          'Amazon now asks sellers to disclose images that contain photorealistic AI-generated people. In the listing tool you tick the AI-generated people option, or add the keyword contains-synthetic-performer to the image metadata. Images with no people, or with real people, are not affected. This comes from Amazon staff posts in the Seller Central forums, so check the current policy in Seller Central.',
+        ],
+      },
     ],
     faqs: [
       {
         q: 'What size should an Amazon main image be?',
-        a: 'At least 1000 pixels on the longest side to enable zoom. 2000x2000 pixels in a 1:1 square is the commonly recommended size.',
+        a: 'Amazon accepts 500 to 10,000 pixels on the longest side and prefers images larger than 1,000 pixels on each side so zoom works. 2000x2000 pixels in a 1:1 square is a common seller target.',
       },
       {
         q: 'Does an Amazon main image need a pure white background?',
-        a: 'Yes. The background should be pure white, RGB(255,255,255). Near-white or gradient backgrounds can be rejected.',
+        a: 'Yes, in most cases. Amazon says shots should be on white, RGB(255,255,255), and near-white or gradient backgrounds can lead to suppression.',
       },
       {
         q: 'How much of the frame should the product fill?',
-        a: 'About 85% of the image frame, so the product stays clear in search thumbnails and supports zoom.',
+        a: 'Amazon says 85% or more of the frame, so the product stays clear in search thumbnails and supports zoom.',
+      },
+      {
+        q: 'Can I use AI-generated images on Amazon?',
+        a: 'Amazon has no ban that we could find, and staff say the normal image rules apply. The image must accurately show your product, and photorealistic AI-generated people must be disclosed.',
       },
       {
         q: 'Can I put text or a logo on the main image?',
@@ -100,6 +113,10 @@ const CORE_GUIDES: Guide[] = [
     ],
     cta: { label: 'Check your Amazon image free', href: '/tools/amazon-image-checker' },
     related: ['shopify-product-image-size-guide', 'white-background-product-photo'],
+    sources: [
+      { label: 'Amazon Sell blog: How to take product photos', url: 'https://sell.amazon.com/blog/product-photos' },
+      { label: 'Amazon Seller Forums: AI-generated product images', url: 'https://sellercentral.amazon.com/seller-forums/discussions/t/33503429-9a8a-4925-bef6-944b4c8ea1ac' },
+    ],
     updated: '2026-12-10',
   },
   {
@@ -273,16 +290,16 @@ const CORE_GUIDES: Guide[] = [
           rows: [
             ['Model registry', 'One registry defines resolutions (1K to 8K), 14 aspect-ratio presets and capability flags per model'],
             ['Multi-turn editing', 'Sessions keep an interaction ID so each edit continues from the previous result'],
-            ['Reference images', 'Up to 14 reference images per request'],
+            ['Reference images', 'Up to 14 per request in Google’s docs: up to 10 object images and up to 4 character images'],
             ['Thinking levels', 'Minimal, medium or high thinking passed through to the model'],
             ['Search grounding', 'Optional Google Search grounding for product facts and context'],
-            ['Native upscaling', 'The documented upscale task to 2K, 4K or 8K, up to 14 images per request'],
+            ['Native upscaling', 'The documented upscale task to 2K, 4K or 8K'],
             ['Cost estimates', 'Every response includes an estimated per-image cost so bring-your-own-key spend is visible'],
             ['Output verification', 'Marketplace and social outputs are audited for exact size, file weight and, on white-background presets, product fill and a pure-white border'],
             ['Mask editing', 'Binary masks (up to 2K) and visual-annotation edits, validated server-side'],
             ['Layer decomposition', 'Splits an image into aligned RGBA layers'],
             ['SVG layering', 'Requests editable SVG output and runs it through a strict sanitizer'],
-            ['Other providers', 'Adapters for OpenAI gpt-image-1 and Black Forest Labs FLUX.2 Pro'],
+            ['Other providers', 'Adapters for OpenAI gpt-image-2 and Black Forest Labs FLUX.2 Pro'],
           ],
         },
       },
@@ -312,7 +329,7 @@ const CORE_GUIDES: Guide[] = [
       { q: 'What is a Nano Banana 3 harness?', a: 'It is the application layer around the model: validation, sessions, masks, references, post-processing and error handling that turn raw API calls into a usable editing tool.' },
       { q: 'Why use a harness instead of calling the API directly?', a: 'The raw API returns images. A harness validates requests before you spend money, keeps multi-turn edits connected, sanitizes SVG output, sizes images exactly for marketplaces, verifies the result and shows the cost.' },
       { q: 'Is Pixoshot free?', a: 'Yes. It is open source under the MIT license. You pay only your model provider for the images you generate with your own API key.' },
-      { q: 'Does it support other models?', a: 'Yes. The adapter layer also supports earlier Gemini image models, OpenAI gpt-image-1 and Black Forest Labs FLUX.2 Pro, so you can compare them in one studio.' },
+      { q: 'Does it support other models?', a: 'Yes. The adapter layer also supports earlier Gemini image models, OpenAI gpt-image-2 and Black Forest Labs FLUX.2 Pro, so you can compare them in one studio.' },
       { q: 'Is Pixoshot affiliated with Google?', a: 'No. Pixoshot is an independent open-source project that calls the Gemini API with your own key. Nano Banana is a Google product name.' },
       { q: 'How do I run it myself?', a: 'Clone the repository, run npm install, copy .env.example to .env.local and run npm run dev. Add your Gemini API key in Settings.' },
     ],

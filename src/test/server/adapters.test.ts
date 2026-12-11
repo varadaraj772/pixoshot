@@ -46,7 +46,7 @@ describe('adapter selection', () => {
   it.each([
     ['nano-banana-3', GeminiAdapter],
     ['gemini-3-pro-image-preview', GeminiAdapter],
-    ['gpt-image-1', OpenAIAdapter],
+    ['gpt-image-2', OpenAIAdapter],
     ['flux-2-pro', BFLAdapter],
   ])('%s -> adapter class', (id, cls) => {
     expect(getAdapterForModel(id).adapter).toBeInstanceOf(cls);
@@ -313,7 +313,7 @@ describe('OpenAIAdapter', () => {
     const fakeImg = new TextEncoder().encode('fake-openai-png');
     fetchMock.mockResolvedValueOnce(json({ data: [{ b64_json: b64(fakeImg) }] }));
     const result = await new OpenAIAdapter().generate({
-      model: resolveModel('gpt-image-1'),
+      model: resolveModel('gpt-image-2'),
       apiKey: 'test-openai-key',
       prompt: 'clean white studio',
       imageBytes: new TextEncoder().encode('input'),
@@ -328,7 +328,7 @@ describe('OpenAIAdapter', () => {
     expect(url).toBe('https://api.openai.com/v1/images/edits');
     expect(init.headers.Authorization).toBe('Bearer test-openai-key');
     expect(init.body.get('size')).toBe('1536x1024');
-    expect(init.body.get('model')).toBe('gpt-image-1');
+    expect(init.body.get('model')).toBe('gpt-image-2');
     expect(init.body.get('quality')).toBe('high');
     expect(init.body.get('image[]')).toBeInstanceOf(Blob);
   });
@@ -336,14 +336,14 @@ describe('OpenAIAdapter', () => {
   it('maps HTTP errors', async () => {
     fetchMock.mockResolvedValueOnce(new Response('nope', { status: 403 }));
     const err = (await new OpenAIAdapter()
-      .generate({ model: resolveModel('gpt-image-1'), apiKey: 'k', prompt: 'p', imageBytes: new Uint8Array([1]) })
+      .generate({ model: resolveModel('gpt-image-2'), apiKey: 'k', prompt: 'p', imageBytes: new Uint8Array([1]) })
       .catch((e: unknown) => e)) as ProviderAdapterError;
     expect(err.statusCode).toBe(401);
     expect(err.retryable).toBe(false);
 
     fetchMock.mockResolvedValueOnce(new Response('busy', { status: 503 }));
     const err2 = (await new OpenAIAdapter()
-      .generate({ model: resolveModel('gpt-image-1'), apiKey: 'k', prompt: 'p', imageBytes: new Uint8Array([1]) })
+      .generate({ model: resolveModel('gpt-image-2'), apiKey: 'k', prompt: 'p', imageBytes: new Uint8Array([1]) })
       .catch((e: unknown) => e)) as ProviderAdapterError;
     expect(err2.statusCode).toBe(502);
     expect(err2.retryable).toBe(true);
