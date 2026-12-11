@@ -5,6 +5,9 @@
  */
 const IMAGE_PRICES_USD: Record<string, Record<string, number>> = {
   'nano-banana-3': { '1K': 0.0336, '2K': 0.0504, '4K': 0.113, '8K': 0.3402 },
+  'nano-banana-2.1': { '1K': 0.0336, '2K': 0.0504, '4K': 0.113 },
+  'nano-banana-2-lite': { '1K': 0.0336 },
+  'gemini-3-pro-image-preview': { '1K': 0.134, '2K': 0.134, '4K': 0.24 },
 };
 
 export function estimateImageCostUsd(modelId: string, resolution: string, count = 1): number | null {

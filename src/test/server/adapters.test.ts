@@ -512,7 +512,7 @@ describe('xAI, ByteDance and fal adapters', () => {
 
 describe('model options', () => {
   it('keeps declared, valid options and drops unknown keys', () => {
-    const model = resolveModel('gpt-image-2.6-sunburst');
+    const model = resolveModel('gpt-image-2.5-sunburst');
     expect(sanitizeModelOptions(model, JSON.stringify({ quality: 'xhigh', output_format: 'webp', bogus: 1 }))).toEqual({
       quality: 'xhigh',
       output_format: 'webp',
@@ -523,6 +523,8 @@ describe('model options', () => {
   it('rejects invalid values and undeclared options per model', () => {
     const model = resolveModel('gpt-image-2.6-sunburst');
     expect(() => sanitizeModelOptions(model, { quality: 'ultra' })).toThrow(ModelOptionsError);
+    // xhigh and max are unverified on 2.6, so only 2.5 offers them
+    expect(() => sanitizeModelOptions(model, { quality: 'xhigh' })).toThrow(ModelOptionsError);
     expect(() => sanitizeModelOptions(model, 'not json')).toThrow(ModelOptionsError);
     // complexity exists only on 2.6
     expect(sanitizeModelOptions(resolveModel('gpt-image-2.5-flare'), { complexity: 'high' })).toEqual({});
@@ -535,10 +537,10 @@ describe('model options', () => {
       apiKey: 'k',
       prompt: 'p',
       imageBytes: new Uint8Array([1]),
-      options: { quality: 'xhigh', output_format: 'jpeg', moderation: 'low', complexity: 'medium' },
+      options: { quality: 'high', output_format: 'jpeg', moderation: 'low', complexity: 'medium' },
     });
     const body = JSON.parse((fetchMock.mock.calls.at(-1)![1] as { body: string }).body) as Record<string, unknown>;
-    expect(body).toMatchObject({ quality: 'xhigh', output_format: 'jpeg', moderation: 'low', complexity: 'medium' });
+    expect(body).toMatchObject({ quality: 'high', output_format: 'jpeg', moderation: 'low', complexity: 'medium' });
     expect(result.assets[0]!.mimeType).toBe('image/jpeg');
   });
 });

@@ -54,8 +54,14 @@ const OPENAI_OPTIONS: ModelOption[] = [
   },
 ];
 
+// OpenAI's guide lists xhigh and max for 2.6, but the API reference lists them for 2.5 only.
+// Keep them off 2.6 until verified against the live API.
 const OPENAI_26_OPTIONS: ModelOption[] = [
-  ...OPENAI_OPTIONS,
+  ...OPENAI_OPTIONS.map((option) =>
+    option.id === 'quality'
+      ? { ...option, choices: option.choices?.filter((choice) => !['xhigh', 'max'].includes(choice.value)) }
+      : option,
+  ),
   {
     id: 'complexity',
     label: 'Complexity',
@@ -190,6 +196,29 @@ export const MODEL_REGISTRY: Record<string, ModelDefinition> = {
     max_mask_pixels: 4_200_000,
     status: 'available',
     dimensions_by_resolution: GEMINI_PRO_DIMENSIONS,
+  }),
+  'nano-banana-2.1': defineModel({
+    id: 'nano-banana-2.1',
+    provider: 'gemini',
+    api_model_id: 'gemini-nano-banana-2.1',
+    name: 'Nano Banana 2.1',
+    description: 'Stable Gemini image model, 1K to 4K, strong text and character consistency, same price as NB3',
+    capabilities: ['image_generation', 'image_editing'],
+    supported_resolutions: ['1K', '2K', '4K'],
+    supported_aspect_ratios: NANO_BANANA_3_RATIOS,
+    max_reference_images: 14,
+  }),
+  'nano-banana-2-lite': defineModel({
+    id: 'nano-banana-2-lite',
+    provider: 'gemini',
+    api_model_id: 'gemini-3.1-flash-lite-image',
+    name: 'Nano Banana 2 Lite',
+    description: 'Fastest and cheapest Gemini image model, single-image edits',
+    capabilities: ['image_generation', 'image_editing'],
+    supported_resolutions: ['1K'],
+    supported_aspect_ratios: GEMINI_STANDARD_RATIOS,
+    max_reference_images: 3,
+    status: 'experimental',
   }),
   'gemini-3.1-flash-image-preview': defineModel({
     id: 'gemini-3.1-flash-image-preview',
