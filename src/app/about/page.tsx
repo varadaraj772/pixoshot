@@ -40,8 +40,8 @@ export default function AboutPage() {
 
         <h2 className="mt-10 text-xl font-bold tracking-tight text-zinc-950">How it works</h2>
         <p className="mt-3 text-base leading-relaxed text-zinc-700">
-          You upload a product photo and pick a preset. Pixoshot sends it to the model provider you chose (Gemini,
-          OpenAI or Black Forest Labs) using your own key, then post-processes the result to exact marketplace
+          You upload a product photo and pick a preset. Pixoshot sends it to the model provider you chose (Google Gemini,
+          OpenAI, Black Forest Labs, xAI, ByteDance, Ideogram, Luma, Kling or fal.ai) using your own key, then post-processes the result to exact marketplace
           dimensions. There are no accounts, no database and no hosted credits.
         </p>
 

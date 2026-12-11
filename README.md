@@ -1,6 +1,6 @@
 # Pixoshot
 
-Open-source, bring-your-own-key AI studio that turns raw product photos into marketplace-ready listing images for Amazon and Shopify sellers.
+Open-source, bring-your-own-key AI studio that turns raw product photos into marketplace-ready listing images for Amazon, Shopify, eBay, Walmart, Etsy and social. Use Nano Banana 3, GPT Image, FLUX, Seedream and more from one place, and compare their prices and features in the built-in providers catalog.
 
 ## Features
 
@@ -10,9 +10,10 @@ Open-source, bring-your-own-key AI studio that turns raw product photos into mar
 - **Editing:** multi-turn editing sessions, product reference profiles, before/after slider, mask-based edits.
 - **Layers:** layer decomposition and editable SVG layering.
 - **Nano Banana 3 harness:** 1K to 8K output, 14 aspect ratios, thinking levels, Google Search grounding, native upscaling, per-request cost estimates, and automatic output verification (exact size, file weight, product fill, pure-white border) for every white-background and fixed-size preset.
-- **Free checkers:** in-browser Amazon and Shopify image compliance checkers.
+- **Free checkers:** in-browser image compliance checkers for Amazon, Shopify, eBay, Walmart, Etsy, Instagram and Pinterest.
 - **Export:** platform-ready ZIP with per-image filenames.
-- **Multi-provider:** Gemini, OpenAI (GPT Image 2.6 and 2.5), Black Forest Labs (FLUX.2 Pro), plus experimental xAI Grok Imagine, ByteDance Seedream and fal.ai (MAI-Image 2.7, FLUX 3.1, Ideogram 4.6, Kling 4, Luma Uni-1) through a common adapter layer.
+- **Multi-provider:** one studio for Google Gemini (Nano Banana 3, 2.1, Pro), OpenAI (GPT Image 2.6 and 2.5), Black Forest Labs (FLUX 3.1, FLUX 3, FLUX 3 Klein, FLUX.2 Pro, Max, Flex, Klein), plus experimental xAI Grok Imagine, ByteDance Seedream 5.5, direct Ideogram, Luma and Kling, and fal.ai (MAI-Image 2.7, FLUX 3.1, Ideogram 4.6, Kling, Luma). Each model exposes its own options (quality, format, seed, safety, grounding and more) and you see an estimated cost before you generate.
+- **Providers hub:** a built-in catalog at `/providers` with models, reference limits, sizes, list prices, official sources and step-by-step API key guides for every provider, plus a page for each model.
 - **Local-first:** your gallery stays in the browser (IndexedDB). You supply your own API keys.
 
 ## Stack
@@ -31,7 +32,20 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open http://localhost:3000. Add a provider API key (Gemini, OpenAI or BFL) in Settings, upload a product photo and pick a preset. Keys are stored in an encrypted httpOnly cookie; set `BYOK_COOKIE_SECRET` in production.
+Open http://localhost:3000. Add a provider API key (Gemini, OpenAI, BFL, xAI, BytePlus, Ideogram, Luma, Kling or fal) in Settings, upload a product photo and pick a preset. Keys are stored in an encrypted httpOnly cookie; set `BYOK_COOKIE_SECRET` in production.
+
+## Providers and status
+
+| Provider | Models | Status |
+| --- | --- | --- |
+| Google Gemini | Nano Banana 3, 2.1, 2 Lite, Pro | Tested path, default |
+| OpenAI | GPT Image 2.6 and 2.5 (Sunburst, Flare) | Follows official docs, mocked tests |
+| Black Forest Labs | FLUX 3.1, 3, 3 Klein, FLUX.2 Pro, Max, Flex, Klein | Follows official docs, mocked tests |
+| xAI, ByteDance, Ideogram, Luma, Kling, fal.ai | See `/providers` | Experimental, not yet tried with a live key |
+
+Prices and limits in the catalog were read from official docs and carry a checked date. They change often, so confirm them in each provider console. The catalog lives in `src/app/content/providerCatalog.ts`. Add a provider by writing an adapter in `src/server/adapters/`, registering models in `registry.ts` and adding catalog and key-guide entries.
+
+Not built yet: OpenAI masks, SVG and GIF output, Seedream layer decomposition, Gemini segmentation tasks, and providers that need a per-account endpoint (Microsoft Foundry, Alibaba Qwen-Image).
 
 ## Tests
 
@@ -46,7 +60,7 @@ npm run typecheck
 src/
   app/                 Pages, components, client services
   app/api/             Route handlers (generate, sessions, svg-layering, byok, ...)
-  server/adapters/     Model registry and provider adapters (Gemini, OpenAI, BFL)
+  server/adapters/     Model registry, per-model options and provider adapters (Gemini, OpenAI, BFL, xAI, ByteDance, fal, Ideogram, Luma, Kling)
   server/pipeline/     Marketplace post-processing (sharp)
   server/svg/          SVG sanitizer
   types/               Shared TypeScript types

@@ -11,6 +11,7 @@ import {
   softwareSchema,
   websiteSchema,
 } from './components/seo/JsonLd';
+import { CATALOG } from './content/providerCatalog';
 import { GITHUB_URL, SITE_DESCRIPTION } from './lib/site';
 
 export const metadata: Metadata = {
@@ -49,7 +50,7 @@ const faqs = [
   },
   {
     q: 'Which AI image models are supported in Pixoshot?',
-    a: 'Nano Banana 3 (Gemini) is the default and the only model with thinking, grounding and native upscale. Gemini 3.1 Flash Image, Gemini 3 Pro Image, Black Forest Labs FLUX.2 Pro and the OpenAI GPT Image 2.6 and 2.5 models (Sunburst and Flare) are also supported. xAI Grok Imagine, ByteDance Seedream and the fal.ai models (MAI-Image, FLUX 3.1, Ideogram, Kling, Luma) are available as experimental options.',
+    a: 'Nano Banana 3 (Gemini) is the default and the only model with thinking, grounding and native upscale. You can also use Nano Banana 2.1 and Pro, OpenAI GPT Image 2.6 and 2.5, Black Forest Labs FLUX 3.1, FLUX 3 and FLUX.2, and, as experimental options, xAI Grok Imagine, ByteDance Seedream 5.5, Ideogram 4.6, Luma Uni-1, Kling Image 4.0 and the fal.ai models. Every model has its own page with prices, reference limits and a key guide.',
   },
   {
     q: 'Which platforms and sizes does Pixoshot support?',
@@ -61,7 +62,7 @@ const faqs = [
   },
   {
     q: 'Do I need an API key, and how do I get one?',
-    a: 'Yes. Pixoshot uses your own key so you pay the model provider directly, a few cents per image. For Nano Banana 3, create a Gemini API key in Google AI Studio (aistudio.google.com/apikey), enable billing, and paste it in Settings. OpenAI and Black Forest Labs keys work too. Step-by-step guides are in the API keys section of the guides.',
+    a: 'Yes. Pixoshot uses your own key so you pay the model provider directly, from about three cents per image. For Nano Banana 3, create a Gemini API key in Google AI Studio (aistudio.google.com/apikey), enable billing, and paste it in Settings. Keys for OpenAI, Black Forest Labs, xAI, BytePlus, Ideogram, Luma, Kling and fal.ai work too. Each has a step-by-step guide.',
   },
   {
     q: 'Does Pixoshot cost anything?',
@@ -376,6 +377,29 @@ export default function Home() {
             ))}
           </div>
         </div>
+      </section>
+
+      {/* Providers */}
+      <section className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
+        <h2 className="max-w-3xl text-3xl font-bold tracking-tight sm:text-4xl">One studio, every major image model.</h2>
+        <p className="mt-4 max-w-2xl text-base leading-relaxed text-zinc-300">
+          Switch between providers without changing your workflow. Compare prices, reference limits and sizes, then bring your own key.
+          Nothing is routed through our servers except the request you send to the provider you picked.
+        </p>
+        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {CATALOG.map((provider) => (
+            <Link key={provider.id} href={`/providers/${provider.id}`} className="group rounded-2xl border border-white/10 bg-white/5 p-5 hover:border-white/25">
+              <h3 className="text-base font-semibold">{provider.name}</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-zinc-400">{provider.bestFor}</p>
+              <p className="mt-3 text-xs text-zinc-500">
+                {provider.models.length} {provider.models.length === 1 ? 'model' : 'models'}{provider.experimental ? ', experimental' : ''}
+              </p>
+            </Link>
+          ))}
+        </div>
+        <Link href="/providers" className="mt-6 inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-emerald-300 hover:text-emerald-200">
+          Compare all providers and prices <ArrowRight className="h-4 w-4" />
+        </Link>
       </section>
 
       {/* FAQ */}
