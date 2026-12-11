@@ -32,7 +32,7 @@ export class ByteDanceAdapter extends ModelAdapter {
       image: images.length === 1 ? images[0] : images,
       size: seedreamSize(request.aspectRatio ?? '1:1', request.resolution ?? '2K'),
       response_format: 'b64_json',
-      output_format: 'png',
+      output_format: request.options?.output_format === 'jpeg' && !request.transparentBackground ? 'jpeg' : 'png',
       watermark: false,
     };
     if (request.transparentBackground && request.model.supports_transparency) body.background = 'transparent';

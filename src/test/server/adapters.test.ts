@@ -490,7 +490,7 @@ describe('xAI, ByteDance and fal adapters', () => {
     });
     expect(Buffer.from(result.assets[0]!.data).toString()).toBe('seed');
     const body = bodyOf(fetchMock.mock.calls[0]!);
-    expect(body.model).toBe('Seedream-5.5');
+    expect(body.model).toBe('dola-seedream-5-5-261028');
     expect(body.size).toBe('2048x2048');
     expect(body.background).toBe('transparent');
     expect(Array.isArray(body.image)).toBe(true);

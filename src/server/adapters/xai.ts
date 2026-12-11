@@ -21,6 +21,8 @@ export class XAIAdapter extends ModelAdapter {
       aspect_ratio: request.aspectRatio ?? '1:1',
       response_format: 'b64_json',
     };
+    if (request.resolution) body.resolution = request.resolution.toLowerCase() === '2k' ? '2k' : '1k';
+    if (request.options?.quality) body.quality = request.options.quality;
     if (images.length === 1) body.image = images[0];
     else body.images = images;
 

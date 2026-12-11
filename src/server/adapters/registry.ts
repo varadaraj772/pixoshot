@@ -134,7 +134,33 @@ const bflModel = (
 
 const OPENAI_RATIOS = ['1:1', '4:5', '5:4', '3:4', '4:3', '2:3', '3:2', '9:16', '16:9', '21:9'];
 
-const XAI_RATIOS = ['1:1', '4:5', '3:4', '2:3', '9:16', '16:9', '3:2', '4:3'];
+const XAI_RATIOS = ['1:1', '4:5', '3:4', '2:3', '9:16', '16:9', '3:2', '4:3', '21:9', '2:1', '1:2', '5:2'];
+const XAI_OPTIONS: ModelOption[] = [
+  {
+    id: 'quality',
+    label: 'Quality',
+    type: 'select',
+    default: 'auto',
+    choices: [
+      { value: 'auto', label: 'Auto (low for new images, medium for edits)' },
+      { value: 'low', label: 'Low' },
+      { value: 'medium', label: 'Medium' },
+    ],
+    help: 'You are billed at the quality actually served.',
+  },
+];
+const SEEDREAM_OPTIONS: ModelOption[] = [
+  {
+    id: 'output_format',
+    label: 'Output format',
+    type: 'select',
+    default: 'png',
+    choices: [
+      { value: 'png', label: 'PNG' },
+      { value: 'jpeg', label: 'JPEG (no transparency)' },
+    ],
+  },
+];
 const SEEDREAM_RATIOS = ['1:1', '4:5', '5:4', '3:4', '4:3', '2:3', '3:2', '9:16', '16:9', '21:9'];
 const FAL_RATIOS = ['1:1', '4:5', '5:4', '3:4', '4:3', '2:3', '3:2', '9:16', '16:9'];
 
@@ -392,21 +418,23 @@ export const MODEL_REGISTRY: Record<string, ModelDefinition> = {
     name: 'Grok Imagine 2.0',
     description: 'xAI, up to 5 images (experimental)',
     capabilities: ['image_generation', 'image_editing'],
-    supported_resolutions: ['1K'],
+    supported_resolutions: ['1K', '2K'],
     supported_aspect_ratios: XAI_RATIOS,
     max_reference_images: 4,
+    options: XAI_OPTIONS,
     status: 'experimental',
   }),
   'seedream-5.5': defineModel({
     id: 'seedream-5.5',
     provider: 'bytedance',
-    api_model_id: 'Seedream-5.5',
+    api_model_id: 'dola-seedream-5-5-261028',
     name: 'Seedream 5.5',
     description: 'ByteDance, 10 references, 1K/2K (experimental)',
     capabilities: ['image_generation', 'image_editing', 'transparency'],
     supported_resolutions: ['1K', '2K'],
     supported_aspect_ratios: SEEDREAM_RATIOS,
     max_reference_images: 9,
+    options: SEEDREAM_OPTIONS,
     supports_transparency: true,
     status: 'experimental',
   }),
