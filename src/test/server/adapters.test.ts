@@ -410,10 +410,35 @@ describe('BFLAdapter', () => {
     expect(result.assets[0]!.mimeType).toBe('image/jpeg');
 
     const submitBody = bodyOf(fetchMock.mock.calls[0]!);
-    expect(submitBody.aspect_ratio).toBe('1:1');
+    expect(submitBody.aspect_ratio).toBeUndefined();
+    expect(submitBody.width).toBe(1008);
+    expect(submitBody.height).toBe(1008);
     expect(submitBody.input_image).toBe(b64('input'));
     const dlInit = fetchMock.mock.calls[2]![1] as { headers?: unknown } | undefined;
     expect(dlInit?.headers).toBeUndefined(); // no x-key on delivery download
+  });
+
+  it('sends FLUX 3.1 images array, ratio and resolution', async () => {
+    fetchMock
+      .mockResolvedValueOnce(json({ polling_url: 'https://x/poll' }))
+      .mockResolvedValueOnce(json({ status: 'Ready', result: { sample: 'https://cdn.bfl.ai/o.png' } }))
+      .mockResolvedValueOnce(new Response(new Uint8Array([1]), { headers: { 'content-type': 'image/png' } }));
+    await new BFLAdapter().generate({
+      model: resolveModel('flux-3.1-image'),
+      apiKey: 'k',
+      prompt: 'p',
+      imageBytes: new TextEncoder().encode('input'),
+      aspectRatio: '4:5',
+      resolution: '2K',
+      options: { mode: 'fast', grounding: 'auto' },
+    });
+    const body = bodyOf(fetchMock.mock.calls[0]!);
+    expect(String(fetchMock.mock.calls[0]![0])).toContain('/v1/flux-3.1-image');
+    expect(body.images).toEqual([b64('input')]);
+    expect(body.aspect_ratio).toBe('4:5');
+    expect(body.resolution).toBe('2k');
+    expect(body.mode).toBe('fast');
+    expect(body.grounding).toBe('auto');
   });
 
   it('fails on moderated status', async () => {

@@ -76,6 +76,62 @@ const OPENAI_26_OPTIONS: ModelOption[] = [
 ];
 
 // OpenAI GPT Image 2+ accepts ratios between 1:3 and 3:1.
+const BFL_FORMAT = (withWebp: boolean): ModelOption => ({
+  id: 'output_format',
+  label: 'Output format',
+  type: 'select',
+  default: 'png',
+  choices: [
+    { value: 'png', label: 'PNG' },
+    { value: 'jpeg', label: 'JPEG' },
+    ...(withWebp ? [{ value: 'webp', label: 'WebP' }] : []),
+  ],
+});
+const BFL_SEED: ModelOption = { id: 'seed', label: 'Seed', type: 'number', min: 0, max: 4294967295, step: 1, help: 'Repeat a result by reusing the same seed. Leave empty for random.' };
+const BFL_PUP: ModelOption = { id: 'prompt_upsampling', label: 'Prompt upsampling', type: 'toggle', default: true, help: 'Lets the model rewrite your prompt. Turn off for literal prompts.' };
+const bflSafety = (max: number): ModelOption => ({ id: 'safety_tolerance', label: 'Safety tolerance', type: 'number', min: 0, max, step: 1, help: `0 is strictest, ${max} is most permissive.` });
+const BFL_FLUX2_OPTIONS: ModelOption[] = [BFL_SEED, BFL_FORMAT(true), bflSafety(5), BFL_PUP];
+const BFL_FLEX_OPTIONS: ModelOption[] = [
+  ...BFL_FLUX2_OPTIONS,
+  { id: 'steps', label: 'Steps', type: 'number', min: 1, max: 50, step: 1 },
+  { id: 'guidance', label: 'Guidance', type: 'number', min: 1.5, max: 10, step: 0.5 },
+];
+const BFL_KLEIN2_OPTIONS: ModelOption[] = [BFL_SEED, BFL_FORMAT(true), bflSafety(5)];
+const BFL_31_OPTIONS: ModelOption[] = [
+  { id: 'mode', label: 'Mode', type: 'select', default: 'quality', choices: [{ value: 'quality', label: 'Quality' }, { value: 'fast', label: 'Fast (about half price)' }] },
+  { id: 'grounding', label: 'Web grounding', type: 'select', default: 'off', choices: [{ value: 'off', label: 'Off' }, { value: 'auto', label: 'Auto' }, { value: 'force', label: 'Always' }], help: 'Lets the model look up real products or places before drawing.' },
+  BFL_FORMAT(false),
+  bflSafety(4),
+];
+const BFL_3_OPTIONS: ModelOption[] = [
+  { id: 'grounding', label: 'Web grounding', type: 'toggle', default: true },
+  bflSafety(4),
+];
+const BFL_3_KLEIN_OPTIONS: ModelOption[] = [
+  BFL_SEED,
+  { id: 'steps', label: 'Steps', type: 'number', min: 1, max: 16, step: 1 },
+  BFL_FORMAT(true),
+];
+const BFL_3_RATIOS = ['1:1', '4:5', '5:4', '3:4', '4:3', '2:3', '3:2', '9:16', '16:9', '21:9'];
+
+const bflModel = (
+  id: string,
+  name: string,
+  description: string,
+  extra: Partial<Parameters<typeof defineModel>[0]>,
+) =>
+  defineModel({
+    id,
+    provider: 'bfl',
+    api_model_id: id,
+    name,
+    description,
+    capabilities: ['image_generation', 'image_editing'],
+    supported_resolutions: ['1K', '2K'],
+    supported_aspect_ratios: GEMINI_STANDARD_RATIOS,
+    ...extra,
+  } as Parameters<typeof defineModel>[0]);
+
 const OPENAI_RATIOS = ['1:1', '4:5', '5:4', '3:4', '4:3', '2:3', '3:2', '9:16', '16:9', '21:9'];
 
 const XAI_RATIOS = ['1:1', '4:5', '3:4', '2:3', '9:16', '16:9', '3:2', '4:3'];
@@ -244,16 +300,28 @@ export const MODEL_REGISTRY: Record<string, ModelDefinition> = {
     status: 'available',
     dimensions_by_resolution: GEMINI_PRO_DIMENSIONS,
   }),
-  'flux-2-pro': defineModel({
-    id: 'flux-2-pro',
-    provider: 'bfl',
-    api_model_id: 'flux-2-pro',
-    name: 'FLUX.2 Pro',
-    description: 'Photorealism, 1K/2K',
-    capabilities: ['image_generation', 'image_editing'],
-    supported_resolutions: ['1K', '2K'],
-    supported_aspect_ratios: GEMINI_STANDARD_RATIOS,
-    max_reference_images: 1,
+  'flux-2-pro': bflModel('flux-2-pro', 'FLUX.2 Pro', 'Photorealism, up to 8 reference images, 1K/2K', { max_reference_images: 7, options: BFL_FLUX2_OPTIONS }),
+  'flux-2-max': bflModel('flux-2-max', 'FLUX.2 Max', 'Highest FLUX.2 quality, 1K/2K', { max_reference_images: 7, options: BFL_FLUX2_OPTIONS }),
+  'flux-2-flex': bflModel('flux-2-flex', 'FLUX.2 Flex', 'Tunable steps and guidance, good for text, 1K/2K', { max_reference_images: 7, options: BFL_FLEX_OPTIONS }),
+  'flux-2-klein-9b': bflModel('flux-2-klein-9b', 'FLUX.2 Klein 9B', 'Fast and cheap FLUX.2, 4 reference images', { max_reference_images: 3, options: BFL_KLEIN2_OPTIONS }),
+  'flux-2-klein-4b': bflModel('flux-2-klein-4b', 'FLUX.2 Klein 4B', 'Cheapest FLUX.2, 4 reference images', { max_reference_images: 3, options: BFL_KLEIN2_OPTIONS }),
+  'flux-3.1-image': bflModel('flux-3.1-image', 'FLUX 3.1 Image', 'Newest BFL model, up to 10 images, 1K to 4K, fast or quality mode', {
+    supported_resolutions: ['1K', '2K', '4K'],
+    supported_aspect_ratios: BFL_3_RATIOS,
+    max_reference_images: 9,
+    options: BFL_31_OPTIONS,
+  }),
+  'flux-3-image': bflModel('flux-3-image', 'FLUX 3 Image', 'FLUX 3 with web grounding, up to 10 images, 1K to 4K', {
+    supported_resolutions: ['1K', '2K', '4K'],
+    supported_aspect_ratios: BFL_3_RATIOS,
+    max_reference_images: 9,
+    options: BFL_3_OPTIONS,
+  }),
+  'flux-3-image-klein': bflModel('flux-3-image-klein', 'FLUX 3 Image Klein', 'Fastest and cheapest FLUX 3, 1K to 4K', {
+    supported_resolutions: ['1K', '2K', '4K'],
+    supported_aspect_ratios: BFL_3_RATIOS,
+    max_reference_images: 9,
+    options: BFL_3_KLEIN_OPTIONS,
   }),
   'gpt-image-2.6-sunburst': defineModel({
     id: 'gpt-image-2.6-sunburst',

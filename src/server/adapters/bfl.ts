@@ -1,5 +1,5 @@
 /** Black Forest Labs (FLUX.2 Pro) provider adapter. */
-import { b64encode, errorMessage, isTimeoutError, sleep } from './http';
+import { b64encode, errorMessage, isTimeoutError, sizeForRatio, sleep } from './http';
 import {
   ModelAdapter,
   ProviderAdapterError,
@@ -11,22 +11,82 @@ const REQUEST_TIMEOUT_MS = 60_000;
 const POLL_DEADLINE_MS = 120_000;
 const POLL_INTERVAL_MS = 750;
 
+const SIZE_AREA: Record<string, number> = { '1K': 1_000_000, '2K': 3_900_000 };
+const FLUX3_RESOLUTION: Record<string, string> = { '1K': '1k', '2K': '2k', '4K': '4k' };
+
+type OptionMap = Record<string, string | number | boolean>;
+const opt = (request: GenerationRequest): OptionMap => request.options ?? {};
+
+/**
+ * Build the request body for a BFL endpoint.
+ * FLUX.2 takes input_image, input_image_2 ... and width/height (no aspect_ratio field).
+ * FLUX 3 and 3.1 take an images array plus aspect_ratio and a resolution tier.
+ */
+export function buildBflBody(request: GenerationRequest): Record<string, unknown> {
+  const id = request.model.api_model_id;
+  const options = opt(request);
+  const maxImages = (request.model.max_reference_images ?? 0) + 1;
+  const sources = [request.imageBytes ?? new Uint8Array(), ...(request.referenceImages ?? []).map((ref) => ref.data)].slice(0, maxImages);
+  const encoded = sources.map((bytes) => b64encode(bytes));
+  const body: Record<string, unknown> = { prompt: request.prompt };
+  const set = (key: string, value: unknown) => {
+    if (value !== undefined && value !== '') body[key] = value;
+  };
+
+  if (id.startsWith('flux-3')) {
+    body.images = encoded;
+    body.aspect_ratio = request.aspectRatio ?? '1:1';
+    body.resolution = FLUX3_RESOLUTION[(request.resolution ?? '1K').toUpperCase()] ?? '1k';
+    set('safety_tolerance', options.safety_tolerance);
+    if (id === 'flux-3.1-image') {
+      set('mode', options.mode);
+      set('grounding', options.grounding);
+      set('output_format', options.output_format);
+    } else if (id === 'flux-3-image') {
+      if (typeof options.grounding === 'boolean') body.grounding = options.grounding;
+    } else {
+      set('seed', options.seed);
+      set('steps', options.steps);
+      set('output_format', options.output_format);
+    }
+    return body;
+  }
+
+  encoded.forEach((data, index) => {
+    body[index === 0 ? 'input_image' : `input_image_${index + 1}`] = data;
+  });
+  const [width, height] = sizeForRatio(request.aspectRatio ?? '1:1', SIZE_AREA[(request.resolution ?? '1K').toUpperCase()] ?? SIZE_AREA['1K']!, {
+    multiple: 16,
+    minPixels: 4_096,
+    maxPixels: 4_000_000,
+  });
+  body.width = width;
+  body.height = height;
+  set('seed', options.seed);
+  set('output_format', options.output_format);
+  set('safety_tolerance', options.safety_tolerance);
+  if (id === 'flux-2-flex') {
+    set('steps', options.steps);
+    set('guidance', options.guidance);
+    if (typeof options.prompt_upsampling === 'boolean') body.prompt_upsampling = options.prompt_upsampling;
+  } else if ((id === 'flux-2-pro' || id === 'flux-2-max') && options.prompt_upsampling === false) {
+    body.disable_pup = true;
+  }
+  return body;
+}
+
 export class BFLAdapter extends ModelAdapter {
   readonly provider = 'bfl' as const;
 
   async generate(request: GenerationRequest): Promise<GenerationResult> {
-    const imageB64 = b64encode(request.imageBytes ?? new Uint8Array());
     const apiKey = request.apiKey;
+    const body = buildBflBody(request);
 
     try {
       const submit = await fetch(`https://api.bfl.ai/v1/${request.model.api_model_id}`, {
         method: 'POST',
         headers: { 'x-key': apiKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          prompt: request.prompt,
-          input_image: imageB64,
-          aspect_ratio: request.aspectRatio ?? '1:1',
-        }),
+        body: JSON.stringify(body),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
       if (!submit.ok) {
@@ -62,7 +122,11 @@ export class BFLAdapter extends ModelAdapter {
             statusCode: 502,
           });
         }
-        const data = (await poll.json()) as { status?: string; result?: { sample?: string } };
+        const data = (await poll.json()) as {
+          status?: string;
+          result?: { sample?: string };
+          details?: Record<string, unknown>;
+        };
         const status = data.status;
         if (status === 'Ready') {
           const sampleUrl = data.result?.sample;
@@ -89,7 +153,9 @@ export class BFLAdapter extends ModelAdapter {
           };
         }
         if (status && ['Error', 'Failed', 'Request Moderated', 'Content Moderated'].includes(status)) {
-          throw new ProviderAdapterError(`BFL generation failed with status: ${status}`, {
+          const reasons = data.details?.['Moderation Reasons'];
+          const detail = Array.isArray(reasons) && reasons.length ? ` (${reasons.join(', ')})` : '';
+          throw new ProviderAdapterError(`BFL generation failed with status: ${status}${detail}`, {
             provider: 'bfl',
             statusCode: 502,
           });
