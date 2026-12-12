@@ -62,7 +62,7 @@ npm run test:e2e   # installs browsers once with: npx playwright install chromiu
 npm run verify:sources
 ```
 
-`npm test` covers adapters, image pipeline, storage, services and route validation with Vitest. `npm run test:e2e` boots the app and runs browser smoke tests, a mocked generation flow, dialog checks and axe accessibility scans with Playwright. `npm run lighthouse` audits the production landing page against the budgets in `.lighthouserc.js`. `npm run verify:sources` checks every official documentation link used by the content. CI runs audit, lint, typecheck, unit tests, build, E2E and Lighthouse on every push and pull request; a monthly workflow runs the source check.
+`npm test` covers adapters, image pipeline, storage, services and route validation with Vitest. `npm run test:e2e` boots the app and runs browser smoke tests, a mocked generation flow, dialog checks and axe accessibility scans with Playwright. `npm run lighthouse` audits the production landing page against the budgets in `.lighthouserc.js`. `npm run verify:sources` checks every official documentation link used by the content. `npm run smoke:live` is a manual live-provider check with your keys; see [docs/LIVE_SMOKE.md](docs/LIVE_SMOKE.md). CI runs audit, lint, typecheck, unit tests, build, E2E and Lighthouse on every push and pull request; a monthly workflow runs the source check.
 
 ## Limits and safety
 

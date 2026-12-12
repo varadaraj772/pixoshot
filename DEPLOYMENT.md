@@ -90,7 +90,7 @@ The default limiter is in process memory. That is fine for a single instance, bu
 - [ ] `NEXT_PUBLIC_SITE_URL` matches the real origin (canonical URLs, sitemap, OG images).
 - [ ] `TRUST_PROXY` matches the proxy setup.
 - [ ] Upstash is configured if more than one instance serves traffic.
-- [ ] Run one live generation per provider family you expose. Mocked tests cannot catch provider schema drift.
+- [ ] Run one live generation per provider family you expose. `npm run smoke:live` does this with your env keys; see [LIVE_SMOKE.md](LIVE_SMOKE.md). Mocked tests cannot catch provider schema drift.
 - [ ] Confirm the "checked" dates in `src/app/content/providerCatalog.ts` before a public release.
 - [ ] Visit `/generate`, `/gallery`, `/settings` and confirm the strict CSP does not block scripts.
 - [ ] Check `NEXT_PUBLIC_SITE_URL/robots.txt` and `/sitemap.xml`.

@@ -15,7 +15,8 @@
     "audit": "npm audit --audit-level=high",
     "lighthouse": "CHROME_PATH=\"$(node -e \"console.log(require('@playwright/test').chromium.executablePath())\")\" lhci autorun",
     "verify:sources": "node scripts/verify-sources.mjs",
-    "sync:providers": "node scripts/sync-providers.mjs"
+    "sync:providers": "node scripts/sync-providers.mjs",
+    "smoke:live": "tsx scripts/smoke-live.ts"
   },
   "dependencies": {
     "@upstash/ratelimit": "^2.2.4",
@@ -49,6 +50,7 @@
     "fake-indexeddb": "^6.2.9",
     "jsdom": "^31.0.1",
     "tailwindcss": "^4",
+    "tsx": "^4.23.15",
     "typescript": "5.9.3",
     "vitest": "^5.1.2"
   }
