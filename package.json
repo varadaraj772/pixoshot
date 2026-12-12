@@ -11,9 +11,12 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "lint": "eslint .",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "audit": "npm audit --audit-level=high"
   },
   "dependencies": {
+    "@upstash/ratelimit": "^2.2.4",
+    "@upstash/redis": "^1.41.1",
     "@xmldom/xmldom": "^0.9.12",
     "dexie": "^4.3.0",
     "dexie-react-hooks": "^4.2.0",
@@ -25,6 +28,7 @@
     "sharp": "^0.35.6"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4",
     "@testing-library/jest-dom": "^8.0.0",

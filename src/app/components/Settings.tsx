@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { PROVIDER_DOCS } from '../content/providerDocs';
 import { useStudio } from '../contexts/StudioContext';
+import ConfirmDialog from './ConfirmDialog';
 import {
   EMPTY_CONFIGURED,
   PROVIDER_KEY_CONFIG,
@@ -37,6 +38,7 @@ const Settings = () => {
   const [keyCheck, setKeyCheck] = useState<{ status: KeyCheckStatus; detail?: string } | null>(null);
   const [rejectedProviders, setRejectedProviders] = useState<ProviderId[]>([]);
   const [storage, setStorage] = useState<{ usage: number; quota: number } | null>(null);
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
 
   useEffect(() => {
     fetchConfiguredProviders()
@@ -108,9 +110,9 @@ const Settings = () => {
   };
 
   const handleClearGallery = async () => {
-    if (!confirm('Delete all images stored in this browser? This cannot be undone.')) return;
     await clearGeneratedImages();
     void estimateStorage().then(setStorage);
+    setConfirmClearOpen(false);
     setStatusMessage('Local gallery cleared.');
   };
 
@@ -334,7 +336,7 @@ const Settings = () => {
         </div>
         <button
           type="button"
-          onClick={handleClearGallery}
+          onClick={() => setConfirmClearOpen(true)}
           className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-red-200 bg-white px-4 text-sm font-semibold text-red-600 hover:bg-red-50"
         >
           <Trash2 className="h-4 w-4" />
@@ -351,6 +353,17 @@ const Settings = () => {
           </p>
         )}
       </section>
+
+      {confirmClearOpen && (
+        <ConfirmDialog
+          title="Clear the local gallery?"
+          description="This deletes every image stored in this browser. Downloaded files are not affected. This cannot be undone."
+          confirmLabel="Delete all images"
+          destructive
+          onConfirm={() => void handleClearGallery()}
+          onCancel={() => setConfirmClearOpen(false)}
+        />
+      )}
     </div>
   );
 };

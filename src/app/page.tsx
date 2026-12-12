@@ -391,7 +391,7 @@ export default function Home() {
             <Link key={provider.id} href={`/providers/${provider.id}`} className="group rounded-2xl border border-white/10 bg-white/5 p-5 hover:border-white/25">
               <h3 className="text-base font-semibold">{provider.name}</h3>
               <p className="mt-1.5 text-sm leading-relaxed text-zinc-400">{provider.bestFor}</p>
-              <p className="mt-3 text-xs text-zinc-500">
+              <p className="mt-3 text-xs text-zinc-400">
                 {provider.models.length} {provider.models.length === 1 ? 'model' : 'models'}{provider.experimental ? ', experimental' : ''}
               </p>
             </Link>

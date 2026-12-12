@@ -11,7 +11,7 @@ vi.mock('next/headers', () => ({
 
 import { POST } from '../../app/api/byok/verify/route';
 import { encryptByokPayload } from '../../app/lib/byokCookie';
-import { resetRateLimits } from '../../server/http';
+import { resetRateLimits } from '../../server/rateLimit';
 
 function verifyRequest(provider: string): Request {
   return new Request('http://localhost/api/byok/verify', {

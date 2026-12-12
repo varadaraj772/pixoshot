@@ -7,11 +7,10 @@ import {
 } from '../../../lib/byokCookie';
 import {
   HttpError,
-  clientIp,
-  enforceRateLimit,
   errorResponse,
   serverApiKey,
 } from '@/server/http';
+import { clientIp, enforceRateLimit } from '@/server/rateLimit';
 import type { ProviderId } from '@/types/providers';
 
 export const runtime = 'nodejs';
@@ -48,7 +47,7 @@ const VERIFIERS: Partial<Record<ProviderId, (apiKey: string) => Promise<boolean>
 
 export async function POST(request: Request): Promise<NextResponse> {
   try {
-    enforceRateLimit(`byok-verify:${clientIp(request)}`, 20, 300);
+    await enforceRateLimit(`byok-verify:${clientIp(request)}`, 20, 300);
 
     let body: unknown = {};
     try {

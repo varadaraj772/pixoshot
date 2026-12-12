@@ -4,8 +4,6 @@ import { DEFAULT_MODEL_ID, type MaskMode, type ReferenceImageInput } from '@/ser
 import { estimateImageCostUsd } from '@/server/pricing';
 import {
   HttpError,
-  clientIp,
-  enforceRateLimit,
   errorResponse,
   formFiles,
   formString,
@@ -14,6 +12,7 @@ import {
   readImageUpload,
   resolveApiKey,
 } from '@/server/http';
+import { clientIp, enforceRateLimit } from '@/server/rateLimit';
 import {
   adapterErrorToHttp,
   imageSize,
@@ -34,7 +33,7 @@ export async function POST(
 ): Promise<NextResponse> {
   try {
     const { sessionId } = await context.params;
-    enforceRateLimit(`turns:${clientIp(request)}`, 60, 300);
+    await enforceRateLimit(`turns:${clientIp(request)}`, 60, 300);
     const form = await readFormData(request);
 
     const prompt = (formString(form, 'prompt') || '').trim();

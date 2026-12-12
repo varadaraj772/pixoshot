@@ -21,6 +21,7 @@ import GenerationSettings from '../../components/GenerationSettings';
 import ImageGallery from '../../components/ImageGallery';
 import StudioWelcome from '../../components/StudioWelcome';
 import PreviewModal from '../../components/PreviewModal';
+import ConfirmDialog from '../../components/ConfirmDialog';
 import EditingSessionPanel from '../../components/editor/EditingSessionPanel';
 import {
   MARKETPLACE_PRESETS,
@@ -67,6 +68,7 @@ const GeneratePageClient = () => {
   const [selectedInputImages, setSelectedInputImages] = useState<UploadedImageItem[]>([]);
   const [showPreview, setShowPreview] = useState(false);
   const [previewImage, setPreviewImage] = useState<GeneratedImageRecord | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const isDesktop = useMediaQuery('(min-width: 1024px)', true);
   const [controlsPreference, setControlsPreference] = useState<boolean | null>(null);
   const controlsOpen = controlsPreference ?? isDesktop;
@@ -355,11 +357,20 @@ const GeneratePageClient = () => {
       const imageId = image?.id || (typeof imageOrId === 'string' ? imageOrId : undefined);
       if (!imageId) return;
 
-      if (!skipConfirm && !confirm('Are you sure you want to delete this image?')) return;
+      if (!skipConfirm) {
+        setPendingDeleteId(imageId);
+        return;
+      }
       await removeGeneratedImage(imageId);
     },
     [generatedImages, removeGeneratedImage]
   );
+
+  const confirmDeleteImage = useCallback(async () => {
+    if (!pendingDeleteId) return;
+    await removeGeneratedImage(pendingDeleteId);
+    setPendingDeleteId(null);
+  }, [pendingDeleteId, removeGeneratedImage]);
 
   const toastStyles: Record<ToastVariant, string> = {
     success: 'bg-emerald-50 border-emerald-200 text-emerald-900',
@@ -372,7 +383,11 @@ const GeneratePageClient = () => {
     <div className="h-full">
       {toast && (
         <div className="fixed right-4 top-20 z-[120]">
-          <div className={`max-w-xs rounded-xl border px-4 py-3 text-sm font-medium ${toastStyles[toast.variant] || toastStyles.info}`}>
+          <div
+            role={toast.variant === 'error' ? 'alert' : 'status'}
+            aria-atomic="true"
+            className={`max-w-xs rounded-xl border px-4 py-3 text-sm font-medium ${toastStyles[toast.variant] || toastStyles.info}`}
+          >
             {toast.message}
           </div>
         </div>
@@ -716,6 +731,17 @@ const GeneratePageClient = () => {
           canUpscale={Boolean(activeModelDef?.supports_upscale) && previewImage?.model === activeModelDef?.id}
           isUpscaling={upscalingId === previewImage?.id}
           onUpscale={handleUpscale}
+        />
+      )}
+
+      {pendingDeleteId && (
+        <ConfirmDialog
+          title="Delete this image?"
+          description="It will be removed from this browser. Download it first if you want to keep a copy."
+          confirmLabel="Delete image"
+          destructive
+          onConfirm={() => void confirmDeleteImage()}
+          onCancel={() => setPendingDeleteId(null)}
         />
       )}
     </div>

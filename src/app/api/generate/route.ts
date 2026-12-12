@@ -12,8 +12,6 @@ import {
 } from '@/server/adapters';
 import {
   HttpError,
-  clientIp,
-  enforceRateLimit,
   errorResponse,
   formFiles,
   formString,
@@ -23,6 +21,7 @@ import {
   resolveApiKey,
   type UploadedImage,
 } from '@/server/http';
+import { clientIp, enforceRateLimit } from '@/server/rateLimit';
 import {
   decodeDataUrl,
   ensureDataUrlExactResolution,
@@ -69,7 +68,7 @@ interface GeneratedImage {
 
 export async function POST(request: Request): Promise<NextResponse> {
   try {
-    enforceRateLimit(`generate:${clientIp(request)}`, 60, 600);
+    await enforceRateLimit(`generate:${clientIp(request)}`, 60, 600);
     const form = await readFormData(request);
 
     const templateId = (formString(form, 'template_id') || '').trim();

@@ -2,14 +2,13 @@ import { NextResponse } from 'next/server';
 import {
   HttpError,
   byokKeyFromRequest,
-  clientIp,
-  enforceRateLimit,
   errorResponse,
   formString,
   readFormData,
   resolveApiKey,
   serverApiKey,
 } from '@/server/http';
+import { clientIp, enforceRateLimit } from '@/server/rateLimit';
 
 // gemini-2.5-flash was shut down on 2026-12-01; gemini-3.8-flash is the current stable Flash model.
 const DEFAULT_PROMPT_MODEL = 'gemini-3.8-flash';
@@ -19,7 +18,7 @@ export const maxDuration = 60;
 
 export async function POST(request: Request): Promise<NextResponse> {
   try {
-    enforceRateLimit(`improve_prompt:${clientIp(request)}`, 60, 3600);
+    await enforceRateLimit(`improve_prompt:${clientIp(request)}`, 60, 3600);
     const form = await readFormData(request);
     const prompt = formString(form, 'prompt');
     if (!prompt) throw new HttpError(422, 'prompt is required');

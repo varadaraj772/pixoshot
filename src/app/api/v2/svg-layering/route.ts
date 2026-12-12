@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { randomBytes } from 'node:crypto';
 import { DEFAULT_MODEL_ID } from '@/server/adapters';
-import { HttpError, clientIp, enforceRateLimit, errorResponse, formFiles, formString, readFormData, readImageUpload, resolveApiKey } from '@/server/http';
+import { HttpError, errorResponse, formFiles, formString, readFormData, readImageUpload, resolveApiKey } from '@/server/http';
+import { clientIp, enforceRateLimit } from '@/server/rateLimit';
 import { adapterErrorToHttp, lookupModel, optionalString, toDataUrl, validateRatio } from '@/server/routeUtils';
 
 export const runtime = 'nodejs';
@@ -11,7 +12,7 @@ const SOURCE_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 
 export async function POST(request: Request): Promise<NextResponse> {
   try {
-    enforceRateLimit(`svg-layering:${clientIp(request)}`, 30, 300);
+    await enforceRateLimit(`svg-layering:${clientIp(request)}`, 30, 300);
     const form = await readFormData(request);
     const { definition, adapter } = lookupModel(formString(form, 'model') || DEFAULT_MODEL_ID);
     if (!definition.supports_svg_layering) {

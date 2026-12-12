@@ -34,6 +34,8 @@ npm run dev
 
 Open http://localhost:3000. Add a provider API key (Gemini, OpenAI, BFL, xAI, BytePlus, Ideogram, Luma, Kling, Foundry, Qwen or fal) in Settings, upload a product photo and pick a preset. Keys are stored in an encrypted httpOnly cookie; set `BYOK_COOKIE_SECRET` in production.
 
+For hosting, environment variables, shared rate limiting and a release checklist, see [DEPLOYMENT.md](DEPLOYMENT.md).
+
 ## Providers and status
 
 | Provider | Models | Status |
@@ -58,7 +60,7 @@ npm test
 npm run test:e2e   # installs browsers once with: npx playwright install chromium
 ```
 
-`npm test` covers adapters, image pipeline, storage, services and route validation with Vitest. `npm run test:e2e` boots the app and runs browser smoke tests with Playwright. CI runs lint, typecheck, unit tests, build and E2E on every push and pull request.
+`npm test` covers adapters, image pipeline, storage, services and route validation with Vitest. `npm run test:e2e` boots the app and runs browser smoke tests, dialog checks and axe accessibility scans with Playwright. CI runs audit, lint, typecheck, unit tests, build and E2E on every push and pull request.
 
 ## Limits and safety
 

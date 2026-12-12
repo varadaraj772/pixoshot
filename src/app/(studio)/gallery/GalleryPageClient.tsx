@@ -7,6 +7,7 @@ import JSZip from 'jszip';
 
 import ImageGallery from '../../components/ImageGallery';
 import PreviewModal from '../../components/PreviewModal';
+import ConfirmDialog from '../../components/ConfirmDialog';
 import { useStudio } from '../../contexts/StudioContext';
 import type { SortOrder, ToastMessage, ToastVariant, ViewMode } from '../../../types/common';
 import type { GeneratedImageRecord } from '../../../types/images';
@@ -33,6 +34,8 @@ const GalleryPageClient = () => {
   const [selectedImages, setSelectedImages] = useState<Set<string>>(new Set());
   const [showPreview, setShowPreview] = useState(false);
   const [previewImage, setPreviewImage] = useState<GeneratedImageRecord | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -103,12 +106,22 @@ const GalleryPageClient = () => {
           : imageOrId;
       const imageId = image?.id || (typeof imageOrId === 'string' ? imageOrId : undefined);
       if (!imageId) return;
-      if (!options.skipConfirm && !confirm('Delete this image from your local gallery?')) return;
+      if (!options.skipConfirm) {
+        setPendingDeleteId(imageId);
+        return;
+      }
       await removeGeneratedImage(imageId);
       showToast('Image removed', 'success');
     },
     [generatedImages, removeGeneratedImage, showToast]
   );
+
+  const confirmDelete = useCallback(async () => {
+    if (!pendingDeleteId) return;
+    await removeGeneratedImage(pendingDeleteId);
+    setPendingDeleteId(null);
+    showToast('Image removed', 'success');
+  }, [pendingDeleteId, removeGeneratedImage, showToast]);
 
   const handleToggleFavorite = useCallback(
     async (imageId: string) => {
@@ -118,42 +131,78 @@ const GalleryPageClient = () => {
     [showToast, toggleImageFavorite]
   );
 
-  const handleDownloadAllAsZip = useCallback(async () => {
-    if (filteredImages.length === 0) return;
-    try {
-      showToast('Preparing ZIP archive…', 'info');
-      const zip = new JSZip();
-      const folder = zip.folder('pixoshot_export');
-      if (!folder) throw new Error('Could not create ZIP folder');
-      const manifest = ['Pixoshot export', `Created: ${new Date().toISOString()}`, ''];
-      await Promise.all(
-        filteredImages.map(async (image, index) => {
-          const response = await fetch(image.url);
-          const blob = await response.blob();
-          const extension = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg';
-          const fileName =
-            image.exportName || `${image.originalImageName || `pixoshot_${index + 1}`}.${extension}`;
-          folder.file(fileName, blob);
-          const qa = image.qa ? (image.qa.passed ? ' [verified]' : ' [needs review]') : ' [not checked]';
-          manifest.push(`${fileName} - ${image.preset || image.template || 'image'}${qa}`);
-        })
-      );
-      folder.file('README.txt', manifest.join('\n'));
-      const content = await zip.generateAsync({ type: 'blob' });
-      const url = window.URL.createObjectURL(content);
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = `pixoshot_export_${Date.now()}.zip`;
-      document.body.appendChild(anchor);
-      anchor.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(anchor);
-      showToast('ZIP download started', 'success');
-    } catch (error) {
-      console.error('ZIP failed:', error);
-      showToast('Failed to create ZIP archive', 'error');
-    }
-  }, [filteredImages, showToast]);
+  const downloadImagesAsZip = useCallback(
+    async (images: GeneratedImageRecord[]) => {
+      if (images.length === 0) return;
+      try {
+        showToast('Preparing ZIP archive...', 'info');
+        const zip = new JSZip();
+        const folder = zip.folder('pixoshot_export');
+        if (!folder) throw new Error('Could not create ZIP folder');
+        const manifest = ['Pixoshot export', `Created: ${new Date().toISOString()}`, ''];
+        await Promise.all(
+          images.map(async (image, index) => {
+            const response = await fetch(image.url);
+            const blob = await response.blob();
+            const extension = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg';
+            const fileName =
+              image.exportName || `${image.originalImageName || `pixoshot_${index + 1}`}.${extension}`;
+            folder.file(fileName, blob);
+            const qa = image.qa ? (image.qa.passed ? ' [verified]' : ' [needs review]') : ' [not checked]';
+            manifest.push(`${fileName} - ${image.preset || image.template || 'image'}${qa}`);
+          })
+        );
+        folder.file('README.txt', manifest.join('\n'));
+        const content = await zip.generateAsync({ type: 'blob' });
+        const url = window.URL.createObjectURL(content);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = `pixoshot_export_${Date.now()}.zip`;
+        document.body.appendChild(anchor);
+        anchor.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(anchor);
+        showToast('ZIP download started', 'success');
+      } catch (error) {
+        console.error('ZIP failed:', error);
+        showToast('Failed to create ZIP archive', 'error');
+      }
+    },
+    [showToast]
+  );
+
+  const handleDownloadAllAsZip = useCallback(
+    () => downloadImagesAsZip(filteredImages),
+    [downloadImagesAsZip, filteredImages]
+  );
+
+  const selectedImageRecords = useMemo(
+    () => filteredImages.filter((image) => selectedImages.has(image.id)),
+    [filteredImages, selectedImages]
+  );
+
+  const allPageSelected =
+    pagedImages.length > 0 && pagedImages.every((image) => selectedImages.has(image.id));
+
+  const toggleSelectPage = useCallback(() => {
+    setSelectedImages((current) => {
+      const next = new Set(current);
+      if (pagedImages.every((image) => next.has(image.id))) {
+        for (const image of pagedImages) next.delete(image.id);
+      } else {
+        for (const image of pagedImages) next.add(image.id);
+      }
+      return next;
+    });
+  }, [pagedImages]);
+
+  const confirmBulkDelete = useCallback(async () => {
+    const ids = [...selectedImages];
+    await Promise.all(ids.map((id) => removeGeneratedImage(id)));
+    setSelectedImages(new Set());
+    setBulkDeleteOpen(false);
+    showToast(`${ids.length} image${ids.length === 1 ? '' : 's'} removed`, 'success');
+  }, [removeGeneratedImage, selectedImages, showToast]);
 
   const toastStyles: Record<ToastVariant, string> = {
     success: 'bg-emerald-50 border-emerald-200 text-emerald-900',
@@ -166,7 +215,11 @@ const GalleryPageClient = () => {
     <div className="mx-auto w-full max-w-7xl px-4 py-6 md:px-6">
       {toast && (
         <div className="fixed right-4 top-16 z-[120]">
-          <div className={`max-w-xs rounded-xl border px-4 py-3 text-sm font-medium ${toastStyles[toast.variant] || toastStyles.info}`}>
+          <div
+            role={toast.variant === 'error' ? 'alert' : 'status'}
+            aria-atomic="true"
+            className={`max-w-xs rounded-xl border px-4 py-3 text-sm font-medium ${toastStyles[toast.variant] || toastStyles.info}`}
+          >
             {toast.message}
           </div>
         </div>
@@ -192,6 +245,7 @@ const GalleryPageClient = () => {
                 onChange={(event) => {
                   setSearchQuery(event.target.value);
                   setPage(0);
+                  setSelectedImages(new Set());
                 }}
                 placeholder="Search by product name or preset"
                 className="h-10 w-full rounded-lg border border-zinc-200 bg-zinc-50 pl-9 pr-3 text-sm text-zinc-900 outline-none focus:border-zinc-400 focus:bg-white"
@@ -203,6 +257,7 @@ const GalleryPageClient = () => {
               onClick={() => {
                 setFavoritesOnly((value) => !value);
                 setPage(0);
+                setSelectedImages(new Set());
               }}
               className={`min-h-10 rounded-lg border px-3 text-sm font-medium ${
                 favoritesOnly ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'
@@ -213,9 +268,11 @@ const GalleryPageClient = () => {
 
             <select
               value={filterPreset}
+              aria-label="Filter by preset"
               onChange={(event) => {
                 setFilterPreset(event.target.value);
                 setPage(0);
+                setSelectedImages(new Set());
               }}
               className="h-10 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700"
             >
@@ -227,9 +284,11 @@ const GalleryPageClient = () => {
 
             <select
               value={sortBy}
+              aria-label="Sort images"
               onChange={(event) => {
                 setSortBy(event.target.value as SortOrder);
                 setPage(0);
+                setSelectedImages(new Set());
               }}
               className="h-10 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700"
             >
@@ -271,6 +330,45 @@ const GalleryPageClient = () => {
               </button>
             )}
           </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 border-b border-zinc-200 px-4 py-2">
+          <button
+            type="button"
+            onClick={toggleSelectPage}
+            disabled={pagedImages.length === 0}
+            className="min-h-10 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50"
+          >
+            {allPageSelected ? 'Deselect page' : 'Select page'}
+          </button>
+          {selectedImages.size > 0 && (
+            <>
+              <span className="text-xs font-medium text-zinc-600">
+                {selectedImages.size} selected
+              </span>
+              <button
+                type="button"
+                onClick={() => void downloadImagesAsZip(selectedImageRecords)}
+                className="min-h-10 rounded-lg bg-emerald-600 px-3 text-sm font-semibold text-white hover:bg-emerald-700"
+              >
+                Export selected
+              </button>
+              <button
+                type="button"
+                onClick={() => setBulkDeleteOpen(true)}
+                className="min-h-10 rounded-lg border border-red-200 bg-white px-3 text-sm font-semibold text-red-600 hover:bg-red-50"
+              >
+                Delete selected
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedImages(new Set())}
+                className="min-h-10 rounded-lg px-3 text-sm font-medium text-zinc-600 hover:bg-zinc-50"
+              >
+                Clear
+              </button>
+            </>
+          )}
         </div>
 
         <div className="min-h-[420px]">
@@ -326,6 +424,28 @@ const GalleryPageClient = () => {
 
       {showPreview && (
         <PreviewModal image={previewImage} onClose={() => setShowPreview(false)} />
+      )}
+
+      {bulkDeleteOpen && (
+        <ConfirmDialog
+          title={`Delete ${selectedImages.size} image${selectedImages.size === 1 ? '' : 's'}?`}
+          description="They will be removed from this browser. Download them first if you want to keep a copy."
+          confirmLabel="Delete selected"
+          destructive
+          onConfirm={() => void confirmBulkDelete()}
+          onCancel={() => setBulkDeleteOpen(false)}
+        />
+      )}
+
+      {pendingDeleteId && (
+        <ConfirmDialog
+          title="Delete this image?"
+          description="It will be removed from this browser. Download it first if you want to keep a copy."
+          confirmLabel="Delete image"
+          destructive
+          onConfirm={() => void confirmDelete()}
+          onCancel={() => setPendingDeleteId(null)}
+        />
       )}
     </div>
   );

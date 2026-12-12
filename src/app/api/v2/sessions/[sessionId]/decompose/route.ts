@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { randomBytes } from 'node:crypto';
 import { DEFAULT_MODEL_ID } from '@/server/adapters';
-import { HttpError, clientIp, enforceRateLimit, errorResponse, formFiles, formString, readFormData, readImageUpload, resolveApiKey } from '@/server/http';
+import { HttpError, errorResponse, formFiles, formString, readFormData, readImageUpload, resolveApiKey } from '@/server/http';
+import { clientIp, enforceRateLimit } from '@/server/rateLimit';
 import {
   adapterErrorToHttp,
   lookupModel,
@@ -20,7 +21,7 @@ export async function POST(
 ): Promise<NextResponse> {
   try {
     const { sessionId } = await context.params;
-    enforceRateLimit(`decompose:${clientIp(request)}`, 30, 300);
+    await enforceRateLimit(`decompose:${clientIp(request)}`, 30, 300);
     const form = await readFormData(request);
 
     const { definition, adapter } = lookupModel(formString(form, 'model') || DEFAULT_MODEL_ID);

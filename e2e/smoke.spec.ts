@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 
 function trackPageErrors(page: import('@playwright/test').Page): string[] {
   const errors: string[] = [];
@@ -57,3 +58,34 @@ test('gallery shows an empty state when nothing is saved', async ({ page }) => {
   await expect(page.getByText('No images yet')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('destructive actions use an accessible confirmation dialog', async ({ page }) => {
+  const errors = trackPageErrors(page);
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Clear local gallery' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveAccessibleName(/Clear the local gallery/i);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+for (const path of ['/', '/tools/amazon-image-checker', '/settings', '/gallery']) {
+  test(`no serious accessibility violations on ${path}`, async ({ page }) => {
+    await page.goto(path);
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    const serious = results.violations.filter(
+      (violation) => violation.impact === 'serious' || violation.impact === 'critical'
+    );
+    expect(
+      serious.map((violation) => ({
+        id: violation.id,
+        impact: violation.impact,
+        nodes: violation.nodes.map((node) => node.target.join(' ')),
+      }))
+    ).toEqual([]);
+  });
+}

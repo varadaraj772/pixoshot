@@ -2,13 +2,11 @@
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import {
   HttpError,
-  clientIp,
-  enforceRateLimit,
   readFormData,
   readImageUpload,
-  resetRateLimits,
   sniffImageMimeType,
 } from '../../server/http';
+import { clientIp, enforceRateLimit, resetRateLimits } from '../../server/rateLimit';
 import { encryptByokPayload, isByokCookieTooLarge } from '../../app/lib/byokCookie';
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
@@ -93,23 +91,23 @@ describe('upload MIME sniffing', () => {
 describe('rate limiting', () => {
   beforeEach(() => resetRateLimits());
 
-  it('allows requests up to the limit and then returns 429', () => {
-    enforceRateLimit('test:ip', 2, 60);
-    enforceRateLimit('test:ip', 2, 60);
-    expect(() => enforceRateLimit('test:ip', 2, 60)).toThrow(HttpError);
+  it('allows requests up to the limit and then returns 429', async () => {
+    await enforceRateLimit('test:ip', 2, 60);
+    await enforceRateLimit('test:ip', 2, 60);
+    await expect(enforceRateLimit('test:ip', 2, 60)).rejects.toBeInstanceOf(HttpError);
     try {
-      enforceRateLimit('test:ip', 2, 60);
+      await enforceRateLimit('test:ip', 2, 60);
     } catch (error) {
       expect((error as HttpError).status).toBe(429);
       expect((error as HttpError).extra.retry_after_seconds).toBeGreaterThan(0);
     }
   });
 
-  it('reset clears every bucket', () => {
-    enforceRateLimit('test:reset', 1, 60);
-    expect(() => enforceRateLimit('test:reset', 1, 60)).toThrow();
+  it('reset clears every bucket', async () => {
+    await enforceRateLimit('test:reset', 1, 60);
+    await expect(enforceRateLimit('test:reset', 1, 60)).rejects.toBeInstanceOf(HttpError);
     resetRateLimits();
-    expect(() => enforceRateLimit('test:reset', 1, 60)).not.toThrow();
+    await expect(enforceRateLimit('test:reset', 1, 60)).resolves.toBeUndefined();
   });
 });
 

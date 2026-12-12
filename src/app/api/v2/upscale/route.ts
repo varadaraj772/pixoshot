@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { DEFAULT_MODEL_ID, type ReferenceImageInput, type UpscaleTarget } from '@/server/adapters';
-import { HttpError, clientIp, enforceRateLimit, errorResponse, formFiles, formString, readFormData, readImageUpload, resolveApiKey } from '@/server/http';
+import { HttpError, errorResponse, formFiles, formString, readFormData, readImageUpload, resolveApiKey } from '@/server/http';
+import { clientIp, enforceRateLimit } from '@/server/rateLimit';
 import { adapterErrorToHttp, imageSize, lookupModel, toDataUrl } from '@/server/routeUtils';
 
 export const runtime = 'nodejs';
@@ -11,7 +12,7 @@ const TARGETS = new Set(['2K', '4K', '8K']);
 /** Native Nano Banana 3 upscaling to 2K, 4K or 8K (1 to 14 images per request). */
 export async function POST(request: Request): Promise<NextResponse> {
   try {
-    enforceRateLimit(`upscale:${clientIp(request)}`, 30, 300);
+    await enforceRateLimit(`upscale:${clientIp(request)}`, 30, 300);
     const form = await readFormData(request);
     const { definition, adapter } = lookupModel(formString(form, 'model') || DEFAULT_MODEL_ID);
     if (!definition.supports_upscale) {
