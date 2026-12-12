@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # A PAT makes the resulting push trigger the normal CI/deploy workflows.
           # The default GITHUB_TOKEN push does not start other GitHub Actions workflows.
