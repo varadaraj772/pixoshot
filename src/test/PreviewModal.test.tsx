@@ -55,3 +55,27 @@ describe('PreviewModal', () => {
     expect(screen.getByRole('img')).toHaveAttribute('src', 'data:image/png;base64,AAAA');
   });
 });
+
+describe('PreviewModal AI disclosure controls', () => {
+  beforeEach(() => {
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:preview-image');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('persists the provenance type and synthetic-person tag', () => {
+    const onUpdate = vi.fn();
+    render(<PreviewModal image={baseImage} onClose={() => {}} onUpdate={onUpdate} />);
+
+    fireEvent.change(screen.getByLabelText('Source type'), {
+      target: { value: 'compositeSynthetic' },
+    });
+    expect(onUpdate).toHaveBeenCalledWith({ provenanceKind: 'compositeSynthetic' });
+
+    fireEvent.click(screen.getByLabelText(/Contains an AI-generated person/i));
+    expect(onUpdate).toHaveBeenCalledWith({ containsSyntheticPerformer: true });
+  });
+});

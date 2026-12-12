@@ -53,6 +53,7 @@ const GeneratePageClient = () => {
     generatedImages,
     addGeneratedImages,
     removeGeneratedImage,
+    updateGeneratedImage,
     toggleImageFavorite,
     selectedTemplate,
     setSelectedTemplate,
@@ -214,6 +215,10 @@ const GeneratePageClient = () => {
     }
     return sorted;
   }, [favoritesOnly, generatedImages, getResolutionScore, searchQuery, sortBy]);
+
+  const livePreviewImage = previewImage
+    ? generatedImages.find((image) => image.id === previewImage.id) ?? previewImage
+    : null;
 
   const handleUseSample = useCallback(async () => {
     try {
@@ -731,11 +736,14 @@ const GeneratePageClient = () => {
 
       {showPreview && (
         <PreviewModal
-          image={previewImage}
+          image={livePreviewImage}
           onClose={() => setShowPreview(false)}
-          canUpscale={Boolean(activeModelDef?.supports_upscale) && previewImage?.model === activeModelDef?.id}
-          isUpscaling={upscalingId === previewImage?.id}
+          canUpscale={Boolean(activeModelDef?.supports_upscale) && livePreviewImage?.model === activeModelDef?.id}
+          isUpscaling={upscalingId === livePreviewImage?.id}
           onUpscale={handleUpscale}
+          onUpdate={(updates) =>
+            livePreviewImage ? updateGeneratedImage(livePreviewImage.id, updates) : Promise.resolve(false)
+          }
         />
       )}
 

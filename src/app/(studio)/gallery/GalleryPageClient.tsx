@@ -25,7 +25,7 @@ const PRESET_OPTIONS = [
 const PAGE_SIZE = 12;
 
 const GalleryPageClient = () => {
-  const { generatedImages, removeGeneratedImage, toggleImageFavorite } = useStudio();
+  const { generatedImages, removeGeneratedImage, updateGeneratedImage, toggleImageFavorite } = useStudio();
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
@@ -67,6 +67,10 @@ const GalleryPageClient = () => {
     }
     return sorted;
   }, [favoritesOnly, filterPreset, generatedImages, searchQuery, sortBy]);
+
+  const livePreviewImage = previewImage
+    ? generatedImages.find((image) => image.id === previewImage.id) ?? previewImage
+    : null;
 
   const pageCount = Math.max(1, Math.ceil(filteredImages.length / PAGE_SIZE));
   // Clamp during render instead of in an effect: filtering can shrink the page count.
@@ -428,7 +432,13 @@ const GalleryPageClient = () => {
       </section>
 
       {showPreview && (
-        <PreviewModal image={previewImage} onClose={() => setShowPreview(false)} />
+        <PreviewModal
+          image={livePreviewImage}
+          onClose={() => setShowPreview(false)}
+          onUpdate={(updates) =>
+            livePreviewImage ? updateGeneratedImage(livePreviewImage.id, updates) : Promise.resolve(false)
+          }
+        />
       )}
 
       {bulkDeleteOpen && (

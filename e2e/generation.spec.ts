@@ -84,6 +84,10 @@ test('generates through a mocked provider, saves to the gallery and exports a ZI
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('img')).toHaveAttribute('src', /^blob:/);
   await expect(dialog.getByText('Product fidelity 88/100')).toBeVisible();
+  await dialog.getByLabel('Source type').selectOption('compositeSynthetic');
+  await expect(dialog.getByLabel('Source type')).toHaveValue('compositeSynthetic');
+  await dialog.getByLabel(/Contains an AI-generated person/i).click();
+  await expect(dialog.getByLabel(/Contains an AI-generated person/i)).toBeChecked();
 
   const imageDownloadPromise = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Download' }).click();
@@ -91,8 +95,10 @@ test('generates through a mocked provider, saves to the gallery and exports a ZI
   expect(imageDownload.suggestedFilename()).toBe('sample-product_mock.png');
   const imagePath = await imageDownload.path();
   expect(imagePath).toBeTruthy();
-  const imageBytes = await readFile(imagePath!);
-  expect(imageBytes.toString('latin1')).toContain('DigitalSourceType');
+  const imageText = (await readFile(imagePath!)).toString('latin1');
+  expect(imageText).toContain('DigitalSourceType');
+  expect(imageText).toContain('compositeSynthetic');
+  expect(imageText).toContain('contains-synthetic-performer');
 
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();

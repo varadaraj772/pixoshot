@@ -11,9 +11,11 @@ interface PreviewModalProps {
   canUpscale?: boolean;
   isUpscaling?: boolean;
   onUpscale?: (image: GeneratedImageRecord, target: UpscaleTarget) => void | Promise<void>;
+  /** Persist disclosure choices so downloads and ZIP exports carry them. */
+  onUpdate?: (updates: Partial<GeneratedImageRecord>) => void | Promise<unknown>;
 }
 
-const PreviewModal = ({ image, onClose, canUpscale, isUpscaling, onUpscale }: PreviewModalProps) => {
+const PreviewModal = ({ image, onClose, canUpscale, isUpscaling, onUpscale, onUpdate }: PreviewModalProps) => {
   const [zoomLevel, setZoomLevel] = React.useState(1);
   const [upscaleTarget, setUpscaleTarget] = React.useState<UpscaleTarget>('4K');
   const blobUrl = useObjectUrl(image?.blob);
@@ -203,6 +205,45 @@ const PreviewModal = ({ image, onClose, canUpscale, isUpscaling, onUpscale }: Pr
             </ul>
           </div>
         )}
+
+        <div className="mt-3 rounded-2xl border border-white/10 bg-white/5 p-3">
+          <p className="text-xs font-black uppercase tracking-widest text-white/70">AI disclosure</p>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            <label className="text-[11px] text-white/60">
+              Source type
+              <select
+                value={image.provenanceKind ?? 'trainedAlgorithmicMedia'}
+                onChange={(event) =>
+                  void onUpdate?.({
+                    provenanceKind: event.target.value as GeneratedImageRecord['provenanceKind'],
+                  })
+                }
+                disabled={!onUpdate}
+                className="mt-1 h-9 w-full rounded-lg border border-white/10 bg-white/10 px-2 text-xs text-white disabled:opacity-50"
+              >
+                <option value="trainedAlgorithmicMedia" className="text-slate-900">AI-generated</option>
+                <option value="compositeSynthetic" className="text-slate-900">Composite (photo + AI)</option>
+                <option value="algorithmicMedia" className="text-slate-900">Algorithmic</option>
+              </select>
+            </label>
+            <label className="flex min-h-9 cursor-pointer items-center gap-2 self-end rounded-lg border border-white/10 bg-white/5 px-2 text-[11px] text-white/70">
+              <input
+                type="checkbox"
+                checked={Boolean(image.containsSyntheticPerformer)}
+                onChange={(event) =>
+                  void onUpdate?.({ containsSyntheticPerformer: event.target.checked })
+                }
+                disabled={!onUpdate}
+                className="h-4 w-4 rounded border-white/30"
+              />
+              Contains an AI-generated person
+            </label>
+          </div>
+          <p className="mt-2 text-[11px] text-white/40">
+            Written into the downloaded file as IPTC DigitalSourceType. The person tag adds the
+            Amazon contains-synthetic-performer keyword.
+          </p>
+        </div>
 
         {image.fidelity && (
           <div className="mt-3 rounded-2xl border border-white/10 bg-white/5 p-3">

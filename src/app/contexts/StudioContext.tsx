@@ -63,6 +63,7 @@ export interface StudioContextValue {
   generatedImages: GeneratedImageRecord[];
   addGeneratedImages: (images: GeneratedImageRecord[]) => Promise<AddImagesResult | undefined>;
   removeGeneratedImage: (id: string) => Promise<void>;
+  updateGeneratedImage: (id: string, updates: Partial<GeneratedImageRecord>) => Promise<boolean>;
   toggleImageFavorite: (id: string) => Promise<boolean>;
   clearGeneratedImages: () => Promise<void>;
   selectedTemplate: string;
@@ -114,6 +115,11 @@ export const StudioProvider = ({ children }: { children: React.ReactNode }) => {
     await deleteImage(id);
   }, []);
 
+  const updateGeneratedImage = useCallback(
+    async (id: string, updates: Partial<GeneratedImageRecord>) => updateImage(id, updates),
+    []
+  );
+
   const toggleImageFavorite = useCallback(
     async (id: string): Promise<boolean> => {
       const image = generatedImages.find((img) => img.id === id);
@@ -132,6 +138,7 @@ export const StudioProvider = ({ children }: { children: React.ReactNode }) => {
       generatedImages,
       addGeneratedImages,
       removeGeneratedImage,
+      updateGeneratedImage,
       toggleImageFavorite,
       clearGeneratedImages,
       selectedTemplate: visibleTemplate,
@@ -145,6 +152,7 @@ export const StudioProvider = ({ children }: { children: React.ReactNode }) => {
       visibleOptions,
       addGeneratedImages,
       removeGeneratedImage,
+      updateGeneratedImage,
       toggleImageFavorite,
       clearGeneratedImages,
       onSetSelectedTemplate,
