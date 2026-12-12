@@ -21,13 +21,13 @@
     "@upstash/ratelimit": "^2.2.4",
     "@upstash/redis": "^1.41.1",
     "@xmldom/xmldom": "^0.9.12",
-    "dexie": "^4.3.0",
-    "dexie-react-hooks": "^4.2.0",
-    "jszip": "^3.10.1",
+    "dexie": "^4.4.7",
+    "dexie-react-hooks": "^4.4.0",
+    "jszip": "^3.10.2",
     "lucide-react": "^0.542.0",
     "next": "^16.5.1",
-    "react": "19.2.3",
-    "react-dom": "19.2.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "sharp": "^0.35.6"
   },
   "devDependencies": {
