@@ -14,6 +14,7 @@ Open-source, bring-your-own-key AI studio that turns raw product photos into mar
 - **Export:** platform-ready ZIP with per-image filenames.
 - **Multi-provider:** one studio for Google Gemini (Nano Banana 3, 2.1, Pro), OpenAI (GPT Image 2.6 and 2.5), Black Forest Labs (FLUX 3.1, FLUX 3, FLUX 3 Klein, FLUX.2 Pro, Max, Flex, Klein), plus experimental xAI Grok Imagine, ByteDance Seedream 5.5, direct Ideogram, Luma and Kling, and fal.ai (MAI-Image 2.7, FLUX 3.1, Ideogram 4.6, Kling, Luma). Each model exposes its own options (quality, format, seed, safety, grounding and more) and you see an estimated cost before you generate.
 - **Providers hub:** a built-in catalog at `/providers` with models, reference limits, sizes, list prices, official sources and step-by-step API key guides for every provider, plus a page for each model.
+- **Capability transparency:** every model page and the studio list each capability the model declares (reference limits, multi-turn, masks, transparency, layers, editable SVG, native upscaling, search grounding and provider options), generated from the same registry the server validates. See the capability guide at `/guides/model-capabilities`.
 - **Local-first:** your gallery stays in the browser (IndexedDB). You supply your own API keys.
 
 ## Stack
@@ -58,9 +59,10 @@ npm run lint
 npm run typecheck
 npm test
 npm run test:e2e   # installs browsers once with: npx playwright install chromium
+npm run verify:sources
 ```
 
-`npm test` covers adapters, image pipeline, storage, services and route validation with Vitest. `npm run test:e2e` boots the app and runs browser smoke tests, a mocked generation flow, dialog checks and axe accessibility scans with Playwright. `npm run lighthouse` audits the production landing page against the budgets in `.lighthouserc.js`. CI runs audit, lint, typecheck, unit tests, build, E2E and Lighthouse on every push and pull request.
+`npm test` covers adapters, image pipeline, storage, services and route validation with Vitest. `npm run test:e2e` boots the app and runs browser smoke tests, a mocked generation flow, dialog checks and axe accessibility scans with Playwright. `npm run lighthouse` audits the production landing page against the budgets in `.lighthouserc.js`. `npm run verify:sources` checks every official documentation link used by the content. CI runs audit, lint, typecheck, unit tests, build, E2E and Lighthouse on every push and pull request; a monthly workflow runs the source check.
 
 ## Limits and safety
 
@@ -84,13 +86,15 @@ src/
   server/pipeline/     Marketplace post-processing (sharp)
   server/svg/          SVG sanitizer
   types/               Shared TypeScript types
-e2e/                   Playwright smoke tests
+e2e/                   Playwright smoke, generation, dialog and axe tests
+scripts/               Source-verification script
+DEPLOYMENT.md          Hosting, environment and rate-limit guide
 DESIGN.md              UI contract
 ```
 
 ## Contributing
 
-Issues and pull requests are welcome. Please run the tests and typecheck before submitting. See [DESIGN.md](DESIGN.md) for UI rules.
+Issues and pull requests are welcome. Please run the tests and typecheck before submitting. See [DESIGN.md](DESIGN.md) for UI rules and [docs/ADDING_A_MODEL.md](docs/ADDING_A_MODEL.md) for the model and capability checklist.
 
 ## License
 

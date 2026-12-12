@@ -84,7 +84,7 @@ The default limiter is in process memory. That is fine for a single instance, bu
 
 ## Operations checklist
 
-- [ ] `npm run audit`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `CI=1 npm run test:e2e` and `npm run lighthouse` pass.
+- [ ] `npm run audit`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `CI=1 npm run test:e2e`, `npm run lighthouse` and `npm run verify:sources` pass.
 - [ ] `BYOK_COOKIE_SECRET` is set and unique per environment.
 - [ ] `NEXT_PUBLIC_SITE_URL` matches the real origin (canonical URLs, sitemap, OG images).
 - [ ] `TRUST_PROXY` matches the proxy setup.

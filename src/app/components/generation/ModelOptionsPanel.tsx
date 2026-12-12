@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
+import ModelCapabilities from '../models/ModelCapabilities';
 import type { AdvancedStudioOptions } from '../../../types/generation';
 import type { ModelDefinition, ThinkingLevel } from '../../../types/providers';
 
@@ -23,6 +24,8 @@ const ModelOptionsPanel = ({ activeModel, advancedOptions, onOptionsChange }: Mo
 
   return (
     <>
+      <ModelCapabilities model={activeModel} variant="compact" />
+
       {supportsModelControls && (
         <div className="rounded-lg border border-zinc-200 bg-white">
           <button

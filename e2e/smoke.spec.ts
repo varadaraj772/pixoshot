@@ -59,6 +59,29 @@ test('gallery shows an empty state when nothing is saved', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('model page lists every declared capability and official sources', async ({ page }) => {
+  const errors = trackPageErrors(page);
+  await page.goto('/providers/gemini/nano-banana-3');
+  await expect(page.getByRole('heading', { name: 'What Nano Banana 3 can do' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Native upscaling' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Editable SVG layers' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Binary mask editing' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sources' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('capability guide explains every control', async ({ page }) => {
+  const errors = trackPageErrors(page);
+  await page.goto('/guides/model-capabilities');
+  await expect(
+    page.getByRole('heading', { level: 1, name: /AI image model capabilities explained/i })
+  ).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Binary mask' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Native upscaling' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Why the studio hides a capability' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('destructive actions use an accessible confirmation dialog', async ({ page }) => {
   const errors = trackPageErrors(page);
   await page.goto('/settings');
@@ -71,7 +94,14 @@ test('destructive actions use an accessible confirmation dialog', async ({ page 
   expect(errors).toEqual([]);
 });
 
-for (const path of ['/', '/tools/amazon-image-checker', '/settings', '/gallery']) {
+for (const path of [
+  '/',
+  '/tools/amazon-image-checker',
+  '/settings',
+  '/gallery',
+  '/guides/model-capabilities',
+  '/providers/gemini/nano-banana-3',
+]) {
   test(`no serious accessibility violations on ${path}`, async ({ page }) => {
     await page.goto(path);
     const results = await new AxeBuilder({ page })

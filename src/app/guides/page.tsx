@@ -5,9 +5,9 @@ import { JsonLd, breadcrumbSchema } from '../components/seo/JsonLd';
 import { GUIDES, GUIDE_TOPICS, guidePath } from '../content/guides';
 
 export const metadata: Metadata = {
-  title: 'Nano Banana 3 and Product Image Guides',
+  title: 'AI Image Model Capabilities, Nano Banana 3 and Product Image Guides',
   description:
-    'Nano Banana 3 prompts, pricing and features, plus Amazon, Shopify, eBay, Walmart, Etsy and social image requirements, and AI product photography guides by product type.',
+    'AI image model capabilities explained, plus Nano Banana 3 prompts, pricing and features, Amazon, Shopify, eBay, Walmart, Etsy and social image requirements, and AI product photography guides by product type.',
   alternates: { canonical: '/guides' },
 };
 

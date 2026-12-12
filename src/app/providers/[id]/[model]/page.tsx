@@ -3,7 +3,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { MarketingFooter, MarketingHeader } from '../../../components/layout/MarketingChrome';
 import { JsonLd, breadcrumbSchema, faqSchema } from '../../../components/seo/JsonLd';
+import ModelCapabilities from '../../../components/models/ModelCapabilities';
 import { CATALOG, CATALOG_CHECKED, getCatalogModel, modelSlug } from '../../../content/providerCatalog';
+import { modelCapabilities } from '../../../lib/modelCapabilities';
+import { MODEL_REGISTRY } from '../../../../server/adapters/registry';
 import { absoluteUrl } from '../../../lib/site';
 
 export function generateStaticParams() {
@@ -28,12 +31,16 @@ export default async function ModelPage({ params }: { params: Params }) {
   const found = getCatalogModel(id, slug);
   if (!found) notFound();
   const { provider, model } = found;
+  const registryModel = model.studioId ? MODEL_REGISTRY[model.studioId] : undefined;
+  const capabilityLabels = registryModel
+    ? modelCapabilities(registryModel).map((capability) => capability.label)
+    : model.features;
   const path = `/providers/${provider.id}/${slug}`;
   const faq = [
     { q: `How much does ${model.name} cost?`, a: `${model.price} Read from the provider on ${CATALOG_CHECKED}. Confirm in the provider console.` },
     { q: `How many reference images does ${model.name} take?`, a: `${model.refs}.` },
     { q: `Which sizes does ${model.name} support?`, a: `${model.sizes}.` },
-    { q: `What can ${model.name} do?`, a: `${model.features.join(', ')}.` },
+    { q: `What can ${model.name} do?`, a: `${capabilityLabels.join(', ')}.` },
     { q: `How do I use ${model.name} in Pixoshot?`, a: `Add your ${provider.name} key in Settings, open the studio and choose ${model.name} in the model list. Pixoshot is free and open source and your key stays in an encrypted httpOnly cookie.` },
   ];
   const siblings = provider.models.filter((m) => m !== model && modelSlug(m));
@@ -89,6 +96,15 @@ export default async function ModelPage({ params }: { params: Params }) {
         </dl>
         {model.note && <p className="mt-2 text-xs text-zinc-500">{model.note}</p>}
 
+        {registryModel ? (
+          <ModelCapabilities model={registryModel} />
+        ) : (
+          <section className="mt-10 rounded-xl border border-amber-300/40 bg-amber-50 p-4 text-sm text-amber-900">
+            This model is catalogued but not wired into the studio yet, so it has no in-app
+            capability controls. The feature list above comes from the provider docs.
+          </section>
+        )}
+
         <h2 className="mt-10 text-xl font-bold tracking-tight text-zinc-950">FAQ</h2>
         <div className="mt-3 space-y-3">
           {faq.map((item) => (
@@ -103,6 +119,7 @@ export default async function ModelPage({ params }: { params: Params }) {
         <ul className="mt-3 space-y-1 text-sm">
           <li><Link href={provider.keyGuide} className="text-emerald-700 hover:underline">How to get a {provider.name} API key</Link></li>
           <li><Link href={`/providers/${provider.id}`} className="text-emerald-700 hover:underline">All {provider.name} models and which to pick</Link></li>
+          <li><Link href="/guides/model-capabilities" className="text-emerald-700 hover:underline">What masking, transparency, layers and upscaling mean</Link></li>
           <li><Link href="/providers" className="text-emerald-700 hover:underline">Compare every provider</Link></li>
           {siblings.map((m) => (
             <li key={m.name}><Link href={`/providers/${provider.id}/${modelSlug(m)}`} className="text-emerald-700 hover:underline">{m.name}</Link></li>
