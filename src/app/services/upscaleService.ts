@@ -16,13 +16,13 @@ interface UpscaleResponse {
   detail?: string;
 }
 
-/** Native Nano Banana 3 upscaling of one generated image. */
+/** Native Nano Banana 3 upscaling of one generated image. Accepts bytes or a legacy URL. */
 export async function upscaleImage(
-  imageUrl: string,
+  image: Blob | string,
   target: UpscaleTarget,
   model: string
 ): Promise<UpscaledAsset> {
-  const blob = await (await fetch(imageUrl)).blob();
+  const blob = typeof image === 'string' ? await (await fetch(image)).blob() : image;
   const form = new FormData();
   form.append('images', new File([blob], 'image', { type: blob.type || 'image/png' }));
   form.append('target', target);

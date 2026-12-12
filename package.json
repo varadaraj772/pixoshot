@@ -12,7 +12,8 @@
     "test:coverage": "vitest run --coverage",
     "lint": "eslint .",
     "test:e2e": "playwright test",
-    "audit": "npm audit --audit-level=high"
+    "audit": "npm audit --audit-level=high",
+    "lighthouse": "CHROME_PATH=\"$(node -e \"console.log(require('@playwright/test').chromium.executablePath())\")\" lhci autorun"
   },
   "dependencies": {
     "@upstash/ratelimit": "^2.2.4",
@@ -29,6 +30,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@lhci/cli": "^0.17.0",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4",
     "@testing-library/jest-dom": "^8.0.0",

@@ -24,7 +24,7 @@ function verifyRequest(provider: string): Request {
 describe('POST /api/byok/verify', () => {
   beforeEach(() => {
     resetRateLimits();
-    state.cookie = encryptByokPayload({ openai: 'test-key', bfl: 'bfl-key' });
+    state.cookie = encryptByokPayload({ openai: 'test-key', xai: 'xai-key', bfl: 'bfl-key' });
   });
 
   afterEach(() => {
@@ -51,6 +51,15 @@ describe('POST /api/byok/verify', () => {
     const response = await POST(verifyRequest('openai'));
     const body = (await response.json()) as { status: string };
     expect(body.status).toBe('valid');
+  });
+
+  it('checks xAI against its own models endpoint', async () => {
+    const fetchMock = vi.fn(async (_url: string) => new Response(JSON.stringify({ data: [] }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const response = await POST(verifyRequest('xai'));
+    const body = (await response.json()) as { status: string };
+    expect(body.status).toBe('valid');
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('https://api.x.ai/v1/models');
   });
 
   it('asks the user to save a key first', async () => {

@@ -60,7 +60,7 @@ npm test
 npm run test:e2e   # installs browsers once with: npx playwright install chromium
 ```
 
-`npm test` covers adapters, image pipeline, storage, services and route validation with Vitest. `npm run test:e2e` boots the app and runs browser smoke tests, dialog checks and axe accessibility scans with Playwright. CI runs audit, lint, typecheck, unit tests, build and E2E on every push and pull request.
+`npm test` covers adapters, image pipeline, storage, services and route validation with Vitest. `npm run test:e2e` boots the app and runs browser smoke tests, a mocked generation flow, dialog checks and axe accessibility scans with Playwright. `npm run lighthouse` audits the production landing page against the budgets in `.lighthouserc.js`. CI runs audit, lint, typecheck, unit tests, build, E2E and Lighthouse on every push and pull request.
 
 ## Limits and safety
 
@@ -70,6 +70,7 @@ npm run test:e2e   # installs browsers once with: npx playwright install chromiu
 - API keys are encrypted in an httpOnly cookie. Settings has a **Test key** action for providers with a free key-check endpoint, and a rejected key is flagged after a 401/403.
 - If the encrypted key cookie would exceed the browser's ~4KB limit, saving fails with a clear message instead of dropping every key.
 - The gallery keeps the newest 50 images. When storage is full or older images are trimmed, the studio says so instead of failing silently.
+- New gallery images are stored as Blobs in IndexedDB with a small JPEG thumbnail, so full-resolution data is decoded only when you preview or export. Images saved by older versions keep working through a data-URL fallback.
 
 
 ## Project layout

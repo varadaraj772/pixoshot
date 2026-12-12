@@ -235,3 +235,25 @@ describe('image record migration and storage failures', () => {
     expect(await db.images.get('ok_img')).toBeDefined();
   });
 });
+
+describe('blob-backed image storage', () => {
+  it('stores full images as Blobs when a thumbnail is available', async () => {
+    const result = await addImages([
+      {
+        id: 'blob_img',
+        url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+        thumbUrl: 'data:image/jpeg;base64,AAAA',
+        template: 'studio',
+        resolution: '1K',
+        isFavorite: false,
+        timestamp: new Date().toISOString(),
+      },
+    ]);
+
+    expect(result.insertedCount).toBe(1);
+    const record = await db.images.get('blob_img');
+    expect(record?.blob).toBeInstanceOf(Blob);
+    expect(record?.url).toBeUndefined();
+    expect(record?.thumbUrl).toBe('data:image/jpeg;base64,AAAA');
+  });
+});

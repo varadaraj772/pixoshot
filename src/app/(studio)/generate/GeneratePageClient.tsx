@@ -37,6 +37,7 @@ import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useStudio } from '../../contexts/StudioContext';
 import { EMPTY_CONFIGURED, fetchConfiguredProviders } from '../../lib/providerKeys';
 import { estimateImageCostUsd } from '../../lib/pricing';
+import { imageRecordToBlob } from '../../lib/imageBlobs';
 import { track } from '../../lib/telemetry';
 import type { PackId } from '../../components/GenerationSettings';
 import type { SortOrder, ToastMessage, ToastVariant, ViewMode } from '../../../types/common';
@@ -275,8 +276,7 @@ const GeneratePageClient = () => {
   const handleDownloadImage = useCallback(
     async (image: GeneratedImageRecord) => {
       try {
-        const response = await fetch(image.url);
-        const blob = await response.blob();
+        const blob = await imageRecordToBlob(image);
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -312,8 +312,7 @@ const GeneratePageClient = () => {
       // One sub-folder per source photo (SKU) when exporting more than one.
       const sources = new Set(filteredImages.map((image) => image.sourceImageName || 'product'));
       const downloadPromises = filteredImages.map(async (image, index) => {
-        const response = await fetch(image.url);
-        const blob = await response.blob();
+        const blob = await imageRecordToBlob(image);
         const extension =
           blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg';
         const fileName =

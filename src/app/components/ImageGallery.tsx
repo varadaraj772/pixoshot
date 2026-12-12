@@ -145,7 +145,7 @@ const ImageGallery = ({
                 onClick={(event) => handleImageClick(image, event.ctrlKey || event.metaKey)}
               >
                 <img
-                  src={image.thumbUrl || image.url}
+                  src={image.thumbUrl || image.url || ''}
                   alt={image.originalImageName || image.name || `Generated ${image.template || 'image'}`}
                   className="h-full w-full object-cover"
                   loading="lazy"
@@ -236,7 +236,7 @@ const ImageGallery = ({
                 }`}
               >
                 <img
-                  src={image.thumbUrl || image.url}
+                  src={image.thumbUrl || image.url || ''}
                   alt={image.originalImageName || image.template || 'Generated image'}
                   className="h-16 w-16 shrink-0 cursor-pointer rounded-lg object-cover"
                   loading="lazy"

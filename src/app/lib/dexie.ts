@@ -154,9 +154,23 @@ export const addImages = async (
   });
 
   processed = await Promise.all(
-    processed.map(async (image) =>
-      image.thumbUrl ? image : { ...image, thumbUrl: await createThumbnail(image.url) }
-    )
+    processed.map(async (image) => {
+      const thumbUrl =
+        image.thumbUrl ?? (image.url ? await createThumbnail(image.url) : undefined);
+      if (!image.url || !thumbUrl || image.blob) return { ...image, thumbUrl };
+
+      // Store the full image as bytes. IndexedDB keeps Blobs out of the JS heap and a
+      // base64 data URL roughly doubles the stored size.
+      try {
+        const blob = await (await fetch(image.url)).blob();
+        const next: GeneratedImageRecord = { ...image, blob, thumbUrl };
+        delete next.url;
+        return next;
+      } catch {
+        // If conversion fails, keep the data URL rather than losing the image.
+        return { ...image, thumbUrl };
+      }
+    })
   );
 
   try {

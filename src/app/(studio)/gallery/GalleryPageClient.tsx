@@ -9,6 +9,7 @@ import ImageGallery from '../../components/ImageGallery';
 import PreviewModal from '../../components/PreviewModal';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import { useStudio } from '../../contexts/StudioContext';
+import { imageRecordToBlob } from '../../lib/imageBlobs';
 import type { SortOrder, ToastMessage, ToastVariant, ViewMode } from '../../../types/common';
 import type { GeneratedImageRecord } from '../../../types/images';
 
@@ -79,8 +80,7 @@ const GalleryPageClient = () => {
   const handleDownloadImage = useCallback(
     async (image: GeneratedImageRecord) => {
       try {
-        const response = await fetch(image.url);
-        const blob = await response.blob();
+        const blob = await imageRecordToBlob(image);
         const url = window.URL.createObjectURL(blob);
         const anchor = document.createElement('a');
         anchor.href = url;
@@ -142,8 +142,7 @@ const GalleryPageClient = () => {
         const manifest = ['Pixoshot export', `Created: ${new Date().toISOString()}`, ''];
         await Promise.all(
           images.map(async (image, index) => {
-            const response = await fetch(image.url);
-            const blob = await response.blob();
+            const blob = await imageRecordToBlob(image);
             const extension = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg';
             const fileName =
               image.exportName || `${image.originalImageName || `pixoshot_${index + 1}`}.${extension}`;

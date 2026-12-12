@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { ZoomIn, ZoomOut, Download, X, CheckCircle2, AlertTriangle, ArrowUpFromLine } from 'lucide-react';
+import { useObjectUrl } from '../hooks/useObjectUrl';
 import type { UpscaleTarget } from '../services/upscaleService';
 import type { GeneratedImageRecord } from '../../types/images';
 
@@ -14,11 +15,53 @@ interface PreviewModalProps {
 const PreviewModal = ({ image, onClose, canUpscale, isUpscaling, onUpscale }: PreviewModalProps) => {
   const [zoomLevel, setZoomLevel] = React.useState(1);
   const [upscaleTarget, setUpscaleTarget] = React.useState<UpscaleTarget>('4K');
+  const blobUrl = useObjectUrl(image?.blob);
+  const imageSrc = blobUrl || image?.url || image?.thumbUrl || '';
+
+  const handleDownload = useCallback(() => {
+    if (!image) return;
+    const href = blobUrl || image.url || image.thumbUrl;
+    if (!href) return;
+    const link = document.createElement('a');
+    link.href = href;
+    link.download = image.exportName || `${image.originalImageName || `pixoshot-${image.id}`}.jpg`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }, [blobUrl, image]);
+
+  useEffect(() => {
+    if (!image) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      const element = event.target instanceof Element ? event.target : null;
+      if (element?.closest('input, select, textarea')) return;
+      if (event.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (
+        (event.key === 'd' || event.key === 'D') &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey
+      ) {
+        event.preventDefault();
+        handleDownload();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleDownload, image, onClose]);
 
   if (!image) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/95 flex items-center justify-center z-[100] backdrop-blur-sm">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Preview ${image.originalImageName || image.template}`}
+      className="fixed inset-0 bg-black/95 flex items-center justify-center z-[100] backdrop-blur-sm"
+    >
       <div className="max-w-7xl max-h-full w-full h-full p-4 md:p-8 flex flex-col">
         <div className="flex items-center justify-between mb-6">
           <div className="text-white">
@@ -94,14 +137,7 @@ const PreviewModal = ({ image, onClose, canUpscale, isUpscaling, onUpscale }: Pr
 
             <button
               type="button"
-              onClick={() => {
-                const link = document.createElement('a');
-                link.href = image.url;
-                link.download = image.exportName || `${image.originalImageName || `pixoshot-${image.id}`}.jpg`;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-              }}
+              onClick={handleDownload}
               className="p-2.5 bg-white text-slate-900 rounded-2xl hover:bg-slate-100 transition-all font-bold"
               title="Download"
             >
@@ -128,7 +164,7 @@ const PreviewModal = ({ image, onClose, canUpscale, isUpscaling, onUpscale }: Pr
             }}
           >
             <img
-              src={image.url}
+              src={imageSrc}
               alt={`Preview ${image.template}`}
               className="max-w-full max-h-full object-contain rounded-2xl shadow-2xl shadow-black/50"
               style={{ maxHeight: 'calc(100vh - 200px)' }}

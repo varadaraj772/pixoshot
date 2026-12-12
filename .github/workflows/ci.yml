@@ -29,3 +29,7 @@ jobs:
         env:
           BYOK_COOKIE_SECRET: ci-only-secret-not-used-in-production
           NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      - run: npm run lighthouse
+        env:
+          BYOK_COOKIE_SECRET: ci-only-secret-not-used-in-production
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000

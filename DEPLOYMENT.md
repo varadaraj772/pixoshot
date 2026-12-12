@@ -79,12 +79,12 @@ The default limiter is in process memory. That is fine for a single instance, bu
 ## API keys and cookies
 
 - User keys live in one encrypted cookie (`pixoshot_byok`). Browsers drop cookies over roughly 4 KB, so saving fails with a clear message when all keys together would not fit. Remove providers you no longer use.
-- Settings has **Test key** for providers with a documented free check (Gemini and OpenAI). Other keys are saved and validated on first use; a 401/403 marks the provider as rejected.
+- Settings has **Test key** for providers with a documented free check (Gemini, OpenAI and xAI). Other keys are saved and validated on first use; a 401/403 marks the provider as rejected.
 - If `ALLOW_SERVER_FALLBACK_KEYS=true`, any visitor can spend the server keys on supported routes. Keep the rate limits enabled and consider putting auth in front if the deployment is public.
 
 ## Operations checklist
 
-- [ ] `npm run audit`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `CI=1 npm run test:e2e` pass.
+- [ ] `npm run audit`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `CI=1 npm run test:e2e` and `npm run lighthouse` pass.
 - [ ] `BYOK_COOKIE_SECRET` is set and unique per environment.
 - [ ] `NEXT_PUBLIC_SITE_URL` matches the real origin (canonical URLs, sitemap, OG images).
 - [ ] `TRUST_PROXY` matches the proxy setup.

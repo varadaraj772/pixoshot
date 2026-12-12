@@ -21,7 +21,10 @@ export interface QaReport {
 
 export interface GeneratedImageRecord {
   id: string;
-  url: string;
+  /** Legacy full image source. New records store `blob` instead. */
+  url?: string;
+  /** Full-resolution image bytes. Stored directly in IndexedDB instead of a base64 string. */
+  blob?: Blob;
   /** Small JPEG preview used by gallery grids so full-size images are decoded only on demand. */
   thumbUrl?: string;
   template: string;

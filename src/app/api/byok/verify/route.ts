@@ -21,16 +21,19 @@ type VerifyStatus = 'valid' | 'invalid' | 'unsupported' | 'error';
  * Cheap, read-only auth checks. Providers without a documented free "who am I" call are
  * reported as unsupported rather than spending money on a generation just to test a key.
  */
+const checkModelsEndpoint = async (url: string, apiKey: string, label: string): Promise<boolean> => {
+  const response = await fetch(url, {
+    headers: { Authorization: `Bearer ${apiKey}` },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (response.status === 401 || response.status === 403) return false;
+  if (!response.ok) throw new Error(`${label} answered HTTP ${response.status}`);
+  return true;
+};
+
 const VERIFIERS: Partial<Record<ProviderId, (apiKey: string) => Promise<boolean>>> = {
-  openai: async (apiKey) => {
-    const response = await fetch('https://api.openai.com/v1/models', {
-      headers: { Authorization: `Bearer ${apiKey}` },
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (response.status === 401 || response.status === 403) return false;
-    if (!response.ok) throw new Error(`OpenAI answered HTTP ${response.status}`);
-    return true;
-  },
+  openai: (apiKey) => checkModelsEndpoint('https://api.openai.com/v1/models', apiKey, 'OpenAI'),
+  xai: (apiKey) => checkModelsEndpoint('https://api.x.ai/v1/models', apiKey, 'xAI'),
   gemini: async (apiKey) => {
     const response = await fetch(
       'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1',

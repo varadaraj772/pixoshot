@@ -379,7 +379,9 @@ export const useStudioGeneration = ({
       try {
         setUpscalingId(image.id);
         showToast(`Upscaling to ${target}...`, 'info');
-        const asset = await upscaleImage(image.url, target, String(image.model || advancedOptions.model));
+        const source = image.blob ?? image.url;
+        if (!source) throw new Error('Image data is unavailable.');
+        const asset = await upscaleImage(source, target, String(image.model || advancedOptions.model));
         const base = image.originalImageName || image.name || 'pixoshot';
         const extension = asset.mime_type === 'image/jpeg' ? 'jpg' : 'png';
         const name = `${base}_${target.toLowerCase()}`;
@@ -387,6 +389,7 @@ export const useStudioGeneration = ({
           {
             ...image,
             id: `img_${Date.now()}_up_${target}`,
+            blob: undefined,
             url: asset.url,
             width: asset.width,
             height: asset.height,
