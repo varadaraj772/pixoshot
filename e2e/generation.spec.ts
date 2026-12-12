@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 import sharp from 'sharp';
 
 async function makeMockPng(): Promise<string> {
@@ -50,6 +51,16 @@ test('generates through a mocked provider, saves to the gallery and exports a ZI
             width: 1,
             height: 1,
             export_name: 'sample-product_mock.png',
+            fidelity: {
+              score: 88,
+              passed: true,
+              checks: [
+                { id: 'fidelity_shape', label: 'Product shape', status: 'pass', detail: 'silhouette difference 4%' },
+                { id: 'fidelity_color', label: 'Product colour', status: 'pass', detail: 'average colour delta 9/441' },
+                { id: 'fidelity_proportions', label: 'Proportions', status: 'pass', detail: 'aspect change 3%' },
+              ],
+              note: 'Approximate check of the product shape, colour and proportions against the source photo.',
+            },
           },
         ],
       }),
@@ -72,6 +83,17 @@ test('generates through a mocked provider, saves to the gallery and exports a ZI
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('img')).toHaveAttribute('src', /^blob:/);
+  await expect(dialog.getByText('Product fidelity 88/100')).toBeVisible();
+
+  const imageDownloadPromise = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download' }).click();
+  const imageDownload = await imageDownloadPromise;
+  expect(imageDownload.suggestedFilename()).toBe('sample-product_mock.png');
+  const imagePath = await imageDownload.path();
+  expect(imagePath).toBeTruthy();
+  const imageBytes = await readFile(imagePath!);
+  expect(imageBytes.toString('latin1')).toContain('DigitalSourceType');
+
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 

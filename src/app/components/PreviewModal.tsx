@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect } from 'react';
 import { ZoomIn, ZoomOut, Download, X, CheckCircle2, AlertTriangle, ArrowUpFromLine } from 'lucide-react';
 import { useObjectUrl } from '../hooks/useObjectUrl';
+import { imageRecordToStampedBlob } from '../lib/imageDownload';
 import type { UpscaleTarget } from '../services/upscaleService';
 import type { GeneratedImageRecord } from '../../types/images';
 
@@ -18,16 +19,30 @@ const PreviewModal = ({ image, onClose, canUpscale, isUpscaling, onUpscale }: Pr
   const blobUrl = useObjectUrl(image?.blob);
   const imageSrc = blobUrl || image?.url || image?.thumbUrl || '';
 
-  const handleDownload = useCallback(() => {
+  const handleDownload = useCallback(async () => {
     if (!image) return;
-    const href = blobUrl || image.url || image.thumbUrl;
-    if (!href) return;
-    const link = document.createElement('a');
-    link.href = href;
-    link.download = image.exportName || `${image.originalImageName || `pixoshot-${image.id}`}.jpg`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const downloadName =
+      image.exportName || `${image.originalImageName || `pixoshot-${image.id}`}.jpg`;
+    try {
+      const blob = await imageRecordToStampedBlob(image);
+      const href = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = href;
+      link.download = downloadName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.setTimeout(() => URL.revokeObjectURL(href), 1000);
+    } catch {
+      const href = blobUrl || image.url || image.thumbUrl;
+      if (!href) return;
+      const link = document.createElement('a');
+      link.href = href;
+      link.download = downloadName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
   }, [blobUrl, image]);
 
   useEffect(() => {
@@ -46,7 +61,7 @@ const PreviewModal = ({ image, onClose, canUpscale, isUpscaling, onUpscale }: Pr
         !event.altKey
       ) {
         event.preventDefault();
-        handleDownload();
+        void handleDownload();
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -137,7 +152,7 @@ const PreviewModal = ({ image, onClose, canUpscale, isUpscaling, onUpscale }: Pr
 
             <button
               type="button"
-              onClick={handleDownload}
+              onClick={() => void handleDownload()}
               className="p-2.5 bg-white text-slate-900 rounded-2xl hover:bg-slate-100 transition-all font-bold"
               title="Download"
             >
@@ -186,6 +201,40 @@ const PreviewModal = ({ image, onClose, canUpscale, isUpscaling, onUpscale }: Pr
                 </li>
               ))}
             </ul>
+          </div>
+        )}
+
+        {image.fidelity && (
+          <div className="mt-3 rounded-2xl border border-white/10 bg-white/5 p-3">
+            <p
+              className={`flex items-center gap-2 text-xs font-black uppercase tracking-widest ${
+                image.fidelity.passed ? 'text-emerald-300' : image.fidelity.score >= 50 ? 'text-amber-300' : 'text-red-300'
+              }`}
+            >
+              {image.fidelity.passed ? <CheckCircle2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
+              Product fidelity {image.fidelity.score}/100
+            </p>
+            <ul className="mt-2 grid gap-1 text-[11px] text-white/70 sm:grid-cols-3">
+              {image.fidelity.checks.map((check) => (
+                <li key={check.id} className="flex gap-1.5">
+                  <span
+                    className={
+                      check.status === 'pass'
+                        ? 'text-emerald-300'
+                        : check.status === 'warn'
+                          ? 'text-amber-300'
+                          : 'text-red-300'
+                    }
+                  >
+                    {check.status === 'pass' ? '✓' : check.status === 'warn' ? '!' : '✗'}
+                  </span>
+                  <span>
+                    {check.label}: {check.detail}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-[11px] text-white/40">{image.fidelity.note}</p>
           </div>
         )}
 

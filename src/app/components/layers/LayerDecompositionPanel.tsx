@@ -16,6 +16,7 @@ import {
   reorderSessionLayers,
   updateLayerVisibility,
 } from '../../services/layerService';
+import { stampBlobProvenance } from '../../lib/provenance';
 import type { SessionLayer } from '../../../types/layers';
 import type { EditingSession, SessionImage, TurnSettings } from '../../../types/sessions';
 
@@ -151,9 +152,10 @@ const LayerDecompositionPanel = ({
     }
   };
 
-  const handleExportSingleLayer = (layer: SessionLayer) => {
+  const handleExportSingleLayer = async (layer: SessionLayer) => {
     const safeName = layer.name.toLowerCase().replace(/[^a-z0-9_-]+/g, '-') || 'layer';
-    triggerBlobDownload(layer.blob, `${safeName}.png`);
+    const stamped = await stampBlobProvenance(layer.blob, { creatorTool: 'Pixoshot' });
+    triggerBlobDownload(stamped, `${safeName}.png`);
   };
 
   const handleExportComposition = async () => {
@@ -161,7 +163,8 @@ const LayerDecompositionPanel = ({
     setExporting(true);
     try {
       const blob = await compositeLayersToPng(layers, canvasWidth, canvasHeight);
-      triggerBlobDownload(blob, 'composition.png');
+      const stamped = await stampBlobProvenance(blob, { creatorTool: 'Pixoshot' });
+      triggerBlobDownload(stamped, 'composition.png');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to export composition.');
     } finally {

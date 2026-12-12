@@ -23,6 +23,7 @@ import {
   saveEditedSvgText,
 } from '../../services/svgService';
 import SvgLayersPanel from './SvgLayersPanel';
+import { stampBlobProvenance } from '../../lib/provenance';
 import type { EditingSession, SessionImage, TurnSettings } from '../../../types/sessions';
 import type {
   SvgEditableTextNode,
@@ -236,10 +237,12 @@ const SvgLayerEditor = ({
         project?.width ?? 1024,
         project?.height ?? 1024
       );
-      triggerBlobDownload(pngBlob, `pixoshot-svg-${session.id}.png`);
+      const stamped = await stampBlobProvenance(pngBlob, { creatorTool: 'Pixoshot' });
+      triggerBlobDownload(stamped, `pixoshot-svg-${session.id}.png`);
     } catch (err) {
       if (project?.pngPreviewBlob) {
-        triggerBlobDownload(project.pngPreviewBlob, `pixoshot-svg-preview-${session.id}.png`);
+        const stamped = await stampBlobProvenance(project.pngPreviewBlob, { creatorTool: 'Pixoshot' });
+        triggerBlobDownload(stamped, `pixoshot-svg-preview-${session.id}.png`);
       } else {
         setError(err instanceof Error ? err.message : 'Failed to export PNG.');
       }

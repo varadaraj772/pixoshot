@@ -341,12 +341,13 @@ const CORE_GUIDES: Guide[] = [
 
 import { NANO_BANANA_GUIDES } from './guidesNanoBanana';
 import { MODEL_CAPABILITY_GUIDES } from './guidesCapabilities';
+import { COMPLIANCE_GUIDES } from './guidesCompliance';
 import { PLATFORM_GUIDES } from './guidesPlatforms';
 import { PRODUCT_GUIDES } from './guidesProducts';
 import { API_KEY_GUIDES } from './guidesApiKeys';
 import { INTENT_GUIDES } from './guidesIntent';
 
-export const GUIDES: Guide[] = [...NANO_BANANA_GUIDES, ...MODEL_CAPABILITY_GUIDES, ...CORE_GUIDES, ...PLATFORM_GUIDES, ...PRODUCT_GUIDES, ...API_KEY_GUIDES, ...INTENT_GUIDES];
+export const GUIDES: Guide[] = [...NANO_BANANA_GUIDES, ...MODEL_CAPABILITY_GUIDES, ...COMPLIANCE_GUIDES, ...CORE_GUIDES, ...PLATFORM_GUIDES, ...PRODUCT_GUIDES, ...API_KEY_GUIDES, ...INTENT_GUIDES];
 
 export const GUIDE_TOPICS: GuideTopic[] = ['Nano Banana 3', 'Models', 'Marketplaces', 'By product', 'API keys', 'Basics'];
 

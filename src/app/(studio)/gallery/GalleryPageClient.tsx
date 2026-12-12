@@ -9,7 +9,7 @@ import ImageGallery from '../../components/ImageGallery';
 import PreviewModal from '../../components/PreviewModal';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import { useStudio } from '../../contexts/StudioContext';
-import { imageRecordToBlob } from '../../lib/imageBlobs';
+import { imageRecordToStampedBlob } from '../../lib/imageDownload';
 import type { SortOrder, ToastMessage, ToastVariant, ViewMode } from '../../../types/common';
 import type { GeneratedImageRecord } from '../../../types/images';
 
@@ -80,7 +80,7 @@ const GalleryPageClient = () => {
   const handleDownloadImage = useCallback(
     async (image: GeneratedImageRecord) => {
       try {
-        const blob = await imageRecordToBlob(image);
+        const blob = await imageRecordToStampedBlob(image);
         const url = window.URL.createObjectURL(blob);
         const anchor = document.createElement('a');
         anchor.href = url;
@@ -139,10 +139,16 @@ const GalleryPageClient = () => {
         const zip = new JSZip();
         const folder = zip.folder('pixoshot_export');
         if (!folder) throw new Error('Could not create ZIP folder');
-        const manifest = ['Pixoshot export', `Created: ${new Date().toISOString()}`, ''];
+        const manifest = [
+          'Pixoshot export',
+          `Created: ${new Date().toISOString()}`,
+          'All raster images include IPTC DigitalSourceType metadata identifying them as AI-generated.',
+          'Keep this metadata when uploading to Google Merchant Center or a marketplace.',
+          '',
+        ];
         await Promise.all(
           images.map(async (image, index) => {
-            const blob = await imageRecordToBlob(image);
+            const blob = await imageRecordToStampedBlob(image);
             const extension = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg';
             const fileName =
               image.exportName || `${image.originalImageName || `pixoshot_${index + 1}`}.${extension}`;

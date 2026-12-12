@@ -37,7 +37,7 @@ import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useStudio } from '../../contexts/StudioContext';
 import { EMPTY_CONFIGURED, fetchConfiguredProviders } from '../../lib/providerKeys';
 import { estimateImageCostUsd } from '../../lib/pricing';
-import { imageRecordToBlob } from '../../lib/imageBlobs';
+import { imageRecordToStampedBlob } from '../../lib/imageDownload';
 import { track } from '../../lib/telemetry';
 import type { PackId } from '../../components/GenerationSettings';
 import type { SortOrder, ToastMessage, ToastVariant, ViewMode } from '../../../types/common';
@@ -276,7 +276,7 @@ const GeneratePageClient = () => {
   const handleDownloadImage = useCallback(
     async (image: GeneratedImageRecord) => {
       try {
-        const blob = await imageRecordToBlob(image);
+        const blob = await imageRecordToStampedBlob(image);
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -307,12 +307,18 @@ const GeneratePageClient = () => {
       const zip = new JSZip();
       const folder = zip.folder('pixoshot_export');
       if (!folder) throw new Error('Could not create ZIP folder');
-      const manifest = ['Pixoshot export', `Created: ${new Date().toISOString()}`, ''];
+      const manifest = [
+        'Pixoshot export',
+        `Created: ${new Date().toISOString()}`,
+        'All raster images include IPTC DigitalSourceType metadata identifying them as AI-generated.',
+        'Keep this metadata when uploading to Google Merchant Center or a marketplace.',
+        '',
+      ];
 
       // One sub-folder per source photo (SKU) when exporting more than one.
       const sources = new Set(filteredImages.map((image) => image.sourceImageName || 'product'));
       const downloadPromises = filteredImages.map(async (image, index) => {
-        const blob = await imageRecordToBlob(image);
+        const blob = await imageRecordToStampedBlob(image);
         const extension =
           blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg';
         const fileName =

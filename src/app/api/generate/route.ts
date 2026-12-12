@@ -30,10 +30,12 @@ import {
   makeWhiteMain,
   makeInfographic,
   auditMarketplaceImage,
+  auditFidelity,
   makeShopifyHero,
   normalizeAspectRatio,
   type QaReport,
 } from '@/server/pipeline';
+import type { FidelityReport } from '@/types/images';
 import { ALLOWED_PRESETS, MARKETPLACE_PRESETS, buildGenerationPrompt } from '@/server/prompts';
 import { estimateImageCostUsd } from '@/server/pricing';
 import { lookupModel, parseThinkingLevel, toDataUrl } from '@/server/routeUtils';
@@ -64,6 +66,7 @@ interface GeneratedImage {
   resized?: boolean;
   export_name?: string;
   qa?: QaReport;
+  fidelity?: FidelityReport;
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
@@ -276,8 +279,14 @@ export async function POST(request: Request): Promise<NextResponse> {
         image.aspect_ratio = outputPreset?.ratio ?? '1:1';
         image.resolution = `${processed.width}x${processed.height}`;
         image.quality = 'marketplace';
-        const qa = await auditMarketplaceImage(decodeDataUrl(processed.data_url), preset);
+        const finalBytes = decodeDataUrl(processed.data_url);
+        const qa = await auditMarketplaceImage(finalBytes, preset);
         if (qa) image.qa = qa;
+        const sourceInput = inputs[image.source_input_index];
+        if (sourceInput) {
+          const fidelity = await auditFidelity(sourceInput.bytes, finalBytes);
+          if (fidelity) image.fidelity = fidelity;
+        }
       }
     } else {
       for (const image of images) {
@@ -292,6 +301,11 @@ export async function POST(request: Request): Promise<NextResponse> {
         if (adjusted.width) image.width = adjusted.width;
         if (adjusted.height) image.height = adjusted.height;
         image.resized = adjusted.resized;
+        const sourceInput = inputs[image.source_input_index];
+        if (sourceInput) {
+          const fidelity = await auditFidelity(sourceInput.bytes, decodeDataUrl(adjusted.url));
+          if (fidelity) image.fidelity = fidelity;
+        }
       }
     }
 

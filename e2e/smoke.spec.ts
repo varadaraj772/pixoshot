@@ -100,6 +100,7 @@ for (const path of [
   '/settings',
   '/gallery',
   '/guides/model-capabilities',
+  '/guides/ai-image-disclosure',
   '/providers/gemini/nano-banana-3',
 ]) {
   test(`no serious accessibility violations on ${path}`, async ({ page }) => {

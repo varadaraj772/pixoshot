@@ -298,7 +298,10 @@ export const useStudioGeneration = ({
                   originalImageName: imageName,
                   sourceImageName: sourceImage?.name || 'uploaded_image.jpg',
                   sourceInputIndex,
+                  provenanceKind: img.provenance_kind ?? 'trainedAlgorithmicMedia',
+                  containsSyntheticPerformer: img.contains_synthetic_performer ?? false,
                   ...(img.qa ? { qa: img.qa } : {}),
+                  ...(img.fidelity ? { fidelity: img.fidelity } : {}),
                 };
               });
 

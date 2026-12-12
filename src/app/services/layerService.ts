@@ -1,4 +1,5 @@
 import { db } from '../lib/dexie';
+import { stampProvenance } from '../lib/provenance';
 import { getApiBaseUrl } from '../lib/config';
 import { SessionApiError } from './sessionService';
 import type {
@@ -382,6 +383,10 @@ export async function exportLayerProjectZip(params: {
     alignmentGuaranteed: first?.alignmentGuaranteed ?? false,
     alignmentNote: first?.alignmentNote ?? '',
     exportedAt: new Date().toISOString(),
+    provenance: {
+      digitalSourceType: 'trainedAlgorithmicMedia',
+      note: 'AI-generated layers include IPTC DigitalSourceType metadata. Keep it for Google Merchant Center and marketplace disclosure.',
+    },
     layers: ordered.map((layer, idx) => {
       const slug = layer.name
         .toLowerCase()
@@ -417,7 +422,9 @@ export async function exportLayerProjectZip(params: {
     if (layer && manifestEntry) {
       entries.push({
         name: manifestEntry.file,
-        data: new Uint8Array(await layer.blob.arrayBuffer()),
+        data: stampProvenance(new Uint8Array(await layer.blob.arrayBuffer()), 'image/png', {
+          creatorTool: 'Pixoshot',
+        }),
       });
     }
   }
@@ -432,7 +439,11 @@ export async function exportLayerProjectZip(params: {
   if (params.compositionBlob) {
     entries.push({
       name: 'composition.png',
-      data: new Uint8Array(await params.compositionBlob.arrayBuffer()),
+      data: stampProvenance(
+        new Uint8Array(await params.compositionBlob.arrayBuffer()),
+        'image/png',
+        { creatorTool: 'Pixoshot' }
+      ),
     });
   }
 

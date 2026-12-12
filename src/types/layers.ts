@@ -71,6 +71,10 @@ export interface LayerProjectManifest {
   alignmentGuaranteed: boolean;
   alignmentNote: string;
   exportedAt: string;
+  provenance?: {
+    digitalSourceType: string;
+    note: string;
+  };
   layers: Array<{
     id: string;
     file: string;

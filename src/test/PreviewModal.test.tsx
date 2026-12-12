@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PreviewModal from '../app/components/PreviewModal';
 import type { GeneratedImageRecord } from '../types/images';
@@ -31,13 +31,13 @@ describe('PreviewModal', () => {
     expect(screen.getByRole('img')).toHaveAttribute('src', 'blob:preview-image');
   });
 
-  it('closes on Escape and downloads on D', () => {
+  it('closes on Escape and downloads on D', async () => {
     const onClose = vi.fn();
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     render(<PreviewModal image={baseImage} onClose={onClose} />);
 
     fireEvent.keyDown(window, { key: 'd' });
-    expect(clickSpy).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(clickSpy).toHaveBeenCalledTimes(1));
 
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);

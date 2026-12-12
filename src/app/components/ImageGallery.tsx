@@ -212,6 +212,7 @@ const ImageGallery = ({
                           ? 'Infographic • 2000×2000'
                           : `${image.aspectRatio || '1:1'} • ${image.resolution || '1K'}`}
                       {image.qa ? (image.qa.passed ? ' • ✓ Verified' : ' • ⚠ Check') : ''}
+                      {image.fidelity ? ` • Fidelity ${image.fidelity.score}` : ''}
                     </p>
                   </div>
                 </div>
@@ -254,6 +255,7 @@ const ImageGallery = ({
                         ? 'Infographic • 2000×2000'
                         : `${image.aspectRatio || '1:1'} • ${image.resolution || '1K'}`}
                     {image.qa ? (image.qa.passed ? ' • ✓ Verified' : ' • ⚠ Check') : ''}
+                    {image.fidelity ? ` • Fidelity ${image.fidelity.score}` : ''}
                     {image.timestamp ? ` • ${new Date(image.timestamp).toLocaleDateString()}` : ''}
                   </p>
                 </div>

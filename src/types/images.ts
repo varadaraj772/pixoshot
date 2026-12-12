@@ -19,6 +19,22 @@ export interface QaReport {
   checks: QaCheck[];
 }
 
+/** Approximate product-fidelity comparison between the source photo and the generated image. */
+export interface FidelityCheck {
+  id: string;
+  label: string;
+  status: 'pass' | 'warn' | 'fail';
+  detail: string;
+}
+
+export interface FidelityReport {
+  /** 0-100, higher is closer to the source product. */
+  score: number;
+  passed: boolean;
+  checks: FidelityCheck[];
+  note: string;
+}
+
 export interface GeneratedImageRecord {
   id: string;
   /** Legacy full image source. New records store `blob` instead. */
@@ -49,6 +65,11 @@ export interface GeneratedImageRecord {
   sourceInputIndex?: number;
   /** Server-side verification of marketplace presets (size, weight, fill, white border). */
   qa?: QaReport;
+  fidelity?: FidelityReport;
+  /** IPTC DigitalSourceType written into exports. Defaults to trainedAlgorithmicMedia. */
+  provenanceKind?: 'trainedAlgorithmicMedia' | 'compositeSynthetic' | 'algorithmicMedia';
+  /** Adds the Amazon contains-synthetic-performer keyword when a photorealistic AI person appears. */
+  containsSyntheticPerformer?: boolean;
 }
 
 /** Wire shape returned by `POST /api/generate` (snake_case at the API boundary). */
@@ -72,6 +93,9 @@ export interface GeneratedImageResponse {
   resized?: boolean;
   export_name?: string;
   qa?: QaReport;
+  fidelity?: FidelityReport;
+  provenance_kind?: 'trainedAlgorithmicMedia' | 'compositeSynthetic' | 'algorithmicMedia';
+  contains_synthetic_performer?: boolean;
 }
 
 export interface AddImagesResult {

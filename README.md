@@ -15,6 +15,8 @@ Open-source, bring-your-own-key AI studio that turns raw product photos into mar
 - **Multi-provider:** one studio for Google Gemini (Nano Banana 3, 2.1, Pro), OpenAI (GPT Image 2.6 and 2.5), Black Forest Labs (FLUX 3.1, FLUX 3, FLUX 3 Klein, FLUX.2 Pro, Max, Flex, Klein), plus experimental xAI Grok Imagine, ByteDance Seedream 5.5, direct Ideogram, Luma and Kling, and fal.ai (MAI-Image 2.7, FLUX 3.1, Ideogram 4.6, Kling, Luma). Each model exposes its own options (quality, format, seed, safety, grounding and more) and you see an estimated cost before you generate.
 - **Providers hub:** a built-in catalog at `/providers` with models, reference limits, sizes, list prices, official sources and step-by-step API key guides for every provider, plus a page for each model.
 - **Capability transparency:** every model page and the studio list each capability the model declares (reference limits, multi-turn, masks, transparency, layers, editable SVG, native upscaling, search grounding and provider options), generated from the same registry the server validates. See the capability guide at `/guides/model-capabilities`.
+- **Compliance exports:** every raster download and ZIP embeds IPTC `DigitalSourceType` AI provenance (Google Merchant Center), supports the Amazon `contains-synthetic-performer` keyword, and preserves the bytes without re-encoding. See `/guides/ai-image-disclosure`.
+- **Product fidelity check:** generated images are compared with the source photo on silhouette, product colour and proportions, and the result is shown in the preview and gallery.
 - **Local-first:** your gallery stays in the browser (IndexedDB). You supply your own API keys.
 
 ## Stack
@@ -73,6 +75,7 @@ npm run verify:sources
 - If the encrypted key cookie would exceed the browser's ~4KB limit, saving fails with a clear message instead of dropping every key.
 - The gallery keeps the newest 50 images. When storage is full or older images are trimmed, the studio says so instead of failing silently.
 - New gallery images are stored as Blobs in IndexedDB with a small JPEG thumbnail, so full-resolution data is decoded only when you preview or export. Images saved by older versions keep working through a data-URL fallback.
+- Downloads and ZIPs include IPTC `DigitalSourceType` metadata. Do not strip it for Google Merchant Center; the ZIP `README.txt` repeats this.
 
 
 ## Project layout

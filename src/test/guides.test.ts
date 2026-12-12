@@ -30,6 +30,15 @@ describe('guide content', () => {
     }
   });
 
+  it('registers the compliance guide with primary sources', () => {
+    const guide = getGuide('ai-image-disclosure');
+    expect(guide).toBeDefined();
+    expect(guide?.topic).toBe('Basics');
+    expect(guide?.sources?.length).toBeGreaterThanOrEqual(5);
+    expect(guide?.sources?.some((source) => source.url.includes('support.google.com/merchants'))).toBe(true);
+    expect(guide?.sources?.some((source) => source.url.includes('iptc.org'))).toBe(true);
+  });
+
   it('only links related guides that exist', () => {
     for (const guide of GUIDES) {
       for (const related of guide.related) {
