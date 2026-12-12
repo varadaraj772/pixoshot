@@ -12,10 +12,13 @@ import {
 } from '@/server/adapters';
 import {
   HttpError,
+  clientIp,
+  enforceRateLimit,
   errorResponse,
   formFiles,
   formString,
   parseBool,
+  readFormData,
   readImageUpload,
   resolveApiKey,
   type UploadedImage,
@@ -38,6 +41,10 @@ import { lookupModel, parseThinkingLevel, toDataUrl } from '@/server/routeUtils'
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
+
+/** Cap a single request so it cannot outlive the platform limit. */
+const MAX_GENERATIONS_PER_REQUEST = 12;
+const REQUEST_BUDGET_MS = 260_000;
 
 interface GeneratedImage {
   id: string;
@@ -62,7 +69,8 @@ interface GeneratedImage {
 
 export async function POST(request: Request): Promise<NextResponse> {
   try {
-    const form = await request.formData();
+    enforceRateLimit(`generate:${clientIp(request)}`, 60, 600);
+    const form = await readFormData(request);
 
     const templateId = (formString(form, 'template_id') || '').trim();
     const preset = (formString(form, 'preset') || 'studio').trim().toLowerCase();
@@ -136,6 +144,12 @@ export async function POST(request: Request): Promise<NextResponse> {
       inputs.push(upload);
     }
     if (inputs.length === 0) throw new HttpError(400, 'At least one unique image file is required');
+    if (inputs.length * requestedCount > MAX_GENERATIONS_PER_REQUEST) {
+      throw new HttpError(
+        400,
+        `This request would create ${inputs.length * requestedCount} images. The limit is ${MAX_GENERATIONS_PER_REQUEST} per request; split it into smaller batches.`
+      );
+    }
 
     const { prompt, templateName } = buildGenerationPrompt({
       preset,
@@ -159,8 +173,14 @@ export async function POST(request: Request): Promise<NextResponse> {
     const grounding = parseBool(form.get('grounding'));
     const images: GeneratedImage[] = [];
     let lastAdapterError: ProviderAdapterError | null = null;
+    const deadline = Date.now() + REQUEST_BUDGET_MS;
+    let stoppedEarly = false;
     for (const [inputIndex, input] of inputs.entries()) {
       for (let i = 0; i < requestedCount; i += 1) {
+        if (Date.now() > deadline) {
+          stoppedEarly = true;
+          break;
+        }
         try {
           const result = await adapter.generate({
             model: definition,
@@ -197,6 +217,7 @@ export async function POST(request: Request): Promise<NextResponse> {
           console.error(`Error generating image ${i + 1}:`, error instanceof Error ? error.message : error);
         }
       }
+      if (stoppedEarly) break;
     }
 
     if (images.length === 0) {
@@ -278,6 +299,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({
       success: true,
       images,
+      stopped_early: stoppedEarly || undefined,
       estimated_cost_usd: estimateImageCostUsd(definition.id, resolution, images.length),
     });
   } catch (error) {

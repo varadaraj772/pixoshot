@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Download, Layers, Loader2, Scissors } from 'lucide-react';
 import LayerCanvas from './LayerCanvas';
 import LayerPanel from './LayerPanel';
@@ -52,19 +52,23 @@ const LayerDecompositionPanel = ({
   const [exportOpen, setExportOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const loadLayers = useCallback(async () => {
-    setError(null);
-    setInstructions('');
-    const stored = await getSessionLayers(session.id);
-    setLayers(stored);
-    setSelectedLayerId((prev) =>
-      prev && stored.some((l) => l.id === prev) ? prev : (stored[0]?.id ?? null)
-    );
-  }, [session.id]);
-
   useEffect(() => {
-    void loadLayers();
-  }, [loadLayers]);
+    let active = true;
+    getSessionLayers(session.id)
+      .then((stored) => {
+        if (!active) return;
+        setLayers(stored);
+        setSelectedLayerId((prev) =>
+          prev && stored.some((layer) => layer.id === prev) ? prev : (stored[0]?.id ?? null)
+        );
+      })
+      .catch((error) => {
+        if (active) setError(error instanceof Error ? error.message : 'Could not load layers.');
+      });
+    return () => {
+      active = false;
+    };
+  }, [session.id]);
 
   const selectedLayer = useMemo(
     () => layers.find((l) => l.id === selectedLayerId) ?? null,

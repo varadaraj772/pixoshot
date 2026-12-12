@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { randomBytes } from 'node:crypto';
 import { DEFAULT_MODEL_ID } from '@/server/adapters';
-import { HttpError, errorResponse, formFiles, formString, readImageUpload, resolveApiKey } from '@/server/http';
+import { HttpError, clientIp, enforceRateLimit, errorResponse, formFiles, formString, readFormData, readImageUpload, resolveApiKey } from '@/server/http';
 import {
   adapterErrorToHttp,
   lookupModel,
@@ -20,7 +20,8 @@ export async function POST(
 ): Promise<NextResponse> {
   try {
     const { sessionId } = await context.params;
-    const form = await request.formData();
+    enforceRateLimit(`decompose:${clientIp(request)}`, 30, 300);
+    const form = await readFormData(request);
 
     const { definition, adapter } = lookupModel(formString(form, 'model') || DEFAULT_MODEL_ID);
     if (!definition.supports_layer_decomposition) {

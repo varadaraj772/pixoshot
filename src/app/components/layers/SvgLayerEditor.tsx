@@ -3,18 +3,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  ArrowDown,
-  ArrowUp,
-  Check,
   Download,
-  Eye,
-  EyeOff,
   FileCode2,
   Loader2,
-  Pencil,
   Redo2,
   PenTool,
-  Type,
   Undo2,
 } from 'lucide-react';
 import {
@@ -29,6 +22,7 @@ import {
   renderSvgToPngBlob,
   saveEditedSvgText,
 } from '../../services/svgService';
+import SvgLayersPanel from './SvgLayersPanel';
 import type { EditingSession, SessionImage, TurnSettings } from '../../../types/sessions';
 import type {
   SvgEditableTextNode,
@@ -65,25 +59,20 @@ const SvgLayerEditor = ({
   const [undoStack, setUndoStack] = useState<string[]>([]);
   const [redoStack, setRedoStack] = useState<string[]>([]);
   const [previewTab, setPreviewTab] = useState<'svg' | 'png'>('svg');
-  const [svgUrl, setSvgUrl] = useState<string>('');
-  const [pngUrl, setPngUrl] = useState<string>('');
   const [prompt, setPrompt] = useState('');
   const [resolution, setResolution] = useState<'1K' | '2K'>(
     settings.resolution === '1K' ? '1K' : '2K'
   );
   const [selectedLayerId, setSelectedLayerId] = useState<string | null>(null);
-  const [renamingLayerId, setRenamingLayerId] = useState<string | null>(null);
-  const [renameDraft, setRenameDraft] = useState('');
   const [loading, setLoading] = useState(false);
   const [exportingPng, setExportingPng] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const loadStoredProject = useCallback(async () => {
+    const stored = await getSvgProjectForSession(session.id);
     setError(null);
     setSelectedLayerId(null);
-    setRenamingLayerId(null);
     setPreviewTab('svg');
-    const stored = await getSvgProjectForSession(session.id);
     if (!stored) {
       setProject(null);
       setSvgText('');
@@ -99,33 +88,31 @@ const SvgLayerEditor = ({
   }, [session.id]);
 
   useEffect(() => {
-    void loadStoredProject();
+    queueMicrotask(() => {
+      void loadStoredProject();
+    });
   }, [loadStoredProject]);
 
-  useEffect(() => {
-    if (!svgText) {
-      setSvgUrl('');
-      return;
-    }
-    const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    setSvgUrl(url);
-    return () => {
-      URL.revokeObjectURL(url);
-    };
+  const svgUrl = useMemo(() => {
+    if (!svgText) return '';
+    return URL.createObjectURL(new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' }));
   }, [svgText]);
 
   useEffect(() => {
-    if (!project?.pngPreviewBlob) {
-      setPngUrl('');
-      return;
-    }
-    const url = URL.createObjectURL(project.pngPreviewBlob);
-    setPngUrl(url);
-    return () => {
-      URL.revokeObjectURL(url);
-    };
-  }, [project?.pngPreviewBlob]);
+    if (!svgUrl) return undefined;
+    return () => URL.revokeObjectURL(svgUrl);
+  }, [svgUrl]);
+
+  const pngPreviewBlob = project?.pngPreviewBlob;
+  const pngUrl = useMemo(
+    () => (pngPreviewBlob ? URL.createObjectURL(pngPreviewBlob) : ''),
+    [pngPreviewBlob]
+  );
+
+  useEffect(() => {
+    if (!pngUrl) return undefined;
+    return () => URL.revokeObjectURL(pngUrl);
+  }, [pngUrl]);
 
   const parsed = useMemo(() => {
     if (!svgText) {
@@ -420,254 +407,21 @@ const SvgLayerEditor = ({
             </div>
           </div>
 
-          <div className="space-y-3">
-            <div className="space-y-1.5" aria-label="SVG layers">
-              <p className="text-xs font-semibold text-zinc-700">
-                SVG Layers ({parsed.layers.length})
-              </p>
-              {parsed.layers.map((layer, index) => (
-                <div
-                  key={layer.id}
-                  onClick={() => setSelectedLayerId(layer.id)}
-                  data-testid={`svg-layer-row-${layer.id}`}
-                  className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs ${
-                    selectedLayer?.id === layer.id
-                      ? 'border-zinc-900 bg-zinc-100'
-                      : 'border-zinc-200 bg-white'
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void commitSvgEdit(
-                        applySvgLayerVisibility(svgText, layer.id, !layer.visible)
-                      );
-                    }}
-                    aria-label={layer.visible ? `Hide ${layer.name}` : `Show ${layer.name}`}
-                    className="inline-flex h-6 w-6 items-center justify-center rounded border border-zinc-200 bg-white text-zinc-700"
-                  >
-                    {layer.visible ? (
-                      <Eye className="h-3 w-3" />
-                    ) : (
-                      <EyeOff className="h-3 w-3 text-zinc-400" />
-                    )}
-                  </button>
-
-                  <div className="min-w-0 flex-1">
-                    {renamingLayerId === layer.id ? (
-                      <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                        <input
-                          value={renameDraft}
-                          onChange={(e) => setRenameDraft(e.target.value)}
-                          aria-label={`Rename SVG layer ${layer.name}`}
-                          className="h-6 w-full rounded border border-zinc-300 px-1.5 text-xs"
-                          autoFocus
-                        />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            void commitSvgEdit(
-                              applySvgLayerRename(svgText, layer.id, renameDraft)
-                            );
-                            setRenamingLayerId(null);
-                          }}
-                          aria-label="Save SVG layer name"
-                          className="inline-flex h-6 w-6 items-center justify-center rounded bg-zinc-900 text-white"
-                        >
-                          <Check className="h-3 w-3" />
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-1.5 truncate">
-                        <span className="truncate font-medium text-zinc-900">{layer.name}</span>
-                        <span className="font-mono text-[10px] text-zinc-400">
-                          &lt;{layer.tag}&gt;
-                        </span>
-                        {layer.hasRaster && (
-                          <span className="rounded bg-amber-100 px-1 text-[10px] text-amber-800">
-                            Raster
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setRenameDraft(layer.name);
-                      setRenamingLayerId(layer.id);
-                    }}
-                    aria-label={`Edit name of ${layer.name}`}
-                    className="inline-flex h-6 w-6 items-center justify-center rounded border border-zinc-200 bg-white text-zinc-600"
-                  >
-                    <Pencil className="h-3 w-3" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void commitSvgEdit(applySvgLayerReorder(svgText, index, index - 1));
-                    }}
-                    disabled={index === 0}
-                    aria-label={`Move ${layer.name} down`}
-                    className="inline-flex h-6 w-6 items-center justify-center rounded border border-zinc-200 bg-white text-zinc-600 disabled:opacity-40"
-                  >
-                    <ArrowDown className="h-3 w-3" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void commitSvgEdit(applySvgLayerReorder(svgText, index, index + 1));
-                    }}
-                    disabled={index === parsed.layers.length - 1}
-                    aria-label={`Move ${layer.name} up`}
-                    className="inline-flex h-6 w-6 items-center justify-center rounded border border-zinc-200 bg-white text-zinc-600 disabled:opacity-40"
-                  >
-                    <ArrowUp className="h-3 w-3" />
-                  </button>
-                </div>
-              ))}
-            </div>
-
-            {selectedLayer && (
-              <div className="space-y-1.5 rounded-lg border border-zinc-200 bg-white p-2.5 text-xs">
-                <p className="font-semibold text-zinc-800">
-                  Transform ({selectedLayer.name})
-                </p>
-                <div className="grid grid-cols-3 gap-2">
-                  <label className="text-[11px] text-zinc-600">
-                    X
-                    <input
-                      type="number"
-                      value={selectedLayer.translateX}
-                      onChange={(e) =>
-                        void commitSvgEdit(
-                          applySvgLayerTransform(
-                            svgText,
-                            selectedLayer.id,
-                            Number(e.target.value) || 0,
-                            selectedLayer.translateY,
-                            selectedLayer.scale
-                          )
-                        )
-                      }
-                      aria-label="Layer translate X"
-                      className="mt-0.5 h-7 w-full rounded border border-zinc-200 px-1.5 text-xs"
-                    />
-                  </label>
-                  <label className="text-[11px] text-zinc-600">
-                    Y
-                    <input
-                      type="number"
-                      value={selectedLayer.translateY}
-                      onChange={(e) =>
-                        void commitSvgEdit(
-                          applySvgLayerTransform(
-                            svgText,
-                            selectedLayer.id,
-                            selectedLayer.translateX,
-                            Number(e.target.value) || 0,
-                            selectedLayer.scale
-                          )
-                        )
-                      }
-                      aria-label="Layer translate Y"
-                      className="mt-0.5 h-7 w-full rounded border border-zinc-200 px-1.5 text-xs"
-                    />
-                  </label>
-                  <label className="text-[11px] text-zinc-600">
-                    Scale
-                    <input
-                      type="number"
-                      step="0.1"
-                      min="0.1"
-                      value={selectedLayer.scale}
-                      onChange={(e) =>
-                        void commitSvgEdit(
-                          applySvgLayerTransform(
-                            svgText,
-                            selectedLayer.id,
-                            selectedLayer.translateX,
-                            selectedLayer.translateY,
-                            Math.max(0.1, Number(e.target.value) || 1)
-                          )
-                        )
-                      }
-                      aria-label="Layer scale"
-                      className="mt-0.5 h-7 w-full rounded border border-zinc-200 px-1.5 text-xs"
-                    />
-                  </label>
-                </div>
-              </div>
-            )}
-
-            {parsed.textNodes.length > 0 && (
-              <div className="space-y-2 rounded-lg border border-zinc-200 bg-white p-2.5 text-xs">
-                <div className="flex items-center gap-1.5 font-semibold text-zinc-800">
-                  <Type className="h-3.5 w-3.5" />
-                  <span>Editable Text Elements ({parsed.textNodes.length})</span>
-                </div>
-                {parsed.textNodes.map((tn) => (
-                  <div key={tn.id} className="space-y-1.5 rounded border border-zinc-100 bg-zinc-50 p-2">
-                    <input
-                      value={tn.text}
-                      onChange={(e) =>
-                        void commitSvgEdit(
-                          applySvgTextUpdate(svgText, tn.id, { text: e.target.value })
-                        )
-                      }
-                      aria-label={`Text content for ${tn.id}`}
-                      className="h-7 w-full rounded border border-zinc-200 bg-white px-2 text-xs text-zinc-900"
-                    />
-                    <div className="grid grid-cols-3 gap-1.5">
-                      <input
-                        value={tn.fontSize}
-                        onChange={(e) =>
-                          void commitSvgEdit(
-                            applySvgTextUpdate(svgText, tn.id, { fontSize: e.target.value })
-                          )
-                        }
-                        aria-label={`Font size for ${tn.id}`}
-                        className="h-7 rounded border border-zinc-200 bg-white px-1.5 text-xs"
-                      />
-                      <input
-                        type="color"
-                        value={tn.fill.startsWith('#') ? tn.fill : '#18181b'}
-                        onChange={(e) =>
-                          void commitSvgEdit(
-                            applySvgTextUpdate(svgText, tn.id, { fill: e.target.value })
-                          )
-                        }
-                        aria-label={`Color for ${tn.id}`}
-                        className="h-7 w-full rounded border border-zinc-200 bg-white p-0.5"
-                      />
-                      <select
-                        value={tn.textAnchor}
-                        onChange={(e) => {
-                          const v = e.target.value;
-                          const anchor: 'start' | 'middle' | 'end' =
-                            v === 'middle' || v === 'end' ? v : 'start';
-                          void commitSvgEdit(
-                            applySvgTextUpdate(svgText, tn.id, { textAnchor: anchor })
-                          );
-                        }}
-                        aria-label={`Alignment for ${tn.id}`}
-                        className="h-7 rounded border border-zinc-200 bg-white px-1 text-xs"
-                      >
-                        <option value="start">Left</option>
-                        <option value="middle">Center</option>
-                        <option value="end">Right</option>
-                      </select>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          <SvgLayersPanel
+            layers={parsed.layers}
+            textNodes={parsed.textNodes}
+            selectedLayerId={selectedLayer?.id ?? null}
+            onSelectLayer={setSelectedLayerId}
+            onToggleVisibility={(layer) =>
+              void commitSvgEdit(applySvgLayerVisibility(svgText, layer.id, !layer.visible))
+            }
+            onRename={(layer, name) => void commitSvgEdit(applySvgLayerRename(svgText, layer.id, name))}
+            onReorder={(from, to) => void commitSvgEdit(applySvgLayerReorder(svgText, from, to))}
+            onTransform={(layer, x, y, scale) =>
+              void commitSvgEdit(applySvgLayerTransform(svgText, layer.id, x, y, scale))
+            }
+            onTextUpdate={(id, updates) => void commitSvgEdit(applySvgTextUpdate(svgText, id, updates))}
+          />
         </div>
       )}
     </div>

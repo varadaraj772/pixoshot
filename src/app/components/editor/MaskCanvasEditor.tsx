@@ -98,7 +98,6 @@ const MaskCanvasEditor = ({
   onMaskChange,
   disabled = false,
 }: MaskCanvasEditorProps) => {
-  const [imageUrl, setImageUrl] = useState<string>('');
   const [dimensions, setDimensions] = useState<{ width: number; height: number }>({
     width: 512,
     height: 512,
@@ -115,16 +114,21 @@ const MaskCanvasEditor = ({
   const activeStrokeRef = useRef<Stroke | null>(null);
   const isDrawingRef = useRef(false);
 
-  useEffect(() => {
-    const url = URL.createObjectURL(imageBlob);
-    setImageUrl(url);
+  // Object URL is derived from the blob, so switching images does not need a state effect.
+  const imageUrl = useMemo(() => URL.createObjectURL(imageBlob), [imageBlob]);
+  useEffect(() => () => URL.revokeObjectURL(imageUrl), [imageUrl]);
+
+  // Reset drawing state during render when the source image changes.
+  const [previousBlob, setPreviousBlob] = useState(imageBlob);
+  if (previousBlob !== imageBlob) {
+    setPreviousBlob(imageBlob);
     setStrokes([]);
     setRedoStack([]);
     setHasTransparency(false);
+  }
+
+  useEffect(() => {
     onMaskChange(null, false);
-    return () => {
-      URL.revokeObjectURL(url);
-    };
   }, [imageBlob, onMaskChange]);
 
   const hasSelection = useMemo(

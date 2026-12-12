@@ -1,5 +1,20 @@
 export type ProviderId = 'gemini' | 'bfl' | 'openai' | 'xai' | 'bytedance' | 'fal' | 'ideogram' | 'luma' | 'kling' | 'foundry' | 'qwen';
 
+/** Single source of truth for every provider the studio supports. */
+export const PROVIDER_IDS: readonly ProviderId[] = [
+  'gemini',
+  'bfl',
+  'openai',
+  'xai',
+  'bytedance',
+  'fal',
+  'ideogram',
+  'luma',
+  'kling',
+  'foundry',
+  'qwen',
+];
+
 export type ModelStatus = 'available' | 'experimental' | 'deprecated' | 'unavailable';
 
 export type ImageModelId = string;

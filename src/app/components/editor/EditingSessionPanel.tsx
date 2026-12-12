@@ -37,7 +37,7 @@ const LIFECYCLE_LABELS: Record<string, string> = {
   processing_response: 'Saving locally...',
   completed: 'Turn saved locally',
   failed: 'Turn failed',
-  recoverable: 'Provider context expired — ready to recover locally',
+  recoverable: 'Provider context expired - ready to recover locally',
 };
 
 const EditingSessionPanel = ({

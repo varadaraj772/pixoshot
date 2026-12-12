@@ -22,97 +22,29 @@ import ImageGallery from '../../components/ImageGallery';
 import StudioWelcome from '../../components/StudioWelcome';
 import PreviewModal from '../../components/PreviewModal';
 import EditingSessionPanel from '../../components/editor/EditingSessionPanel';
+import {
+  MARKETPLACE_PRESETS,
+  PACKS,
+  PRESET_LABELS,
+  isValidPreset,
+  presetResolution,
+  useStudioGeneration,
+} from '../../components/generate/useStudioGeneration';
 
 import { useApi } from '../../hooks/useApi';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useStudio } from '../../contexts/StudioContext';
 import { EMPTY_CONFIGURED, fetchConfiguredProviders } from '../../lib/providerKeys';
 import { estimateImageCostUsd } from '../../lib/pricing';
-import { LISTING_PACK, OUTPUT_PRESETS, SOCIAL_PACK, getOutputPreset } from '../../lib/presets';
-import type { PackId } from '../../components/GenerationSettings';
 import { track } from '../../lib/telemetry';
-import { upscaleImage, type UpscaleTarget } from '../../services/upscaleService';
+import type { PackId } from '../../components/GenerationSettings';
 import type { SortOrder, ToastMessage, ToastVariant, ViewMode } from '../../../types/common';
-import type {
-  BatchProgressState,
-  ClassifiedGenerationError,
-  GenerateImagesOptions,
-  TemplateItem,
-} from '../../../types/generation';
+import type { TemplateItem } from '../../../types/generation';
 import type { GeneratedImageRecord, UploadedImageItem } from '../../../types/images';
 import type {
-  AspectRatio,
   ConfiguredProvidersMap,
-  GenerationPreset,
   ModelDefinition,
-  ResolutionTier,
 } from '../../../types/providers';
-
-const PRESET_LABELS: Record<GenerationPreset, string> = {
-  amazon_main: 'Amazon main image',
-  infographic: 'infographic',
-  amazon_lifestyle: 'lifestyle image',
-  shopify_hero: 'Shopify hero image',
-  studio: 'studio image',
-  ebay_main: 'eBay main image',
-  walmart_main: 'Walmart main image',
-  etsy_listing: 'Etsy listing image',
-  social_feed: 'Instagram feed image',
-  social_story: 'story image',
-  pinterest_pin: 'Pinterest pin',
-  web_banner: 'web banner',
-};
-
-const VALID_PRESETS = new Set<string>([
-  'studio',
-  'amazon_main',
-  'amazon_lifestyle',
-  'infographic',
-  'shopify_hero',
-  ...OUTPUT_PRESETS.map((preset) => preset.id),
-]);
-
-/** One-click listing pack: the standard image set for a marketplace listing. */
-const PACKS: Record<PackId, readonly GenerationPreset[]> = {
-  listing: LISTING_PACK,
-  social: SOCIAL_PACK,
-};
-
-/** Presets the server post-processes to an exact size, so the UI does not send ratio or resolution. */
-const MARKETPLACE_PRESETS = new Set<string>([
-  'amazon_main',
-  'infographic',
-  'shopify_hero',
-  ...OUTPUT_PRESETS.map((preset) => preset.id),
-]);
-
-/** Model resolution a preset is generated at. */
-/** Only send options the selected model declares, so stale values from another model are dropped. */
-const modelOptionValues = (
-  model: { options?: { id: string }[] } | undefined,
-  values: Record<string, string | number | boolean> | undefined,
-): Record<string, string | number | boolean> | undefined => {
-  if (!model?.options?.length || !values) return undefined;
-  const allowed = new Set(model.options.map((option) => option.id));
-  const picked = Object.fromEntries(Object.entries(values).filter(([key]) => allowed.has(key)));
-  return Object.keys(picked).length > 0 ? picked : undefined;
-};
-
-const presetResolution = (preset: string, supported: readonly string[]): string => {
-  const wanted = getOutputPreset(preset)?.resolution ?? '2K';
-  return supported.includes(wanted) ? wanted : supported.includes('2K') ? '2K' : '1K';
-};
-
-const classifyGenerationError = (raw: unknown): ClassifiedGenerationError => {
-  const message = String(raw || '').trim();
-  const lower = message.toLowerCase();
-  if (lower.includes('api key')) {
-    return { title: 'API key needed', message, action: 'key' };
-  }
-  if (lower.includes('too large') || lower.includes('file size')) {
-    return { title: 'Image is too large', message, action: 'input' };
-  }
-  return { title: 'Generation didn’t finish', message, action: 'retry' };
-};
 
 const GeneratePageClient = () => {
   const {
@@ -135,7 +67,12 @@ const GeneratePageClient = () => {
   const [selectedInputImages, setSelectedInputImages] = useState<UploadedImageItem[]>([]);
   const [showPreview, setShowPreview] = useState(false);
   const [previewImage, setPreviewImage] = useState<GeneratedImageRecord | null>(null);
-  const [controlsOpen, setControlsOpen] = useState(true);
+  const isDesktop = useMediaQuery('(min-width: 1024px)', true);
+  const [controlsPreference, setControlsPreference] = useState<boolean | null>(null);
+  const controlsOpen = controlsPreference ?? isDesktop;
+  const setControlsOpen = (next: boolean | ((previous: boolean) => boolean)) => {
+    setControlsPreference(typeof next === 'function' ? next(controlsOpen) : next);
+  };
   const [configuredProviders, setConfiguredProviders] = useState<ConfiguredProvidersMap>({ ...EMPTY_CONFIGURED });
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [searchQuery, setSearchQuery] = useState('');
@@ -143,29 +80,12 @@ const GeneratePageClient = () => {
   const [sortBy, setSortBy] = useState<SortOrder>('date_desc');
   const [selectedImages, setSelectedImages] = useState<Set<string>>(new Set());
   const [toast, setToast] = useState<ToastMessage | null>(null);
-  const [generationError, setGenerationError] = useState<ClassifiedGenerationError | null>(null);
-  const [batchProgress, setBatchProgress] = useState<BatchProgressState>({
-    current: 0,
-    total: 0,
-    isProcessing: false,
-  });
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const getResolutionScore = useCallback((resolution: string | undefined): number => {
-    const value = String(resolution || '').toUpperCase();
-    if (value === '512') return 512;
-    if (value === '1K') return 1024;
-    if (value === '2K') return 2048;
-    if (value === '4K') return 4096;
-    if (value === '8K') return 8192;
-    const numeric = Number.parseInt(value, 10);
-    return Number.isFinite(numeric) ? numeric : 0;
-  }, []);
 
   const showToast = useCallback((message: string, variant: ToastVariant = 'info') => {
     setToast({ message, variant });
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = setTimeout(() => setToast(null), 3000);
+    toastTimerRef.current = setTimeout(() => setToast(null), 4000);
   }, []);
 
   useEffect(() => {
@@ -174,34 +94,45 @@ const GeneratePageClient = () => {
     };
   }, []);
 
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  useEffect(() => {
-    if (!batchProgress.isProcessing) {
-      setElapsedSeconds(0);
-      return undefined;
-    }
-    const timer = window.setInterval(() => {
-      setElapsedSeconds((value) => value + 1);
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [batchProgress.isProcessing]);
+  const handleRunStart = useCallback(() => {
+    if (!isDesktop) setControlsPreference(false);
+  }, [isDesktop]);
+
+  const {
+    generationError,
+    setGenerationError,
+    batchProgress,
+    elapsedSeconds,
+    upscalingId,
+    handleGenerate,
+    handleGeneratePack,
+    handleUpscale,
+  } = useStudioGeneration({
+    advancedOptions,
+    models,
+    selectedInputImages,
+    selectedTemplate,
+    addGeneratedImages,
+    generateImages,
+    showToast,
+    onRunStart: handleRunStart,
+  });
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (window.innerWidth < 1024) {
-      setControlsOpen(false);
-    }
     fetchConfiguredProviders()
       .then((configured) => setConfiguredProviders(configured))
       .catch(() => {});
     const params = new URLSearchParams(window.location.search);
     const requestedPreset = params.get('preset');
-    if (requestedPreset && VALID_PRESETS.has(requestedPreset)) {
-      setAdvancedOptions({ preset: requestedPreset as GenerationPreset });
-      if (params.get('from') === 'checker') {
-        showToast('Upload the photo you checked - we will make it Amazon-ready.', 'info');
-        track('checker_to_studio', {});
-      }
+    if (requestedPreset && isValidPreset(requestedPreset)) {
+      queueMicrotask(() => {
+        setAdvancedOptions({ preset: requestedPreset });
+        if (params.get('from') === 'checker') {
+          showToast('Upload the photo you checked - we will make it Amazon-ready.', 'info');
+          track('checker_to_studio', {});
+        }
+      });
     }
   }, [setAdvancedOptions, showToast]);
 
@@ -246,6 +177,17 @@ const GeneratePageClient = () => {
     };
   }, [fetchTemplates, showToast]);
 
+  const getResolutionScore = useCallback((resolution: string | undefined): number => {
+    const value = String(resolution || '').toUpperCase();
+    if (value === '512') return 512;
+    if (value === '1K') return 1024;
+    if (value === '2K') return 2048;
+    if (value === '4K') return 4096;
+    if (value === '8K') return 8192;
+    const numeric = Number.parseInt(value, 10);
+    return Number.isFinite(numeric) ? numeric : 0;
+  }, []);
+
   const filteredImages = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     const filtered = generatedImages.filter((image) => {
@@ -270,188 +212,6 @@ const GeneratePageClient = () => {
     return sorted;
   }, [favoritesOnly, generatedImages, getResolutionScore, searchQuery, sortBy]);
 
-  const runPresets = useCallback(
-    async (presets: readonly GenerationPreset[]) => {
-      if (batchProgress.isProcessing) return;
-      if (!selectedInputImages.length) {
-        showToast('Please upload at least one product image first', 'warning');
-        return;
-      }
-
-      try {
-        if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-          setControlsOpen(false);
-        }
-        const isPack = presets.length > 1;
-        setGenerationError(null);
-        track('generation_started', {
-          preset: isPack ? 'listing_pack' : presets[0] ?? 'studio',
-          model: advancedOptions.model,
-          inputs: selectedInputImages.length,
-        });
-        setBatchProgress({
-          current: 0,
-          total: selectedInputImages.length * presets.length,
-          isProcessing: true,
-        });
-
-        const activeModel = models.find(
-          (m) => m.id === advancedOptions.model || m.api_model_id === advancedOptions.model
-        );
-        const supportsControls = Boolean(
-          activeModel?.provider === 'gemini' && activeModel?.supports_multi_turn
-        );
-        const CHUNK_SIZE = 3;
-        const chunks: UploadedImageItem[][] = [];
-        for (let i = 0; i < selectedInputImages.length; i += CHUNK_SIZE) {
-          chunks.push(selectedInputImages.slice(i, i + CHUNK_SIZE));
-        }
-
-        const allNormalizedImages: GeneratedImageRecord[] = [];
-        let processedCount = 0;
-        const failedPresets: string[] = [];
-
-        for (const preset of presets) {
-          const isMarketplace = MARKETPLACE_PRESETS.has(preset);
-          const outputCount = isMarketplace || isPack
-            ? 1
-            : Math.max(1, Math.min(Number.parseInt(String(advancedOptions.outputCount), 10) || 1, 3));
-          let presetCount = 0;
-
-          for (const chunk of chunks) {
-            const options: GenerateImagesOptions = {
-              template_id: selectedTemplate,
-              preset,
-              use_custom_prompt: isPack ? false : advancedOptions.useCustomPrompt,
-              custom_prompt: advancedOptions.customPrompt,
-              image_count: outputCount,
-              aspect_ratio: isMarketplace || isPack ? ((getOutputPreset(preset)?.ratio ?? '1:1') as AspectRatio) : advancedOptions.aspectRatio,
-              resolution: isMarketplace || isPack ? (presetResolution(preset, activeModel?.supported_resolutions ?? ['1K']) as ResolutionTier) : advancedOptions.resolution || '1K',
-              image_quality: advancedOptions.imageQuality,
-              model: advancedOptions.model,
-              background_color: advancedOptions.backgroundColor || 'white',
-              infographic_headline: advancedOptions.infographicHeadline,
-              infographic_subheadline: advancedOptions.infographicSubheadline,
-              infographic_bullets: advancedOptions.infographicBullets,
-              infographic_accent: advancedOptions.infographicAccent,
-              ...(supportsControls && advancedOptions.thinkingLevel
-                ? { thinking_level: advancedOptions.thinkingLevel }
-                : {}),
-              ...(supportsControls && advancedOptions.grounding ? { grounding: true } : {}),
-              ...(modelOptionValues(activeModel, advancedOptions.modelOptions) ? { model_options: modelOptionValues(activeModel, advancedOptions.modelOptions) } : {}),
-            };
-
-            const inputFiles = chunk.map((item) => item.file);
-            let newImages: GeneratedImageRecord[] = [];
-            try {
-              newImages = await generateImages(inputFiles, options);
-            } catch (err) {
-              // In a pack, one failing preset should not discard the images already made.
-              if (!isPack || allNormalizedImages.length === 0 && presets.indexOf(preset) === 0) throw err;
-              failedPresets.push(PRESET_LABELS[preset] || preset);
-            }
-
-            if (newImages && newImages.length > 0) {
-              const timestamp = new Date().toISOString();
-              const generationIdBase = Date.now();
-
-              const normalized: GeneratedImageRecord[] = newImages.map((img, index) => {
-                const sourceInputIndex = Number.isFinite(img?.source_input_index)
-                  ? (img.source_input_index as number)
-                  : 0;
-                const sourceImage = chunk[sourceInputIndex] ?? chunk[0];
-                const sourceBaseName = (
-                  sourceImage?.name || `input-${presetCount + sourceInputIndex + 1}`
-                ).replace(/\.[^/.]+$/, '');
-                const imagePreset = img.preset || preset;
-                const suffix =
-                  getOutputPreset(String(imagePreset))
-                    ? String(imagePreset)
-                    : imagePreset === 'amazon_main'
-                    ? 'amazon_main'
-                    : imagePreset === 'infographic'
-                      ? 'infographic'
-                      : imagePreset === 'amazon_lifestyle'
-                        ? `lifestyle_${index + 1}`
-                        : imagePreset === 'shopify_hero'
-                          ? `shopify_hero_${index + 1}`
-                          : `${selectedTemplate}_${index + 1}`;
-                const imageName = `${sourceBaseName}_${suffix}`;
-                const extension = String(img.url || '').startsWith('data:image/jpeg') ? 'jpg' : 'png';
-
-                return {
-                  id: `img_${generationIdBase}_${preset}_${presetCount}_${index}`,
-                  url: img.url,
-                  template: img.template || selectedTemplate,
-                  template_id: img.template_id || selectedTemplate,
-                  preset: imagePreset,
-                  aspectRatio: img.aspect_ratio || advancedOptions.aspectRatio,
-                  aspect_ratio: img.aspect_ratio || advancedOptions.aspectRatio,
-                  resolution: img.resolution || advancedOptions.resolution || '1K',
-                  quality: advancedOptions.imageQuality,
-                  model: img.model || advancedOptions.model,
-                  width: img.width ?? null,
-                  height: img.height ?? null,
-                  bytes: img.bytes ?? null,
-                  isFavorite: false,
-                  timestamp,
-                  name: imageName,
-                  exportName: img.export_name || `${imageName}.${extension}`,
-                  originalImageName: imageName,
-                  sourceImageName: sourceImage?.name || 'uploaded_image.jpg',
-                  ...(img.qa ? { qa: img.qa } : {}),
-                };
-              });
-
-              allNormalizedImages.push(...normalized);
-              await addGeneratedImages(normalized);
-            }
-
-            presetCount += chunk.length;
-            processedCount += chunk.length;
-            setBatchProgress((prev) => ({ ...prev, current: processedCount }));
-          }
-        }
-
-        if (allNormalizedImages.length === 0) {
-          throw new Error('No images were generated');
-        }
-
-        const failedNote = failedPresets.length ? ` (${failedPresets.join(', ')} did not finish)` : '';
-        showToast(
-          `${isPack ? 'Listing pack' : 'Batch'} complete: ${allNormalizedImages.length} image(s)${failedNote}`,
-          failedPresets.length ? 'warning' : 'success'
-        );
-        track('generation_succeeded', {
-          preset: isPack ? 'listing_pack' : presets[0] ?? 'studio',
-          outputs: allNormalizedImages.length,
-        });
-      } catch (err) {
-        const message = err instanceof Error ? err.message : '';
-        const classified = classifyGenerationError(message);
-        track('generation_failed', { action: classified.action, title: classified.title });
-        setGenerationError(classified);
-      } finally {
-        setBatchProgress({ current: 0, total: 0, isProcessing: false });
-      }
-    },
-    [
-      addGeneratedImages,
-      advancedOptions,
-      batchProgress.isProcessing,
-      generateImages,
-      models,
-      selectedInputImages,
-      selectedTemplate,
-      showToast,
-    ]
-  );
-
-  const handleGenerate = useCallback(
-    () => runPresets([advancedOptions.preset || 'studio']),
-    [advancedOptions.preset, runPresets]
-  );
-
   const handleUseSample = useCallback(async () => {
     try {
       const response = await fetch('/showcase/original.jpeg');
@@ -468,47 +228,6 @@ const GeneratePageClient = () => {
       showToast('Could not load the sample photo.', 'error');
     }
   }, [showToast]);
-
-  const handleGeneratePack = useCallback((pack: PackId) => runPresets(PACKS[pack]), [runPresets]);
-
-  const [upscalingId, setUpscalingId] = useState<string | null>(null);
-  const handleUpscale = useCallback(
-    async (image: GeneratedImageRecord, target: UpscaleTarget) => {
-      if (upscalingId) return;
-      try {
-        setUpscalingId(image.id);
-        showToast(`Upscaling to ${target}...`, 'info');
-        const asset = await upscaleImage(image.url, target, String(image.model || advancedOptions.model));
-        const base = image.originalImageName || image.name || 'pixoshot';
-        const extension = asset.mime_type === 'image/jpeg' ? 'jpg' : 'png';
-        const name = `${base}_${target.toLowerCase()}`;
-        await addGeneratedImages([
-          {
-            ...image,
-            id: `img_${Date.now()}_up_${target}`,
-            url: asset.url,
-            width: asset.width,
-            height: asset.height,
-            resolution: asset.width && asset.height ? `${asset.width}x${asset.height}` : target,
-            template: `${image.template} (${target})`,
-            isFavorite: false,
-            timestamp: new Date().toISOString(),
-            name,
-            exportName: `${name}.${extension}`,
-            originalImageName: name,
-            qa: undefined,
-          },
-        ]);
-        showToast(`Upscaled to ${target}`, 'success');
-        track('upscale_succeeded', { target });
-      } catch (err) {
-        showToast(err instanceof Error ? err.message : 'Upscale failed', 'error');
-      } finally {
-        setUpscalingId(null);
-      }
-    },
-    [addGeneratedImages, advancedOptions.model, showToast, upscalingId]
-  );
 
   const activeModelDef = useMemo(
     () =>
@@ -703,6 +422,7 @@ const GeneratePageClient = () => {
                 onGenerate={handleGenerate}
                 isGenerating={isLoading || batchProgress.isProcessing}
                 improvePrompt={improvePrompt}
+                improvePromptAvailable={Boolean(configuredProviders.gemini)}
                 hasSelectedImages={selectedInputImages.length > 0}
                 selectedTemplate={selectedTemplate}
                 templates={templates}

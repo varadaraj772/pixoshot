@@ -13,19 +13,21 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'json-summary'],
       include: [
-        'src/app/lib/dexie.ts',
-        'src/app/services/sessionService.ts',
-        'src/app/services/productProfileService.ts',
-        'src/app/hooks/useEditingSession.ts',
+        'src/app/lib/**/*.ts',
+        'src/app/services/**/*.ts',
+        'src/app/hooks/**/*.ts',
         'src/app/components/references/ReferenceManager.tsx',
         'src/app/components/editor/BeforeAfterSlider.tsx',
         'src/app/components/editor/EditingSessionPanel.tsx',
+        'src/app/components/generation/**/*.tsx',
+        'src/server/**/*.ts',
       ],
+      exclude: ['src/test/**'],
     },
   },
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': path.resolve(import.meta.dirname, './src'),
     },
   },
 });

@@ -14,9 +14,15 @@ import {
   EMPTY_CONFIGURED,
   PROVIDER_KEY_CONFIG,
   clearProviderKey,
+  clearProviderKeyRejected,
   fetchConfiguredProviders,
+  getRejectedProviders,
+  markProviderKeyRejected,
   saveProviderKey,
+  verifyProviderKey,
+  type KeyCheckStatus,
 } from '../lib/providerKeys';
+import { estimateStorage } from '../lib/dexie';
 import type { ConfiguredProvidersMap, ProviderId } from '../../types/providers';
 
 const Settings = () => {
@@ -27,11 +33,22 @@ const Settings = () => {
   const [configuredKeys, setConfiguredKeys] = useState<ConfiguredProvidersMap>({ ...EMPTY_CONFIGURED });
   const [showApiKey, setShowApiKey] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
+  const [verifying, setVerifying] = useState(false);
+  const [keyCheck, setKeyCheck] = useState<{ status: KeyCheckStatus; detail?: string } | null>(null);
+  const [rejectedProviders, setRejectedProviders] = useState<ProviderId[]>([]);
+  const [storage, setStorage] = useState<{ usage: number; quota: number } | null>(null);
 
   useEffect(() => {
     fetchConfiguredProviders()
-      .then((configured) => setConfiguredKeys(configured))
-      .catch(() => {});
+      .then((configured) => {
+        setConfiguredKeys(configured);
+        setRejectedProviders(getRejectedProviders());
+      })
+      .catch(() => {
+        // Even if the key map cannot load, show any locally remembered rejections.
+        setRejectedProviders(getRejectedProviders());
+      });
+    void estimateStorage().then(setStorage);
   }, []);
 
   const activeProviderConfig =
@@ -48,10 +65,31 @@ const Settings = () => {
       setConfiguredKeys(configured);
       setApiKeyInput('');
       setEndpointInput('');
-      setStatusMessage(`${activeProviderConfig.label} key saved.`);
+      setKeyCheck(null);
+      setRejectedProviders(getRejectedProviders());
+      setStatusMessage(`${activeProviderConfig.label} key saved. Test it with the button above if you want to confirm it works.`);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Could not save API key.';
       setStatusMessage(message);
+    }
+  };
+
+  const handleVerifyKey = async () => {
+    try {
+      setVerifying(true);
+      setKeyCheck(null);
+      const result = await verifyProviderKey(selectedProvider);
+      setKeyCheck(result);
+      if (result.status === 'invalid') {
+        markProviderKeyRejected(selectedProvider);
+      } else if (result.status === 'valid') {
+        clearProviderKeyRejected(selectedProvider);
+      }
+      setRejectedProviders(getRejectedProviders());
+    } catch (err) {
+      setKeyCheck({ status: 'error', detail: err instanceof Error ? err.message : 'Could not test this key.' });
+    } finally {
+      setVerifying(false);
     }
   };
 
@@ -60,6 +98,8 @@ const Settings = () => {
       const configured = await clearProviderKey(selectedProvider);
       setConfiguredKeys(configured);
       setApiKeyInput('');
+      setKeyCheck(null);
+      setRejectedProviders(getRejectedProviders());
       setStatusMessage(`${activeProviderConfig.label} key removed.`);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Could not remove API key.';
@@ -70,8 +110,14 @@ const Settings = () => {
   const handleClearGallery = async () => {
     if (!confirm('Delete all images stored in this browser? This cannot be undone.')) return;
     await clearGeneratedImages();
+    void estimateStorage().then(setStorage);
     setStatusMessage('Local gallery cleared.');
   };
+
+  const formatStorage = (value: number): string =>
+    value >= 1024 * 1024 * 1024
+      ? `${(value / (1024 * 1024 * 1024)).toFixed(2)} GB`
+      : `${Math.max(1, Math.round(value / (1024 * 1024)))} MB`;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-4 md:p-8">
@@ -112,6 +158,7 @@ const Settings = () => {
           {PROVIDER_KEY_CONFIG.map((provider) => {
             const active = selectedProvider === provider.id;
             const configured = Boolean(configuredKeys[provider.id]);
+            const rejected = configured && rejectedProviders.includes(provider.id);
             return (
               <button
                 key={provider.id}
@@ -119,6 +166,7 @@ const Settings = () => {
                 onClick={() => {
                   setSelectedProvider(provider.id);
                   setApiKeyInput('');
+                  setKeyCheck(null);
                 }}
                 className={`flex min-h-10 items-center justify-between rounded-lg border px-3 py-2 text-left text-sm font-medium transition ${
                   active
@@ -127,11 +175,15 @@ const Settings = () => {
                 }`}
               >
                 <span className="truncate">{provider.label.split(' (')[0]}</span>
-                {configured && (
+                {rejected ? (
+                  <span className={`font-mono text-xs ${active ? 'text-red-300' : 'text-red-600'}`}>
+                    Rejected
+                  </span>
+                ) : configured ? (
                   <span className={`font-mono text-xs ${active ? 'text-emerald-300' : 'text-emerald-600'}`}>
                     Saved
                   </span>
-                )}
+                ) : null}
               </button>
             );
           })}
@@ -174,6 +226,14 @@ const Settings = () => {
           <div className="flex gap-2">
             <button
               type="button"
+              onClick={handleVerifyKey}
+              disabled={!configuredKeys[selectedProvider] || verifying}
+              className="min-h-10 rounded-lg border border-zinc-300 bg-white px-4 text-sm font-semibold text-zinc-800 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {verifying ? 'Testing...' : 'Test key'}
+            </button>
+            <button
+              type="button"
               onClick={handleApiKeySave}
               disabled={!apiKeyInput.trim()}
               className="min-h-10 rounded-lg bg-emerald-600 px-5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
@@ -189,6 +249,25 @@ const Settings = () => {
             </button>
           </div>
         </div>
+        {keyCheck && (
+          <p
+            className={`mt-2 text-xs ${
+              keyCheck.status === 'valid'
+                ? 'text-emerald-700'
+                : keyCheck.status === 'unsupported'
+                  ? 'text-zinc-500'
+                  : 'text-red-600'
+            }`}
+          >
+            {keyCheck.status === 'valid'
+              ? 'The provider accepted this key.'
+              : keyCheck.status === 'invalid'
+                ? keyCheck.detail || 'The provider rejected this key.'
+                : keyCheck.status === 'unsupported'
+                  ? keyCheck.detail
+                  : `Could not verify: ${keyCheck.detail || 'the provider did not answer.'}`}
+          </p>
+        )}
         <div className="mt-5 rounded-lg border border-zinc-200 bg-zinc-50 p-4">
           {(() => {
             const doc = PROVIDER_DOCS[selectedProvider];
@@ -261,6 +340,16 @@ const Settings = () => {
           <Trash2 className="h-4 w-4" />
           Clear local gallery
         </button>
+        {storage && storage.quota > 0 && (
+          <p className="mt-3 text-xs text-zinc-500">
+            Browser storage used: {formatStorage(storage.usage)} of {formatStorage(storage.quota)}. The gallery keeps the newest 50 images and removes older ones.
+          </p>
+        )}
+        {storage && storage.quota > 0 && storage.usage / storage.quota > 0.8 && (
+          <p className="mt-1 text-xs font-medium text-amber-700">
+            Storage is nearly full. Download the images you want to keep, then clear the gallery to make room.
+          </p>
+        )}
       </section>
     </div>
   );

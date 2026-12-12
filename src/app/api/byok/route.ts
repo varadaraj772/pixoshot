@@ -6,7 +6,9 @@ import {
   configuredMapFromPayload,
   decryptByokPayload,
   encryptByokPayload,
+  isByokCookieTooLarge,
   isProviderId,
+  MAX_BYOK_COOKIE_BYTES,
 } from '../../lib/byokCookie';
 import { needsEndpoint, packCredential, validateEndpoint } from '@/server/adapters/endpoint';
 
@@ -58,11 +60,21 @@ export async function POST(request: Request): Promise<NextResponse> {
   const store = await cookies();
   const current = decryptByokPayload(store.get(BYOK_COOKIE_NAME)?.value || '');
   const next = { ...current, [provider]: stored };
+  const encrypted = encryptByokPayload(next);
+  if (isByokCookieTooLarge(encrypted)) {
+    return NextResponse.json(
+      {
+        success: false,
+        detail: `All saved keys together exceed the ${MAX_BYOK_COOKIE_BYTES}-byte browser cookie limit. Remove a provider key you no longer use, then try again.`,
+      },
+      { status: 413 }
+    );
+  }
   const response = NextResponse.json({
     success: true,
     configured: configuredMapFromPayload(next),
   });
-  response.cookies.set(BYOK_COOKIE_NAME, encryptByokPayload(next), cookieOptions());
+  response.cookies.set(BYOK_COOKIE_NAME, encrypted, cookieOptions());
   return response;
 }
 
@@ -93,7 +105,17 @@ export async function DELETE(request: Request): Promise<NextResponse> {
   if (!hasAny) {
     response.cookies.delete(BYOK_COOKIE_NAME);
   } else {
-    response.cookies.set(BYOK_COOKIE_NAME, encryptByokPayload(next), cookieOptions());
+    const encrypted = encryptByokPayload(next);
+    if (isByokCookieTooLarge(encrypted)) {
+      return NextResponse.json(
+        {
+          success: false,
+          detail: `The remaining keys exceed the ${MAX_BYOK_COOKIE_BYTES}-byte browser cookie limit. Remove another provider key.`,
+        },
+        { status: 413 }
+      );
+    }
+    response.cookies.set(BYOK_COOKIE_NAME, encrypted, cookieOptions());
   }
   return response;
 }

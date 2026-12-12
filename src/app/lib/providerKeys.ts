@@ -1,8 +1,9 @@
 import type { ByokApiResponse } from '../../types/api';
-import type {
-  ConfiguredProvidersMap,
-  ProviderId,
-  ProviderKeyConfigItem,
+import {
+  PROVIDER_IDS,
+  type ConfiguredProvidersMap,
+  type ProviderId,
+  type ProviderKeyConfigItem,
 } from '../../types/providers';
 
 export const PROVIDER_KEY_CONFIG: readonly ProviderKeyConfigItem[] = [
@@ -78,19 +79,16 @@ export const PROVIDER_KEY_CONFIG: readonly ProviderKeyConfigItem[] = [
   },
 ];
 
-export const EMPTY_CONFIGURED: ConfiguredProvidersMap = {
-  gemini: false,
-  bfl: false,
-  openai: false,
-  xai: false,
-  bytedance: false,
-  fal: false,
-  ideogram: false,
-  luma: false,
-  kling: false,
-  foundry: false,
-  qwen: false,
-};
+export const EMPTY_CONFIGURED: ConfiguredProvidersMap = (() => {
+  const configured = {} as ConfiguredProvidersMap;
+  for (const provider of PROVIDER_IDS) configured[provider] = false;
+  return configured;
+})();
+
+export type KeyCheckStatus = 'valid' | 'invalid' | 'unsupported' | 'error';
+
+export const isProviderId = (value: string): value is ProviderId =>
+  (PROVIDER_IDS as readonly string[]).includes(value);
 
 export const getProviderForModel = (
   model: string,
@@ -118,6 +116,38 @@ export const clearLegacyLocalStorageKeys = (): void => {
   }
 };
 
+const REJECTED_KEY_PREFIX = 'pixoshot_key_rejected:';
+
+/** Remember a provider 401/403 so Settings can point at the key that needs replacing. */
+export const markProviderKeyRejected = (provider: ProviderId): void => {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(`${REJECTED_KEY_PREFIX}${provider}`, '1');
+  } catch {
+    // Storage can be unavailable in private mode; the error message still tells the user what to do.
+  }
+};
+
+export const clearProviderKeyRejected = (provider: ProviderId): void => {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(`${REJECTED_KEY_PREFIX}${provider}`);
+  } catch {
+    // Ignore.
+  }
+};
+
+export const getRejectedProviders = (): ProviderId[] => {
+  if (typeof window === 'undefined') return [];
+  return PROVIDER_IDS.filter((provider) => {
+    try {
+      return localStorage.getItem(`${REJECTED_KEY_PREFIX}${provider}`) === '1';
+    } catch {
+      return false;
+    }
+  });
+};
+
 export const fetchConfiguredProviders = async (): Promise<ConfiguredProvidersMap> => {
   clearLegacyLocalStorageKeys();
   const response = await fetch('/api/byok', { cache: 'no-store' });
@@ -126,6 +156,24 @@ export const fetchConfiguredProviders = async (): Promise<ConfiguredProvidersMap
   }
   const data = (await response.json()) as Partial<ByokApiResponse>;
   return data.configured || { ...EMPTY_CONFIGURED };
+};
+
+export const verifyProviderKey = async (
+  providerId: ProviderId
+): Promise<{ status: KeyCheckStatus; detail?: string }> => {
+  const response = await fetch('/api/byok/verify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ provider: providerId }),
+  });
+  const data = (await response.json().catch(() => ({}))) as {
+    status?: KeyCheckStatus;
+    detail?: string;
+  };
+  if (!response.ok) {
+    throw new Error(data.detail || 'Could not test this key');
+  }
+  return { status: data.status || 'error', detail: data.detail };
 };
 
 export const saveProviderKey = async (
@@ -143,6 +191,7 @@ export const saveProviderKey = async (
   if (!response.ok || !data.success) {
     throw new Error(data.detail || 'Could not save API key');
   }
+  clearProviderKeyRejected(providerId);
   return data.configured || { ...EMPTY_CONFIGURED };
 };
 
@@ -159,5 +208,6 @@ export const clearProviderKey = async (
   if (!response.ok || !data.success) {
     throw new Error(data.detail || 'Could not remove API key');
   }
+  clearProviderKeyRejected(providerId);
   return data.configured || { ...EMPTY_CONFIGURED };
 };

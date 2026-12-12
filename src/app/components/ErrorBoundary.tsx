@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { captureException } from '../lib/telemetry';
 
 interface ErrorBoundaryProps {
@@ -48,9 +49,9 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
           >
             Reload Pixoshot
           </button>
-          <a href="/" className="mt-3 block text-xs font-bold text-slate-500 underline">
+          <Link href="/" className="mt-3 block text-xs font-bold text-slate-500 underline">
             Back to home
-          </a>
+          </Link>
         </div>
       </div>
     );

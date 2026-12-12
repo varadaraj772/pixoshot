@@ -1,4 +1,4 @@
-import type { GeneratedImageRecord } from './images';
+import type { GeneratedImageResponse } from './images';
 import type { ConfiguredProvidersMap, ModelDefinition } from './providers';
 
 export interface ModelsRegistryResponse {
@@ -15,9 +15,11 @@ export interface ByokApiResponse {
 
 export interface GenerateApiResponse {
   success: boolean;
-  images?: GeneratedImageRecord[];
+  images?: GeneratedImageResponse[];
   error?: string;
   detail?: string;
+  provider?: string;
+  stopped_early?: boolean;
 }
 
 export interface ImprovePromptApiResponse {

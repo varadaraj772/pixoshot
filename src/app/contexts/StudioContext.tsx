@@ -4,12 +4,12 @@ import React, {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
   useState,
 } from 'react';
-import { db, addImages, deleteImage, clearAllImages, updateImage } from '../lib/dexie';
+import { db, addImages, deleteImage, clearAllImages, updateImage, MAX_IMAGES } from '../lib/dexie';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useIsHydrated } from '../hooks/useIsHydrated';
 import type { AdvancedStudioOptions } from '../../types/generation';
 import type { AddImagesResult, GeneratedImageRecord } from '../../types/images';
 
@@ -35,6 +35,30 @@ const defaultAdvancedOptions: AdvancedStudioOptions = {
   modelOptions: {},
 };
 
+const DEFAULT_TEMPLATE = 'ecommerce';
+
+const readStoredTemplate = (): string => {
+  if (typeof window === 'undefined') return DEFAULT_TEMPLATE;
+  try {
+    return localStorage.getItem(TEMPLATE_KEY) || DEFAULT_TEMPLATE;
+  } catch {
+    return DEFAULT_TEMPLATE;
+  }
+};
+
+const readStoredOptions = (): AdvancedStudioOptions => {
+  if (typeof window === 'undefined') return defaultAdvancedOptions;
+  try {
+    const storedOptions = localStorage.getItem(ADVANCED_OPTIONS_KEY);
+    if (!storedOptions) return defaultAdvancedOptions;
+    const parsed: unknown = JSON.parse(storedOptions);
+    if (!parsed || typeof parsed !== 'object') return defaultAdvancedOptions;
+    return { ...defaultAdvancedOptions, ...(parsed as Partial<AdvancedStudioOptions>) };
+  } catch {
+    return defaultAdvancedOptions;
+  }
+};
+
 export interface StudioContextValue {
   generatedImages: GeneratedImageRecord[];
   addGeneratedImages: (images: GeneratedImageRecord[]) => Promise<AddImagesResult | undefined>;
@@ -51,39 +75,22 @@ const StudioContext = createContext<StudioContextValue | null>(null);
 
 export const StudioProvider = ({ children }: { children: React.ReactNode }) => {
   const liveImages = useLiveQuery(
-    () => db.images.orderBy('createdAt').reverse().toArray(),
+    () => db.images.orderBy('createdAt').reverse().limit(MAX_IMAGES).toArray(),
     [],
     [] as GeneratedImageRecord[]
   );
 
   const generatedImages = useMemo(() => liveImages ?? [], [liveImages]);
 
-  const [selectedTemplate, setSelectedTemplate] = useState<string>('ecommerce');
+  const hydrated = useIsHydrated();
+  const [selectedTemplate, setSelectedTemplate] = useState<string>(readStoredTemplate);
   const [advancedOptions, setAdvancedOptionsState] = useState<AdvancedStudioOptions>(
-    defaultAdvancedOptions
+    readStoredOptions
   );
 
-  useEffect(() => {
-    try {
-      const storedTemplate = localStorage.getItem(TEMPLATE_KEY);
-      if (storedTemplate) {
-        setSelectedTemplate(storedTemplate);
-      }
-
-      const storedOptions = localStorage.getItem(ADVANCED_OPTIONS_KEY);
-      if (storedOptions) {
-        const parsed: unknown = JSON.parse(storedOptions);
-        if (parsed && typeof parsed === 'object') {
-          setAdvancedOptionsState({
-            ...defaultAdvancedOptions,
-            ...(parsed as Partial<AdvancedStudioOptions>),
-          });
-        }
-      }
-    } catch (err) {
-      console.error('Hydration failed:', err);
-    }
-  }, []);
+  // Render defaults until hydration so the server and first client render match.
+  const visibleTemplate = hydrated ? selectedTemplate : DEFAULT_TEMPLATE;
+  const visibleOptions = hydrated ? advancedOptions : defaultAdvancedOptions;
 
   const onSetSelectedTemplate = useCallback((templateId: string) => {
     setSelectedTemplate(templateId);
@@ -127,15 +134,15 @@ export const StudioProvider = ({ children }: { children: React.ReactNode }) => {
       removeGeneratedImage,
       toggleImageFavorite,
       clearGeneratedImages,
-      selectedTemplate,
+      selectedTemplate: visibleTemplate,
       setSelectedTemplate: onSetSelectedTemplate,
-      advancedOptions,
+      advancedOptions: visibleOptions,
       setAdvancedOptions,
     }),
     [
       generatedImages,
-      selectedTemplate,
-      advancedOptions,
+      visibleTemplate,
+      visibleOptions,
       addGeneratedImages,
       removeGeneratedImage,
       toggleImageFavorite,

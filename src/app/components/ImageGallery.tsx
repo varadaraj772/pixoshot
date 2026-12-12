@@ -145,7 +145,7 @@ const ImageGallery = ({
                 onClick={(event) => handleImageClick(image, event.ctrlKey || event.metaKey)}
               >
                 <img
-                  src={image.url}
+                  src={image.thumbUrl || image.url}
                   alt={image.originalImageName || image.name || `Generated ${image.template || 'image'}`}
                   className="h-full w-full object-cover"
                   loading="lazy"
@@ -210,7 +210,7 @@ const ImageGallery = ({
                         ? 'Amazon main • 2000×2000'
                         : image.preset === 'infographic'
                           ? 'Infographic • 2000×2000'
-                          : `${image.aspectRatio || image.aspect_ratio || '1:1'} • ${image.resolution || '1K'}`}
+                          : `${image.aspectRatio || '1:1'} • ${image.resolution || '1K'}`}
                       {image.qa ? (image.qa.passed ? ' • ✓ Verified' : ' • ⚠ Check') : ''}
                     </p>
                   </div>
@@ -236,7 +236,7 @@ const ImageGallery = ({
                 }`}
               >
                 <img
-                  src={image.url}
+                  src={image.thumbUrl || image.url}
                   alt={image.originalImageName || image.template || 'Generated image'}
                   className="h-16 w-16 shrink-0 cursor-pointer rounded-lg object-cover"
                   loading="lazy"
@@ -252,7 +252,7 @@ const ImageGallery = ({
                       ? 'Amazon main • 2000×2000'
                       : image.preset === 'infographic'
                         ? 'Infographic • 2000×2000'
-                        : `${image.aspectRatio || image.aspect_ratio || '1:1'} • ${image.resolution || '1K'}`}
+                        : `${image.aspectRatio || '1:1'} • ${image.resolution || '1K'}`}
                     {image.qa ? (image.qa.passed ? ' • ✓ Verified' : ' • ⚠ Check') : ''}
                     {image.timestamp ? ` • ${new Date(image.timestamp).toLocaleDateString()}` : ''}
                   </p>

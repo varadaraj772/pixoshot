@@ -94,7 +94,10 @@ export function useEditingSession(): UseEditingSessionReturn {
   }, [loadBundle]);
 
   useEffect(() => {
-    void refreshSessions();
+    // Defer the first IndexedDB read until after mount so it cannot delay the initial render.
+    queueMicrotask(() => {
+      void refreshSessions();
+    });
     return () => {
       abortControllerRef.current?.abort();
     };
@@ -198,7 +201,7 @@ export function useEditingSession(): UseEditingSessionReturn {
         }
         if (err instanceof SessionApiError && (err.status === 410 || err.code === 'INTERACTION_EXPIRED')) {
           setError(
-            'Provider interaction context expired. Your local history is intact—retry to continue with a fresh provider context using your retained image.'
+            'Provider interaction context expired. Your local history is intact - retry to continue with a fresh provider context using your retained image.'
           );
           setLifecycle('recoverable');
           await loadBundle(activeSession.id);

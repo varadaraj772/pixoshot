@@ -2,7 +2,7 @@
 
 import { OUTPUT_PRESETS } from '../../lib/presets';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { Download, Grid, List, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Grid, List, Search } from 'lucide-react';
 import JSZip from 'jszip';
 
 import ImageGallery from '../../components/ImageGallery';
@@ -20,6 +20,8 @@ const PRESET_OPTIONS = [
   { value: 'studio', label: 'Studio' },
 ] as const;
 
+const PAGE_SIZE = 12;
+
 const GalleryPageClient = () => {
   const { generatedImages, removeGeneratedImage, toggleImageFavorite } = useStudio();
   const [searchQuery, setSearchQuery] = useState('');
@@ -27,6 +29,7 @@ const GalleryPageClient = () => {
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [sortBy, setSortBy] = useState<SortOrder>('date_desc');
   const [filterPreset, setFilterPreset] = useState('all');
+  const [page, setPage] = useState(0);
   const [selectedImages, setSelectedImages] = useState<Set<string>>(new Set());
   const [showPreview, setShowPreview] = useState(false);
   const [previewImage, setPreviewImage] = useState<GeneratedImageRecord | null>(null);
@@ -60,6 +63,15 @@ const GalleryPageClient = () => {
     }
     return sorted;
   }, [favoritesOnly, filterPreset, generatedImages, searchQuery, sortBy]);
+
+  const pageCount = Math.max(1, Math.ceil(filteredImages.length / PAGE_SIZE));
+  // Clamp during render instead of in an effect: filtering can shrink the page count.
+  const safePage = Math.min(page, pageCount - 1);
+
+  const pagedImages = useMemo(
+    () => filteredImages.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE),
+    [filteredImages, safePage]
+  );
 
   const handleDownloadImage = useCallback(
     async (image: GeneratedImageRecord) => {
@@ -177,7 +189,10 @@ const GalleryPageClient = () => {
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
               <input
                 value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
+                onChange={(event) => {
+                  setSearchQuery(event.target.value);
+                  setPage(0);
+                }}
                 placeholder="Search by product name or preset"
                 className="h-10 w-full rounded-lg border border-zinc-200 bg-zinc-50 pl-9 pr-3 text-sm text-zinc-900 outline-none focus:border-zinc-400 focus:bg-white"
               />
@@ -185,7 +200,10 @@ const GalleryPageClient = () => {
 
             <button
               type="button"
-              onClick={() => setFavoritesOnly((value) => !value)}
+              onClick={() => {
+                setFavoritesOnly((value) => !value);
+                setPage(0);
+              }}
               className={`min-h-10 rounded-lg border px-3 text-sm font-medium ${
                 favoritesOnly ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'
               }`}
@@ -195,7 +213,10 @@ const GalleryPageClient = () => {
 
             <select
               value={filterPreset}
-              onChange={(event) => setFilterPreset(event.target.value)}
+              onChange={(event) => {
+                setFilterPreset(event.target.value);
+                setPage(0);
+              }}
               className="h-10 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700"
             >
               <option value="all">All presets</option>
@@ -206,7 +227,10 @@ const GalleryPageClient = () => {
 
             <select
               value={sortBy}
-              onChange={(event) => setSortBy(event.target.value as SortOrder)}
+              onChange={(event) => {
+                setSortBy(event.target.value as SortOrder);
+                setPage(0);
+              }}
               className="h-10 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700"
             >
               <option value="date_desc">Newest first</option>
@@ -251,7 +275,7 @@ const GalleryPageClient = () => {
 
         <div className="min-h-[420px]">
           <ImageGallery
-            images={filteredImages}
+            images={pagedImages}
             viewMode={viewMode}
             selectedImages={selectedImages}
             onImageSelect={setSelectedImages}
@@ -266,6 +290,38 @@ const GalleryPageClient = () => {
             isGalleryLoading={false}
           />
         </div>
+
+        {pageCount > 1 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 px-4 py-3">
+            <p className="text-xs text-zinc-500">
+              {safePage * PAGE_SIZE + 1}-{Math.min((safePage + 1) * PAGE_SIZE, filteredImages.length)} of{' '}
+              {filteredImages.length}
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPage(Math.max(0, safePage - 1))}
+                disabled={safePage === 0}
+                className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <ChevronLeft className="h-4 w-4" />
+                Previous
+              </button>
+              <span className="text-xs font-medium text-zinc-600">
+                Page {safePage + 1} of {pageCount}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPage(Math.min(pageCount - 1, safePage + 1))}
+                disabled={safePage >= pageCount - 1}
+                className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Next
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       {showPreview && (

@@ -52,9 +52,23 @@ Not built yet: OpenAI masks, SVG and GIF output, and Gemini segmentation tasks.
 ## Tests
 
 ```bash
-npm test
+npm run lint
 npm run typecheck
+npm test
+npm run test:e2e   # installs browsers once with: npx playwright install chromium
 ```
+
+`npm test` covers adapters, image pipeline, storage, services and route validation with Vitest. `npm run test:e2e` boots the app and runs browser smoke tests with Playwright. CI runs lint, typecheck, unit tests, build and E2E on every push and pull request.
+
+## Limits and safety
+
+- Uploads must be real PNG, JPEG or WebP files, sniffed from their bytes. A declared `image/*` type is not trusted.
+- One upload is capped at 20MB (`MAX_UPLOAD_BYTES`) and one multipart request at 40MB (`MAX_REQUEST_BYTES`).
+- Generation and editing routes are rate limited per client address. Set `TRUST_PROXY=true` when a trusted reverse proxy supplies `X-Forwarded-For`.
+- API keys are encrypted in an httpOnly cookie. Settings has a **Test key** action for providers with a free key-check endpoint, and a rejected key is flagged after a 401/403.
+- If the encrypted key cookie would exceed the browser's ~4KB limit, saving fails with a clear message instead of dropping every key.
+- The gallery keeps the newest 50 images. When storage is full or older images are trimmed, the studio says so instead of failing silently.
+
 
 ## Project layout
 
@@ -62,10 +76,12 @@ npm run typecheck
 src/
   app/                 Pages, components, client services
   app/api/             Route handlers (generate, sessions, svg-layering, byok, ...)
+  app/components/      Studio UI, split by concern (generation, layers, editor)
   server/adapters/     Model registry, per-model options and provider adapters (Gemini, OpenAI, BFL, xAI, ByteDance, fal, Ideogram, Luma, Kling)
   server/pipeline/     Marketplace post-processing (sharp)
   server/svg/          SVG sanitizer
   types/               Shared TypeScript types
+e2e/                   Playwright smoke tests
 DESIGN.md              UI contract
 ```
 

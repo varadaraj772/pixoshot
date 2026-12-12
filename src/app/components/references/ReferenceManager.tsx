@@ -42,7 +42,17 @@ const ReferenceManager = ({
   };
 
   useEffect(() => {
-    void reloadProfiles();
+    let active = true;
+    listProductProfiles()
+      .then((list) => {
+        if (active) setProfiles(list);
+      })
+      .catch((error) => {
+        if (active) setError(error instanceof Error ? error.message : 'Could not load saved profiles.');
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleFiles = async (fileList: FileList | null) => {

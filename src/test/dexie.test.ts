@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PixoshotDatabase, addImages, clearAllImages, db, deleteImage, updateImage } from '../app/lib/dexie';
 import type { GeneratedImageRecord } from '../types/images';
 
@@ -135,5 +135,103 @@ describe('Dexie PixoshotDB initialization, v1->v2 migration, and transactions', 
     await clearAllImages();
     expect(await db.images.count()).toBe(0);
     expect(db).toBeInstanceOf(PixoshotDatabase);
+  });
+});
+
+describe('image record migration and storage failures', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('migrates v4 snake_case image fields to camelCase', async () => {
+    const dbName = `PixoshotV5Migration_${Date.now()}`;
+
+    class LegacyV4Db extends Dexie {
+      images!: Table<Record<string, unknown>, string>;
+      constructor() {
+        super(dbName);
+        this.version(4).stores({
+          images: 'id, createdAt',
+          editingSessions: 'id, updatedAt, status',
+          editingTurns: 'id, sessionId, sequenceNumber',
+          sessionImages: 'id, sessionId, turnId, createdAt',
+          sessionLayers: 'id, sessionId, sourceImageId, decompositionId, order, createdAt',
+          svgProjects: 'id, sessionId, updatedAt, createdAt',
+          productProfiles: 'id, updatedAt',
+          profileImages: 'id, profileId, order',
+        });
+      }
+    }
+
+    const legacy = new LegacyV4Db();
+    await legacy.open();
+    await legacy.images.put({
+      id: 'legacy_snake',
+      url: 'data:image/png;base64,iVBORw0KGgo=',
+      template: 'Amazon Main',
+      resolution: '2000x2000',
+      isFavorite: false,
+      createdAt: 1700000000000,
+      timestamp: '2023-11-14T22:13:20.000Z',
+      aspect_ratio: '1:1',
+      export_name: 'bottle_amazon_main.jpg',
+      source_input_name: 'bottle.png',
+      source_input_index: 2,
+    });
+    legacy.close();
+
+    const migrated = new PixoshotDatabase(dbName);
+    await migrated.open();
+    const record = await migrated.images.get('legacy_snake');
+    expect(record).toMatchObject({
+      aspectRatio: '1:1',
+      exportName: 'bottle_amazon_main.jpg',
+      sourceImageName: 'bottle.png',
+      sourceInputIndex: 2,
+    });
+    expect(record).not.toHaveProperty('aspect_ratio');
+    expect(record).not.toHaveProperty('export_name');
+    migrated.close();
+    await Dexie.delete(dbName);
+  });
+
+  it('reports a quota failure instead of silently dropping a batch', async () => {
+    vi.spyOn(db.images, 'bulkPut').mockRejectedValue(
+      new DOMException('The quota has been exceeded.', 'QuotaExceededError')
+    );
+    vi.spyOn(db.images, 'put').mockRejectedValue(
+      new DOMException('The quota has been exceeded.', 'QuotaExceededError')
+    );
+
+    const result = await addImages([
+      {
+        id: 'quota_img',
+        url: 'data:image/png;base64,iVBORw0KGgo=',
+        template: 'studio',
+        resolution: '1K',
+        isFavorite: false,
+        timestamp: new Date().toISOString(),
+      },
+    ]);
+
+    expect(result.error).toBe('quota');
+    expect(result.failedCount).toBe(1);
+    expect(result.insertedCount).toBe(0);
+  });
+
+  it('returns the inserted count on a normal save', async () => {
+    const result = await addImages([
+      {
+        id: 'ok_img',
+        url: 'data:image/png;base64,iVBORw0KGgo=',
+        template: 'studio',
+        resolution: '1K',
+        isFavorite: false,
+        timestamp: new Date().toISOString(),
+      },
+    ]);
+    expect(result.insertedCount).toBe(1);
+    expect(result.error).toBeUndefined();
+    expect(await db.images.get('ok_img')).toBeDefined();
   });
 });

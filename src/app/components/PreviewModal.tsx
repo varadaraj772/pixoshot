@@ -24,7 +24,7 @@ const PreviewModal = ({ image, onClose, canUpscale, isUpscaling, onUpscale }: Pr
           <div className="text-white">
             <h3 className="text-lg font-bold tracking-tight">{image.originalImageName || image.template}</h3>
             <p className="text-xs font-medium text-white/50 uppercase tracking-widest mt-0.5">
-              {image.aspectRatio || image.aspect_ratio || '1:1'} • {image.resolution || '1K'}
+              {image.aspectRatio || '1:1'} • {image.resolution || '1K'}
               {image.model ? ` • ${image.model}` : ''}
             </p>
           </div>

@@ -15,8 +15,8 @@ export class PixoshotDatabase extends Dexie {
   productProfiles!: Table<ProductIdentityProfile, string>;
   profileImages!: Table<ProfileImageRecord, string>;
 
-  constructor() {
-    super('PixoshotDB');
+  constructor(name = 'PixoshotDB') {
+    super(name);
     this.version(1).stores({
       images: 'id, createdAt',
     });
@@ -47,12 +47,87 @@ export class PixoshotDatabase extends Dexie {
       productProfiles: 'id, updatedAt',
       profileImages: 'id, profileId, order',
     });
+    // Canonicalise legacy snake_case fields onto the camelCase record shape.
+    this.version(5)
+      .stores({
+        images: 'id, createdAt',
+        editingSessions: 'id, updatedAt, status',
+        editingTurns: 'id, sessionId, sequenceNumber',
+        sessionImages: 'id, sessionId, turnId, createdAt',
+        sessionLayers: 'id, sessionId, sourceImageId, decompositionId, order, createdAt',
+        svgProjects: 'id, sessionId, updatedAt, createdAt',
+        productProfiles: 'id, updatedAt',
+        profileImages: 'id, profileId, order',
+      })
+      .upgrade((transaction) =>
+        transaction
+          .table('images')
+          .toCollection()
+          .modify((row: Record<string, unknown>) => {
+            if (row.aspectRatio === undefined) row.aspectRatio = row.aspect_ratio;
+            if (row.exportName === undefined) row.exportName = row.export_name;
+            if (row.sourceImageName === undefined) row.sourceImageName = row.source_input_name;
+            if (row.sourceInputIndex === undefined) row.sourceInputIndex = row.source_input_index;
+            delete row.aspect_ratio;
+            delete row.export_name;
+            delete row.source_input_name;
+            delete row.source_input_index;
+          })
+      );
   }
 }
 
 export const db = new PixoshotDatabase();
 
-const MAX_IMAGES = 50;
+export const MAX_IMAGES = 50;
+
+const THUMBNAIL_MAX_EDGE = 480;
+const THUMBNAIL_MIN_SOURCE_CHARS = 40_000;
+
+const isQuotaError = (error: unknown): boolean =>
+  error instanceof DOMException
+    ? error.name === 'QuotaExceededError' || error.name === 'NS_ERROR_DOM_QUOTA_REACHED'
+    : error instanceof Error &&
+      (error.name === 'QuotaExceededError' || /quota/i.test(error.message));
+
+/**
+ * Build a small JPEG preview for gallery grids. Full-resolution images stay in `url`;
+ * the thumbnail only avoids decoding a 2K-8K image for every card.
+ */
+export const createThumbnail = async (url: string): Promise<string | undefined> => {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return undefined;
+  if (typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent)) return undefined;
+  if (!url.startsWith('data:image/') || url.length < THUMBNAIL_MIN_SOURCE_CHARS) return undefined;
+
+  return new Promise<string | undefined>((resolve) => {
+    const image = new window.Image();
+    const finish = (value?: string) => {
+      image.onload = null;
+      image.onerror = null;
+      resolve(value);
+    };
+    image.onload = () => {
+      try {
+        const width = image.naturalWidth || image.width;
+        const height = image.naturalHeight || image.height;
+        if (!width || !height) return finish();
+        const scale = Math.min(1, THUMBNAIL_MAX_EDGE / Math.max(width, height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(width * scale));
+        canvas.height = Math.max(1, Math.round(height * scale));
+        const context = canvas.getContext('2d');
+        if (!context) return finish();
+        context.imageSmoothingQuality = 'high';
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        return finish(canvas.toDataURL('image/jpeg', 0.72));
+      } catch {
+        return finish();
+      }
+    };
+    image.onerror = () => finish();
+    image.src = url;
+  });
+};
 
 const enforceLimit = async (): Promise<number> => {
   const all = await db.images.orderBy('createdAt').reverse().toArray();
@@ -68,24 +143,61 @@ const enforceLimit = async (): Promise<number> => {
 export const addImages = async (
   images: GeneratedImageRecord[]
 ): Promise<AddImagesResult> => {
+  let processed: GeneratedImageRecord[] = images.map((img, index) => {
+    const createdAt = img.createdAt || Date.now() + index;
+    return {
+      ...img,
+      id: img.id || `img_${Date.now()}_${Math.random()}`,
+      createdAt,
+      timestamp: img.timestamp || new Date(createdAt).toISOString(),
+    };
+  });
+
+  processed = await Promise.all(
+    processed.map(async (image) =>
+      image.thumbUrl ? image : { ...image, thumbUrl: await createThumbnail(image.url) }
+    )
+  );
+
   try {
-    const processed: GeneratedImageRecord[] = images.map((img, index) => {
-      const createdAt = img.createdAt || Date.now() + index;
-      return {
-        ...img,
-        id: img.id || `img_${Date.now()}_${Math.random()}`,
-        createdAt,
-        timestamp: img.timestamp || new Date(createdAt).toISOString(),
-      };
-    });
-
     await db.images.bulkPut(processed);
-
-    const trimmedCount = await enforceLimit();
-    return { insertedCount: processed.length, trimmedCount };
   } catch (error) {
-    console.error('Error adding images:', error);
-    return { insertedCount: 0, trimmedCount: 0 };
+    if (!isQuotaError(error)) {
+      console.error('Error adding images:', error);
+      return { insertedCount: 0, trimmedCount: 0, failedCount: processed.length, error: 'unknown' };
+    }
+    // Keep as many images as fit instead of failing the whole batch.
+    let insertedCount = 0;
+    for (const image of processed) {
+      try {
+        await db.images.put(image);
+        insertedCount += 1;
+      } catch {
+        // Stop at the first image that no longer fits.
+        break;
+      }
+    }
+    const trimmedCount = insertedCount > 0 ? await enforceLimit() : 0;
+    return {
+      insertedCount,
+      trimmedCount,
+      failedCount: processed.length - insertedCount,
+      error: 'quota',
+    };
+  }
+
+  const trimmedCount = await enforceLimit();
+  return { insertedCount: processed.length, trimmedCount };
+};
+
+/** Approximate browser storage usage, when the Storage API is available. */
+export const estimateStorage = async (): Promise<{ usage: number; quota: number } | null> => {
+  if (typeof navigator === 'undefined' || !navigator.storage?.estimate) return null;
+  try {
+    const estimate = await navigator.storage.estimate();
+    return { usage: estimate.usage ?? 0, quota: estimate.quota ?? 0 };
+  } catch {
+    return null;
   }
 };
 

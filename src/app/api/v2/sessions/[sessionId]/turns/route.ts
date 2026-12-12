@@ -4,10 +4,13 @@ import { DEFAULT_MODEL_ID, type MaskMode, type ReferenceImageInput } from '@/ser
 import { estimateImageCostUsd } from '@/server/pricing';
 import {
   HttpError,
+  clientIp,
+  enforceRateLimit,
   errorResponse,
   formFiles,
   formString,
   parseBool,
+  readFormData,
   readImageUpload,
   resolveApiKey,
 } from '@/server/http';
@@ -31,7 +34,8 @@ export async function POST(
 ): Promise<NextResponse> {
   try {
     const { sessionId } = await context.params;
-    const form = await request.formData();
+    enforceRateLimit(`turns:${clientIp(request)}`, 60, 300);
+    const form = await readFormData(request);
 
     const prompt = (formString(form, 'prompt') || '').trim();
     if (!prompt) throw new HttpError(400, 'Instruction prompt is required.');

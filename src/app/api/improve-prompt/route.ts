@@ -1,5 +1,15 @@
 import { NextResponse } from 'next/server';
-import { HttpError, clientIp, enforceRateLimit, errorResponse, formString, resolveApiKey } from '@/server/http';
+import {
+  HttpError,
+  byokKeyFromRequest,
+  clientIp,
+  enforceRateLimit,
+  errorResponse,
+  formString,
+  readFormData,
+  resolveApiKey,
+  serverApiKey,
+} from '@/server/http';
 
 // gemini-2.5-flash was shut down on 2026-12-01; gemini-3.8-flash is the current stable Flash model.
 const DEFAULT_PROMPT_MODEL = 'gemini-3.8-flash';
@@ -9,12 +19,21 @@ export const maxDuration = 60;
 
 export async function POST(request: Request): Promise<NextResponse> {
   try {
-    const form = await request.formData();
+    enforceRateLimit(`improve_prompt:${clientIp(request)}`, 60, 3600);
+    const form = await readFormData(request);
     const prompt = formString(form, 'prompt');
     if (!prompt) throw new HttpError(422, 'prompt is required');
+    if (prompt.length > 2000) throw new HttpError(422, 'prompt must be 2000 characters or fewer');
 
+    // Prompt polishing is an optional Gemini helper. Fail with a clear, actionable message
+    // instead of a generic 401 when the user only configured another provider.
+    if (!byokKeyFromRequest(request, 'gemini') && !serverApiKey('gemini')) {
+      throw new HttpError(
+        400,
+        'Prompt polishing needs a Gemini API key. Add one in Settings, or edit the prompt yourself; image generation still works with your other provider keys.'
+      );
+    }
     const apiKey = resolveApiKey(request, 'gemini');
-    enforceRateLimit(`improve_prompt:${clientIp(request)}`, 60, 3600);
 
     const instruction = `
 You are a professional product photography expert. Please improve and enhance the following product photography prompt to make it more detailed, professional, and effective for AI image generation.

@@ -6,7 +6,7 @@ import type {
   ModelsRegistryResponse,
 } from '../../types/api';
 import type { GenerateImagesOptions, TemplateItem } from '../../types/generation';
-import type { GeneratedImageRecord } from '../../types/images';
+import type { GeneratedImageResponse } from '../../types/images';
 import type { ModelDefinition } from '../../types/providers';
 
 const ECOMMERCE_TEMPLATE: TemplateItem = {
@@ -26,8 +26,33 @@ export interface UseApiReturn {
   generateImages: (
     imageFiles: File | File[],
     options: GenerateImagesOptions
-  ) => Promise<GeneratedImageRecord[]>;
+  ) => Promise<GeneratedImageResponse[]>;
   improvePrompt: (prompt: string) => Promise<string>;
+}
+
+/** API failure that keeps the HTTP status and the provider the server blamed. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+    public readonly provider?: string
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+async function responseError(response: Response, fallback: string): Promise<ApiError> {
+  let message = response.statusText || fallback;
+  let provider: string | undefined;
+  try {
+    const data = (await response.json()) as { detail?: string; message?: string; provider?: string };
+    message = data.detail || data.message || message;
+    provider = data.provider;
+  } catch {
+    // Keep the status text when the body is not JSON.
+  }
+  return new ApiError(message, response.status, provider);
 }
 
 const isValidModelDefinition = (item: unknown): item is ModelDefinition => {
@@ -96,7 +121,7 @@ export const useApi = (): UseApiReturn => {
     async (
       imageFiles: File | File[],
       options: GenerateImagesOptions
-    ): Promise<GeneratedImageRecord[]> => {
+    ): Promise<GeneratedImageResponse[]> => {
       try {
         setIsLoading(true);
         setError(null);
@@ -166,19 +191,12 @@ export const useApi = (): UseApiReturn => {
         });
 
         if (!response.ok) {
-          let errorMessage = `HTTP ${response.status}`;
-          try {
-            const errorData = (await response.json()) as { detail?: string; message?: string };
-            errorMessage = errorData.detail || errorData.message || errorMessage;
-          } catch {
-            errorMessage = response.statusText || errorMessage;
-          }
-          throw new Error(errorMessage);
+          throw await responseError(response, 'Generation failed');
         }
 
         const data = (await response.json()) as GenerateApiResponse;
         if (!data.success) {
-          throw new Error(data.error || 'Generation failed');
+          throw new ApiError(data.error || 'Generation failed', 502, data.provider);
         }
 
         return data.images || [];
@@ -208,14 +226,7 @@ export const useApi = (): UseApiReturn => {
       });
 
       if (!response.ok) {
-        let errorMessage = `HTTP ${response.status}`;
-        try {
-          const errorData = (await response.json()) as { detail?: string; message?: string };
-          errorMessage = errorData.detail || errorData.message || errorMessage;
-        } catch {
-          errorMessage = response.statusText || errorMessage;
-        }
-        throw new Error(errorMessage);
+        throw await responseError(response, 'Prompt improvement failed');
       }
 
       const data = (await response.json()) as ImprovePromptApiResponse & { error?: string };

@@ -1,8 +1,19 @@
 import crypto from 'node:crypto';
-import type { ByokPayload, ConfiguredProvidersMap, ProviderId } from '../../types/providers';
+import {
+  PROVIDER_IDS,
+  type ByokPayload,
+  type ConfiguredProvidersMap,
+  type ProviderId,
+} from '../../types/providers';
 
 export const BYOK_COOKIE_NAME = 'pixoshot_byok';
-export const ALLOWED_BYOK_PROVIDERS: readonly ProviderId[] = ['gemini', 'bfl', 'openai', 'xai', 'bytedance', 'fal', 'ideogram', 'luma', 'kling', 'foundry', 'qwen'];
+export const ALLOWED_BYOK_PROVIDERS: readonly ProviderId[] = PROVIDER_IDS;
+
+/**
+ * Browsers silently drop a cookie whose `name=value` pair exceeds ~4 KB. Keep a safety
+ * margin for the other cookie attributes, and fail loudly instead of losing every key.
+ */
+export const MAX_BYOK_COOKIE_BYTES = 3800;
 
 export function isProviderId(value: string): value is ProviderId {
   return (ALLOWED_BYOK_PROVIDERS as readonly string[]).includes(value);
@@ -60,18 +71,19 @@ export function decryptByokPayload(cookieValue: string): ByokPayload {
   }
 }
 
+/** Returns the cookie byte length, so callers can reject a value a browser would drop. */
+export function byokCookieByteLength(value: string): number {
+  return Buffer.byteLength(`${BYOK_COOKIE_NAME}=${value}`, 'utf8');
+}
+
+export function isByokCookieTooLarge(value: string): boolean {
+  return byokCookieByteLength(value) > MAX_BYOK_COOKIE_BYTES;
+}
+
 export function configuredMapFromPayload(payload: ByokPayload): ConfiguredProvidersMap {
-  return {
-    gemini: Boolean(payload?.gemini),
-    bfl: Boolean(payload?.bfl),
-    openai: Boolean(payload?.openai),
-    xai: Boolean(payload?.xai),
-    bytedance: Boolean(payload?.bytedance),
-    fal: Boolean(payload?.fal),
-    ideogram: Boolean(payload?.ideogram),
-    luma: Boolean(payload?.luma),
-    kling: Boolean(payload?.kling),
-    foundry: Boolean(payload?.foundry),
-    qwen: Boolean(payload?.qwen),
-  };
+  const configured = {} as ConfiguredProvidersMap;
+  for (const provider of PROVIDER_IDS) {
+    configured[provider] = Boolean(payload?.[provider]);
+  }
+  return configured;
 }

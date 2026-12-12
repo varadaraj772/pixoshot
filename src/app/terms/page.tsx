@@ -73,13 +73,13 @@ export default function TermsPage() {
           <h2 className="text-lg font-semibold">Intellectual Property</h2>
           <p>
             Pixoshot is released under the MIT License. You keep the rights to the photos you
-            upload. Rights in generated images depend on the model provider's terms and applicable
+            upload. Rights in generated images depend on the model provider&apos;s terms and applicable
             law. Make sure you have the right to use the products and brands you photograph.
           </p>
 
           <h2 className="text-lg font-semibold">Disclaimer</h2>
           <p>
-            The service is provided "as is" and "as available" without warranties of any kind.
+            The service is provided &quot;as is&quot; and &quot;as available&quot; without warranties of any kind.
           </p>
 
           <h2 className="text-lg font-semibold">Limitation of Liability</h2>

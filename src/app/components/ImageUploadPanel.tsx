@@ -1,5 +1,5 @@
 import React, { useRef, useState, useCallback, useMemo } from 'react';
-import { Upload, Image, X } from 'lucide-react';
+import { Upload, Image as ImageIcon, X } from 'lucide-react';
 import type { UploadedImageItem } from '../../types/images';
 
 interface ImageUploadPanelProps {
@@ -199,7 +199,7 @@ const ImageUploadPanel = ({
           ) : (
             <div className="flex items-center gap-3 p-4">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white">
-                <Image className="h-4 w-4 text-zinc-700" />
+                <ImageIcon className="h-4 w-4 text-zinc-700" aria-hidden="true" />
               </div>
               <div className="text-left">
                 <p className="text-sm font-medium text-zinc-900">

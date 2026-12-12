@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { AlertTriangle, Eye } from 'lucide-react';
 import type { SessionLayer } from '../../../types/layers';
 
@@ -38,21 +38,22 @@ const LayerCanvas = ({
     return ordered.filter((l) => l.visible);
   }, [layers, previewMode, selectedLayerId]);
 
-  const [urlEntries, setUrlEntries] = useState<LayerUrlEntry[]>([]);
+  const urlEntries = useMemo<LayerUrlEntry[]>(
+    () =>
+      activeLayers.map((layer) => ({
+        id: layer.id,
+        url: URL.createObjectURL(layer.blob),
+        layer,
+      })),
+    [activeLayers]
+  );
 
-  useEffect(() => {
-    const created = activeLayers.map((layer) => ({
-      id: layer.id,
-      url: URL.createObjectURL(layer.blob),
-      layer,
-    }));
-    setUrlEntries(created);
-    return () => {
-      for (const entry of created) {
-        URL.revokeObjectURL(entry.url);
-      }
-    };
-  }, [activeLayers]);
+  useEffect(
+    () => () => {
+      for (const entry of urlEntries) URL.revokeObjectURL(entry.url);
+    },
+    [urlEntries]
+  );
 
   const aspectRatio = canvasWidth > 0 && canvasHeight > 0 ? `${canvasWidth} / ${canvasHeight}` : '1 / 1';
 
