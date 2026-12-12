@@ -56,7 +56,18 @@ automatically. If the model introduces a capability Pixoshot has never exposed b
 2. Add a row to the table in `src/app/content/guidesCapabilities.ts`.
 3. Show the control where the access text says.
 
-## 5. Verify
+## 5. Availability sync
+
+If the provider has a documented model-list endpoint, add it to `scripts/sync-providers.mjs`
+and to the table in `docs/PROVIDER_UPDATES.md`. The daily workflow writes
+`src/app/content/providerAvailability.json`, and model and provider pages show a **Listed** or
+**Not listed** badge with the check date. Providers without an endpoint keep the previous
+entry and show no badge.
+
+The sync also prints live model ids that are not in the registry, which is the prompt to add
+an adapter and capability flags for a new model.
+
+## 6. Verify
 
 ```bash
 npm run typecheck

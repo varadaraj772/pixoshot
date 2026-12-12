@@ -94,7 +94,7 @@ DESIGN.md              UI contract
 
 ## Contributing
 
-Issues and pull requests are welcome. Please run the tests and typecheck before submitting. See [DESIGN.md](DESIGN.md) for UI rules and [docs/ADDING_A_MODEL.md](docs/ADDING_A_MODEL.md) for the model and capability checklist.
+Issues and pull requests are welcome. Please run the tests and typecheck before submitting. See [DESIGN.md](DESIGN.md) for UI rules, [docs/ADDING_A_MODEL.md](docs/ADDING_A_MODEL.md) for the model and capability checklist, and [docs/PROVIDER_UPDATES.md](docs/PROVIDER_UPDATES.md) for the automatic availability sync and the review process for prices and limits.
 
 ## License
 

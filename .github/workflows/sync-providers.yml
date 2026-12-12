@@ -1,0 +1,46 @@
+name: Sync provider availability
+
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: provider-availability-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # A PAT makes the resulting push trigger the normal CI/deploy workflows.
+          # The default GITHUB_TOKEN push does not start other GitHub Actions workflows.
+          token: ${{ secrets.PROVIDER_SYNC_TOKEN || github.token }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Fetch official model lists
+        run: npm run sync:providers
+        env:
+          GOOGLE_AI_API_KEY: ${{ secrets.GOOGLE_AI_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+      - name: Commit availability changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/app/content/providerAvailability.json
+          if git diff --cached --quiet; then
+            echo "No availability changes."
+            exit 0
+          fi
+          git commit -m "chore: sync provider model availability"
+          git push

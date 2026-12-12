@@ -5,6 +5,7 @@ import { MarketingFooter, MarketingHeader } from '../../../components/layout/Mar
 import { JsonLd, breadcrumbSchema, faqSchema } from '../../../components/seo/JsonLd';
 import ModelCapabilities from '../../../components/models/ModelCapabilities';
 import { CATALOG, CATALOG_CHECKED, getCatalogModel, modelSlug } from '../../../content/providerCatalog';
+import { modelAvailability } from '../../../content/providerAvailability';
 import { modelCapabilities } from '../../../lib/modelCapabilities';
 import { MODEL_REGISTRY } from '../../../../server/adapters/registry';
 import { absoluteUrl } from '../../../lib/site';
@@ -35,6 +36,9 @@ export default async function ModelPage({ params }: { params: Params }) {
   const capabilityLabels = registryModel
     ? modelCapabilities(registryModel).map((capability) => capability.label)
     : model.features;
+  const availability = registryModel
+    ? modelAvailability(registryModel.provider, registryModel.api_model_id)
+    : null;
   const path = `/providers/${provider.id}/${slug}`;
   const faq = [
     { q: `How much does ${model.name} cost?`, a: `${model.price} Read from the provider on ${CATALOG_CHECKED}. Confirm in the provider console.` },
@@ -92,6 +96,16 @@ export default async function ModelPage({ params }: { params: Params }) {
           <dt className="text-zinc-500">References</dt><dd className="text-zinc-700">{model.refs}</dd>
           <dt className="text-zinc-500">Sizes</dt><dd className="text-zinc-700">{model.sizes}</dd>
           <dt className="text-zinc-500">Features</dt><dd className="text-zinc-700">{model.features.join(', ')}</dd>
+          {availability && (
+            <>
+              <dt className="text-zinc-500">Provider listing</dt>
+              <dd className={availability.listed ? 'text-emerald-700' : 'text-amber-700'}>
+                {availability.listed
+                  ? `Listed by the provider model list on ${availability.checkedAt}.`
+                  : `Not returned by the provider model list on ${availability.checkedAt}. Check the provider console; the model may be renamed, gated or unavailable to your key.`}
+              </dd>
+            </>
+          )}
           <dt className="text-zinc-500">Studio id</dt><dd className="text-zinc-700"><code>{model.studioId}</code></dd>
         </dl>
         {model.note && <p className="mt-2 text-xs text-zinc-500">{model.note}</p>}

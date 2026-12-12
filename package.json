@@ -14,7 +14,8 @@
     "test:e2e": "playwright test",
     "audit": "npm audit --audit-level=high",
     "lighthouse": "CHROME_PATH=\"$(node -e \"console.log(require('@playwright/test').chromium.executablePath())\")\" lhci autorun",
-    "verify:sources": "node scripts/verify-sources.mjs"
+    "verify:sources": "node scripts/verify-sources.mjs",
+    "sync:providers": "node scripts/sync-providers.mjs"
   },
   "dependencies": {
     "@upstash/ratelimit": "^2.2.4",

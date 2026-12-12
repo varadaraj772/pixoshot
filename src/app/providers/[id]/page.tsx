@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation';
 import { MarketingFooter, MarketingHeader } from '../../components/layout/MarketingChrome';
 import { JsonLd, breadcrumbSchema, faqSchema } from '../../components/seo/JsonLd';
 import { CATALOG, CATALOG_CHECKED, CATALOG_STALE_AFTER_DAYS, catalogAgeDays, getCatalogProvider, modelSlug, type CatalogProvider } from '../../content/providerCatalog';
+import { lastAvailabilityCheck, modelAvailability } from '../../content/providerAvailability';
+import { MODEL_REGISTRY } from '../../../server/adapters/registry';
 import { PROVIDER_DOCS } from '../../content/providerDocs';
 import { absoluteUrl } from '../../lib/site';
 
@@ -38,6 +40,7 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
   if (!provider) notFound();
   const faq = buildFaq(provider);
   const doc = PROVIDER_DOCS[provider.id];
+  const availabilityChecked = lastAvailabilityCheck();
   const url = absoluteUrl(`/providers/${provider.id}`);
   const others = CATALOG.filter((p) => p.id !== provider.id);
   const toc = [
@@ -110,11 +113,30 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
 
         <h2 id="models" className="mt-10 scroll-mt-20 text-xl font-bold tracking-tight text-zinc-950">Models and prices</h2>
         <div className="mt-4 space-y-4">
-          {provider.models.map((m) => (
+          {provider.models.map((m) => {
+            const registryModel = m.studioId ? MODEL_REGISTRY[m.studioId] : undefined;
+            const availability = registryModel
+              ? modelAvailability(registryModel.provider, registryModel.api_model_id)
+              : null;
+            return (
             <section key={m.name} className="rounded-xl border border-zinc-200 bg-white p-5">
-              <h3 className="text-base font-semibold text-zinc-950">
-                {modelSlug(m) ? <Link href={`/providers/${provider.id}/${modelSlug(m)}`} className="hover:underline">{m.name}</Link> : m.name}
-              </h3>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-base font-semibold text-zinc-950">
+                  {modelSlug(m) ? <Link href={`/providers/${provider.id}/${modelSlug(m)}`} className="hover:underline">{m.name}</Link> : m.name}
+                </h3>
+                {availability && (
+                  <span
+                    title={`Provider model list checked ${availability.checkedAt}`}
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                      availability.listed
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : 'bg-amber-50 text-amber-800'
+                    }`}
+                  >
+                    {availability.listed ? 'Listed' : 'Not listed'}
+                  </span>
+                )}
+              </div>
               <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-[8rem_1fr]">
                 <dt className="text-zinc-500">List price</dt><dd className="text-zinc-700">{m.price}</dd>
                 <dt className="text-zinc-500">References</dt><dd className="text-zinc-700">{m.refs}</dd>
@@ -124,7 +146,8 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
               {m.note && <p className="mt-3 text-xs text-zinc-500">{m.note}</p>}
               {m.studioId && <p className="mt-3 text-xs text-zinc-500">Available in the studio as <code>{m.studioId}</code>.</p>}
             </section>
-          ))}
+            );
+          })}
         </div>
 
         <h2 id="choose" className="mt-10 scroll-mt-20 text-xl font-bold tracking-tight text-zinc-950">Which {provider.name} model should you pick?</h2>
@@ -163,6 +186,11 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
           ))}
         </ul>
         <p className="mt-4 text-xs text-zinc-500">Checked {CATALOG_CHECKED}. Prices change often. Confirm in the provider console before large batches.</p>
+        {availabilityChecked && (
+          <p className="mt-1 text-xs text-zinc-500">
+            Model availability badges were last synced from provider model-list APIs on {availabilityChecked}.
+          </p>
+        )}
 
         <h2 className="mt-10 text-xl font-bold tracking-tight text-zinc-950">Compare other providers</h2>
         <ul className="mt-3 flex flex-wrap gap-2 text-sm">
