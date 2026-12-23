@@ -5,7 +5,7 @@ import Script from 'next/script';
 import './globals.css';
 import AppProviders from './components/AppProviders';
 import ErrorBoundary from './components/ErrorBoundary';
-import { SITE_URL } from './lib/site';
+import { SITE_NAME, SITE_URL } from './lib/site';
 
 const geistSans = Geist({
   subsets: ['latin'],
@@ -51,7 +51,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     url: siteUrl,
-    siteName: 'Pixoshot',
+    siteName: SITE_NAME,
     title: 'Pixoshot - AI Product Photography for Amazon and Shopify Sellers',
     description:
       'Create Amazon-compliant 2000x2000 white-background main images, 2048x2048 Shopify hero shots, lifestyle scenes, and infographics from one phone photo.',

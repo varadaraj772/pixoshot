@@ -7,7 +7,7 @@ import { CATALOG, CATALOG_CHECKED, CATALOG_STALE_AFTER_DAYS, catalogAgeDays, get
 import { lastAvailabilityCheck, modelAvailability } from '../../content/providerAvailability';
 import { MODEL_REGISTRY } from '../../../server/adapters/registry';
 import { PROVIDER_DOCS } from '../../content/providerDocs';
-import { absoluteUrl } from '../../lib/site';
+import { SITE_URL, absoluteUrl } from '../../lib/site';
 
 function buildFaq(p: CatalogProvider): { q: string; a: string }[] {
   const doc = PROVIDER_DOCS[p.id];
@@ -69,7 +69,7 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
             name: `${provider.name} for product photos`,
             description: provider.tldr,
             dateModified: CATALOG_CHECKED,
-            isPartOf: { '@type': 'WebSite', url: absoluteUrl('/') },
+            isPartOf: { '@id': `${SITE_URL}/#website` },
             mainEntity: {
               '@type': 'ItemList',
               itemListElement: provider.models.map((m, i) => ({ '@type': 'ListItem', position: i + 1, name: m.name, description: `${m.price} ${m.refs}.` })),

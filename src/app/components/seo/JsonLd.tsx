@@ -1,4 +1,4 @@
-import { DEFAULT_OG_IMAGE, GITHUB_URL, SITE_DESCRIPTION, SITE_NAME, SITE_URL, absoluteUrl } from '../../lib/site';
+import { DEFAULT_OG_IMAGE, GITHUB_URL, SITE_DESCRIPTION, SITE_HOST, SITE_NAME, SITE_URL, absoluteUrl } from '../../lib/site';
 
 type JsonLdValue = Record<string, unknown>;
 
@@ -25,8 +25,9 @@ export const organizationSchema = (): JsonLdValue => ({
 export const websiteSchema = (): JsonLdValue => ({
   '@type': 'WebSite',
   '@id': `${SITE_URL}/#website`,
-  url: SITE_URL,
+  url: `${SITE_URL}/`,
   name: SITE_NAME,
+  alternateName: [SITE_HOST],
   description: SITE_DESCRIPTION,
   publisher: { '@id': `${SITE_URL}/#organization` },
 });
