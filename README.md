@@ -92,12 +92,13 @@ src/
 e2e/                   Playwright smoke, generation, dialog and axe tests
 scripts/               Source-verification script
 DEPLOYMENT.md          Hosting, environment and rate-limit guide
+CHANGELOG.md           Notable changes
 DESIGN.md              UI contract
 ```
 
 ## Contributing
 
-Issues and pull requests are welcome. Please run the tests and typecheck before submitting. See [DESIGN.md](DESIGN.md) for UI rules, [docs/ADDING_A_MODEL.md](docs/ADDING_A_MODEL.md) for the model and capability checklist, and [docs/PROVIDER_UPDATES.md](docs/PROVIDER_UPDATES.md) for the automatic availability sync and the review process for prices and limits.
+Issues and pull requests are welcome. Please run the tests and typecheck before submitting. See [DESIGN.md](DESIGN.md) for UI rules, [docs/ADDING_A_MODEL.md](docs/ADDING_A_MODEL.md) for the model and capability checklist, and [docs/PROVIDER_UPDATES.md](docs/PROVIDER_UPDATES.md) for the automatic availability sync and the review process for prices and limits. Recent changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
