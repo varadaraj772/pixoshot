@@ -6,6 +6,10 @@ module.exports = {
       startServerCommand: 'npm run start -- -p 3100',
       startServerReadyPattern: 'Local:',
       startServerReadyTimeout: 60_000,
+      settings: {
+        // GitHub Actions runners disable the Chrome sandbox; dev/shm is also small there.
+        chromeFlags: '--no-sandbox --disable-setuid-sandbox --disable-dev-shm-usage',
+      },
     },
     assert: {
       assertions: {
